@@ -32,6 +32,20 @@ import {
 
 import type { AdminPage, AdminProfile } from '../types/admin';
 
+const NOTIFICATION_NAVIGATION: Record<string, AdminPage> = {
+  '/runner-applications': 'runner-applications',
+  '/identity-verifications': 'identity-verifications'
+};
+
+const ADMIN_PAGES: AdminPage[] = [
+  'dashboard',
+  'accounts',
+  'runner-applications',
+  'identity-verifications',
+  'audit-logs',
+  'driving-license-catalog'
+];
+
 export default function AdminApp() {
   const [account, setAccount] = useState<AdminProfile | null>(null);
   const [activePage, setActivePage] = useState<AdminPage>('dashboard');
@@ -60,6 +74,40 @@ export default function AdminApp() {
       );
     };
   }, []);
+
+  useEffect(() => {
+    function handleNotificationNavigation(event: Event) {
+      if (!account) return;
+
+      const customEvent = event as CustomEvent<unknown>;
+      const requestedPage = customEvent.detail;
+
+      if (
+        typeof requestedPage !== 'string' ||
+        !ADMIN_PAGES.includes(requestedPage as AdminPage)
+      ) {
+        return;
+      }
+
+      const page = requestedPage as AdminPage;
+
+      if (canAccessPage(account, page)) {
+        setActivePage(page);
+      }
+    }
+
+    window.addEventListener(
+      'admin:notification-navigate',
+      handleNotificationNavigation
+    );
+
+    return () => {
+      window.removeEventListener(
+        'admin:notification-navigate',
+        handleNotificationNavigation
+      );
+    };
+  }, [account]);
 
   useEffect(() => {
     let mounted = true;
