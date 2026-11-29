@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -531,6 +532,7 @@ export default function MarketplaceRequestsPage() {
 
                   <thead>
                     <tr>
+                      <th scope="col">ID Permintaan</th>
                       <th scope="col">Tarikh</th>
                       <th scope="col">Pelanggan</th>
                       <th scope="col">Kelas</th>
@@ -544,6 +546,10 @@ export default function MarketplaceRequestsPage() {
                   <tbody>
                     {requests.map((request) => (
                       <tr key={request.request_id}>
+                        <td>
+                          <strong>{request.request_id}</strong>
+                        </td>
+
                         <td>{formatDate(request.created_at)}</td>
 
                         <td>
