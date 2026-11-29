@@ -7,10 +7,13 @@ use App\Models\AccountPermission;
 use App\Notifications\AdminOperationalNotification;
 use App\Services\AdminOperationalNotificationService;
 use App\Services\AdminPermissionService;
+use App\Services\AdminWebPushService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 class AdminOperationalNotificationServiceTest extends TestCase
@@ -187,5 +190,38 @@ class AdminOperationalNotificationServiceTest extends TestCase
             message: 'Ujian.',
             severity: 'UNKNOWN_SEVERITY',
         );
+    }
+
+    public function test_database_notification_is_saved_when_web_push_fails(): void
+    {
+        $root = $this->createAccount('ROOT_SUPER_ADMIN');
+
+        $webPush = Mockery::mock(AdminWebPushService::class);
+
+        $webPush->shouldReceive('sendToAccount')
+            ->once()
+            ->withArgs(function (
+                Account $account,
+                array $payload
+            ) use ($root): bool {
+                return $account->id === $root->id
+                    && ($payload['event'] ?? null) === 'test.push_failure';
+            })
+            ->andThrow(new RuntimeException('Push gateway unavailable.'));
+
+        $service = new AdminOperationalNotificationService(
+            new AdminPermissionService(),
+            $webPush
+        );
+
+        $sent = $service->notifyAdmins(
+            event: 'test.push_failure',
+            category: AdminOperationalNotification::CATEGORY_REQUEST,
+            title: 'Ujian Web Push',
+            message: 'Notifikasi mesti kekal dalam database.',
+        );
+
+        $this->assertSame(1, $sent);
+        $this->assertSame(1, $this->notificationCount($root));
     }
 }
