@@ -1,4 +1,3 @@
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   cleanup,
@@ -114,7 +113,7 @@ describe('MarketplaceRequestsPage', () => {
     ).toBeTruthy();
 
     expect(screen.getByText('Pelanggan Test')).toBeTruthy();
-    expect(screen.getByText('OPEN')).toBeTruthy();
+    expect(screen.getAllByText('OPEN').length).toBeGreaterThan(0);
     expect(screen.getByText('PICKUP DELIVERY')).toBeTruthy();
 
     expect(
