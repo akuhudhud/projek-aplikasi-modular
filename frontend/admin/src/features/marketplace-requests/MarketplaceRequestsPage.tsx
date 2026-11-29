@@ -72,19 +72,14 @@ function formatPersonName(
 function formatLocation(value: Record<string, unknown> | null): string {
   if (!value) return 'Tiada maklumat';
 
-  return Object.entries(value)
-    .map(([key, item]) => {
-      if (
-        item === null ||
-        item === undefined ||
-        typeof item === 'object'
-      ) {
-        return null;
-      }
-
-      return `${key}: ${String(item)}`;
-    })
-    .filter(Boolean)
+  return Object.values(value)
+    .filter(
+      (item) =>
+        item !== null &&
+        item !== undefined &&
+        typeof item !== 'object'
+    )
+    .map(String)
     .join(' · ') || 'Maklumat lokasi tersedia';
 }
 
