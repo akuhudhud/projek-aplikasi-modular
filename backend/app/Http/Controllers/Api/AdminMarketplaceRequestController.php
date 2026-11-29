@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\MarketplaceRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 class AdminMarketplaceRequestController extends Controller
 {
@@ -191,7 +190,9 @@ class AdminMarketplaceRequestController extends Controller
                     'quotation_summary' => [
                         'count' => $marketplaceRequest->quotations_count,
                         'total_amount' =>
-                            $marketplaceRequest->quotations_sum_amount,
+                            $marketplaceRequest->getAttribute(
+                                'quotations_sum_amount'
+                            ),
                     ],
 
                     'quotations' => $marketplaceRequest->quotations
@@ -248,7 +249,8 @@ class AdminMarketplaceRequestController extends Controller
             ] : null,
 
             'quotation_count' => $item->quotations_count,
-            'quotation_total_amount' => $item->quotations_sum_amount,
+            'quotation_total_amount' =>
+                $item->getAttribute('quotations_sum_amount'),
 
             'expires_at' => $item->expires_at,
             'created_at' => $item->created_at,
