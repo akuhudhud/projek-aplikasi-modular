@@ -26,6 +26,10 @@ export default function AdminSidebar({
     account,
     'driving-license-catalog'
   );
+  const canViewMarketplaceRequests = canAccessPage(
+    account,
+    'marketplace-requests'
+  );
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     users: activePage === 'accounts',
@@ -206,6 +210,25 @@ export default function AdminSidebar({
             style={menuItemStyle}
           >
             <span>Katalog Lesen Memandu</span>
+          </button>
+        )}
+
+        {canViewMarketplaceRequests && (
+          <button
+            type="button"
+            className={[
+              'admin-sidebar__item',
+              activePage === 'marketplace-requests'
+                ? 'admin-sidebar__item--active'
+                : ''
+            ].join(' ')}
+            aria-current={
+              activePage === 'marketplace-requests' ? 'page' : undefined
+            }
+            onClick={() => navigate('marketplace-requests')}
+            style={menuItemStyle}
+          >
+            <span>Marketplace Requests</span>
           </button>
         )}
 
