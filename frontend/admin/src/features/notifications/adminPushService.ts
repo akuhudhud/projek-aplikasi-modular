@@ -1,3 +1,4 @@
+
 import { adminApi } from '../../services/adminApiClient';
 
 interface VapidKeyResponse {
@@ -32,6 +33,7 @@ export interface AdminPushStatus {
 
 function decodeBase64Url(value: string): ArrayBuffer {
   const padding = '='.repeat((4 - (value.length % 4)) % 4);
+
   const base64 = (value + padding)
     .replace(/-/g, '+')
     .replace(/_/g, '/');
@@ -53,6 +55,17 @@ function isPushSupported(): boolean {
     'PushManager' in window &&
     'Notification' in window
   );
+}
+
+function assertSuccess(
+  response: PushSubscriptionResponse,
+  fallbackMessage: string
+): void {
+  if (!response || response.success !== true) {
+    throw new Error(
+      response?.message || fallbackMessage
+    );
+  }
 }
 
 export function getAdminPushStatus(): AdminPushStatus {
@@ -147,6 +160,11 @@ async function saveSubscription(
     payload
   );
 
+  assertSuccess(
+    response.data,
+    'Backend gagal menyimpan Push Subscription.'
+  );
+
   return response.data;
 }
 
@@ -207,9 +225,8 @@ Promise<PushSubscriptionResponse | null> {
     return null;
   }
 
-  const registration = await navigator.serviceWorker.getRegistration(
-    '/'
-  );
+  const registration =
+    await navigator.serviceWorker.getRegistration('/');
 
   if (!registration) {
     return null;
@@ -224,6 +241,7 @@ Promise<PushSubscriptionResponse | null> {
 
   const endpoint = subscription.endpoint;
 
+  // Backend mesti mengesahkan pemadaman terlebih dahulu.
   const response = await adminApi.delete<PushSubscriptionResponse>(
     '/admin/push-subscriptions',
     {
@@ -233,10 +251,17 @@ Promise<PushSubscriptionResponse | null> {
     }
   );
 
+  assertSuccess(
+    response.data,
+    'Backend gagal memadam Push Subscription.'
+  );
+
+  // Hanya nyahaktifkan browser selepas backend berjaya.
   const unsubscribed = await subscription.unsubscribe();
 
   if (!unsubscribed) {
     try {
+      // Pulihkan rekod backend jika browser gagal unsubscribe.
       await saveSubscription(subscription);
     } catch {
       throw new Error(
@@ -252,14 +277,14 @@ Promise<PushSubscriptionResponse | null> {
   return response.data;
 }
 
-export async function isAdminPushSubscribed(): Promise<boolean> {
+export async function isAdminPushSubscribed():
+Promise<boolean> {
   if (!isPushSupported()) {
     return false;
   }
 
-  const registration = await navigator.serviceWorker.getRegistration(
-    '/'
-  );
+  const registration =
+    await navigator.serviceWorker.getRegistration('/');
 
   if (!registration) {
     return false;
