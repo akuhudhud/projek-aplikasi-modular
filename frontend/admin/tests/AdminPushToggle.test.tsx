@@ -2,7 +2,13 @@
 /** @vitest-environment jsdom */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 const {
   disableAdminPush,
@@ -26,6 +32,7 @@ vi.mock('../src/features/notifications/adminPushService', () => ({
 import AdminPushToggle from '../src/features/notifications/AdminPushToggle';
 
 afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
 });
 
@@ -62,6 +69,7 @@ describe('AdminPushToggle', () => {
     render(<AdminPushToggle />);
 
     expect(await screen.findByText('AKTIF')).toBeTruthy();
+
     expect(
       screen.getByRole('button', { name: 'Nyahaktifkan Notifikasi' }),
     ).toBeTruthy();
@@ -79,6 +87,7 @@ describe('AdminPushToggle', () => {
     render(<AdminPushToggle />);
 
     expect(await screen.findByText('TIDAK AKTIF')).toBeTruthy();
+
     expect(
       screen.getByText('Kebenaran: Belum diberi kebenaran'),
     ).toBeTruthy();
@@ -99,7 +108,9 @@ describe('AdminPushToggle', () => {
       name: 'Aktifkan Notifikasi',
     });
 
-    expect(button).toHaveProperty('disabled', true);
+    await waitFor(() => {
+      expect(button.disabled).toBe(true);
+    });
 
     expect(
       screen.getByText(
@@ -167,7 +178,15 @@ describe('AdminPushToggle', () => {
       expect(disableAdminPush).toHaveBeenCalledOnce();
     });
 
-    expect(await screen.findByText('TIDAK AKTIF')).toBeTruthy();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', {
+          name: 'Aktifkan Notifikasi',
+        }),
+      ).toBeTruthy();
+    });
+
+    expect(screen.getByText('TIDAK AKTIF')).toBeTruthy();
   });
 
   it('memaparkan ralat apabila pengaktifan gagal', async () => {
@@ -178,6 +197,7 @@ describe('AdminPushToggle', () => {
     });
 
     isAdminPushSubscribed.mockResolvedValue(false);
+
     enableAdminPush.mockRejectedValue(
       new Error('VAPID Public Key tidak tersedia.'),
     );
@@ -190,9 +210,11 @@ describe('AdminPushToggle', () => {
       }),
     );
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent('VAPID Public Key tidak tersedia.');
+    const alert = await screen.findByRole('alert');
+
+    expect(alert.textContent).toContain(
+      'VAPID Public Key tidak tersedia.',
+    );
   });
 
   it('memaparkan ralat apabila semakan subscription gagal', async () => {
@@ -208,8 +230,10 @@ describe('AdminPushToggle', () => {
 
     render(<AdminPushToggle />);
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent('Tidak berjaya menyemak status notifikasi.');
+    const alert = await screen.findByRole('alert');
+
+    expect(alert.textContent).toContain(
+      'Tidak berjaya menyemak status notifikasi.',
+    );
   });
 });
