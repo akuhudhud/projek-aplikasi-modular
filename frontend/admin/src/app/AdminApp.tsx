@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 
 import AdminLayout from './AdminLayout';
@@ -8,6 +9,7 @@ import RunnerApplicationsPage from '../features/runner-applications/RunnerApplic
 import AuditLogsPage from '../features/audit-logs/AuditLogsPage';
 import IdentityVerificationsPage from '../features/verification/IdentityVerificationsPage';
 import DrivingLicenseCatalogPage from '../features/driving-license-catalog/DrivingLicenseCatalogPage';
+import MarketplaceRequestsPage from '../features/marketplace-requests/MarketplaceRequestsPage';
 
 import {
   clearSession,
@@ -37,7 +39,8 @@ const ADMIN_PAGES: AdminPage[] = [
   'runner-applications',
   'identity-verifications',
   'audit-logs',
-  'driving-license-catalog'
+  'driving-license-catalog',
+  'marketplace-requests'
 ];
 
 export default function AdminApp() {
@@ -244,6 +247,9 @@ export default function AdminApp() {
         return (
           <DrivingLicenseCatalogPage account={authenticatedAccount} />
         );
+
+      case 'marketplace-requests':
+        return <MarketplaceRequestsPage />;
 
       default:
         return <DashboardPage />;
