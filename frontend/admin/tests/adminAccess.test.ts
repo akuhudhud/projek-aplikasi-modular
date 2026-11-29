@@ -36,7 +36,8 @@ describe('Admin permission access', () => {
       'runner-applications',
       'identity-verifications',
       'audit-logs',
-      'driving-license-catalog'
+      'driving-license-catalog',
+      'marketplace-requests'
     ]);
   });
 
@@ -52,6 +53,34 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'runner-applications')).toBe(true);
     expect(canAccessPage(admin, 'audit-logs')).toBe(true);
     expect(canAccessPage(admin, 'identity-verifications')).toBe(false);
+  });
+
+  it('memberikan akses Marketplace Requests dengan permission yang betul', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'marketplace_requests.view'
+    ]);
+
+    expect(
+      canAccessPage(admin, 'marketplace-requests')
+    ).toBe(true);
+
+    expect(
+      getAccessiblePages(admin)
+    ).toContain('marketplace-requests');
+  });
+
+  it('menolak akses Marketplace Requests tanpa permission', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'accounts.view'
+    ]);
+
+    expect(
+      canAccessPage(admin, 'marketplace-requests')
+    ).toBe(false);
+
+    expect(
+      getAccessiblePages(admin)
+    ).not.toContain('marketplace-requests');
   });
 
   it('memberikan akses katalog lesen melalui permission jenis lesen', () => {
@@ -96,13 +125,17 @@ describe('Admin permission access', () => {
     const user = createAdmin('USER', [
       'accounts.view',
       'audit_logs.view',
-      'driving_license_catalog.manage'
+      'driving_license_catalog.manage',
+      'marketplace_requests.view'
     ]);
 
     expect(getAccessiblePages(user)).toEqual([]);
     expect(canAccessPage(user, 'accounts')).toBe(false);
     expect(
       canAccessPage(user, 'driving-license-catalog')
+    ).toBe(false);
+    expect(
+      canAccessPage(user, 'marketplace-requests')
     ).toBe(false);
   });
 
@@ -114,6 +147,9 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'audit-logs')).toBe(false);
     expect(
       canAccessPage(admin, 'driving-license-catalog')
+    ).toBe(false);
+    expect(
+      canAccessPage(admin, 'marketplace-requests')
     ).toBe(false);
   });
 });
