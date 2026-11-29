@@ -87,15 +87,11 @@ export default function MarketplaceRequestsPage() {
   const [requests, setRequests] = useState<MarketplaceRequestSummary[]>([]);
   const [pagination, setPagination] =
     useState<MarketplaceRequestPagination>(EMPTY_PAGINATION);
-
   const [filters, setFilters] =
     useState<MarketplaceRequestFilters>(EMPTY_FILTERS);
-
   const [searchInput, setSearchInput] = useState('');
-
   const [detail, setDetail] =
     useState<MarketplaceRequestDetail | null>(null);
-
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState('');
@@ -166,13 +162,11 @@ export default function MarketplaceRequestsPage() {
   }, []);
 
   function applyFilters() {
-    const nextFilters: MarketplaceRequestFilters = {
+    void loadRequests({
       ...filters,
       search: searchInput.trim(),
       page: 1
-    };
-
-    void loadRequests(nextFilters);
+    });
   }
 
   function resetFilters() {
@@ -201,9 +195,7 @@ export default function MarketplaceRequestsPage() {
           <span className="dashboard-page__eyebrow">
             MARKETPLACE MANAGEMENT
           </span>
-
           <h2>Permintaan Marketplace</h2>
-
           <p>
             Pemantauan permintaan pelanggan dan sebut harga Runner.
             Paparan pentadbiran adalah read-only.
@@ -239,9 +231,7 @@ export default function MarketplaceRequestsPage() {
               <span className="dashboard-page__eyebrow">
                 BUTIRAN PERMINTAAN
               </span>
-
               <h3>{detail.description || 'Permintaan Marketplace'}</h3>
-
               <p>{detail.request_id}</p>
             </div>
 
@@ -259,49 +249,40 @@ export default function MarketplaceRequestsPage() {
               <small>Status</small>
               <strong>{formatStatus(detail.status)}</strong>
             </div>
-
             <div>
               <small>Kelas Tugasan</small>
               <strong>{formatStatus(detail.task_class)}</strong>
             </div>
-
             <div>
               <small>Pelanggan</small>
               <strong>{formatPersonName(detail.customer)}</strong>
             </div>
-
             <div>
               <small>Runner Sasaran</small>
               <strong>{formatPersonName(detail.target_runner)}</strong>
             </div>
-
             <div>
               <small>Jumlah Sebut Harga</small>
               <strong>{detail.quotation_summary.count}</strong>
             </div>
-
             <div>
               <small>Jumlah Nilai Sebut Harga</small>
               <strong>
                 {formatAmount(detail.quotation_summary.total_amount)}
               </strong>
             </div>
-
             <div>
               <small>Dicipta Pada</small>
               <strong>{formatDate(detail.created_at)}</strong>
             </div>
-
             <div>
               <small>Tarikh Luput</small>
               <strong>{formatDate(detail.expires_at)}</strong>
             </div>
-
             <div>
               <small>Tarikh Dianugerahkan</small>
               <strong>{formatDate(detail.awarded_at)}</strong>
             </div>
-
             <div>
               <small>Tarikh Dibatalkan</small>
               <strong>{formatDate(detail.cancelled_at)}</strong>
@@ -318,14 +299,12 @@ export default function MarketplaceRequestsPage() {
                   {formatLocation(detail.locations.pickup)}
                 </strong>
               </div>
-
               <div>
                 <small>Delivery</small>
                 <strong>
                   {formatLocation(detail.locations.delivery)}
                 </strong>
               </div>
-
               <div>
                 <small>Maklumat Tugasan</small>
                 <strong>
@@ -348,39 +327,35 @@ export default function MarketplaceRequestsPage() {
                   <caption>
                     Sebut harga yang diterima bagi permintaan ini
                   </caption>
-
                   <thead>
                     <tr>
                       <th scope="col">Runner</th>
                       <th scope="col">Jumlah</th>
+                      <th scope="col">Mesej</th>
                       <th scope="col">Status</th>
                       <th scope="col">Tarikh</th>
                       <th scope="col">Tarikh Luput</th>
                     </tr>
                   </thead>
-
                   <tbody>
                     {detail.quotations.map((quotation) => (
                       <tr key={quotation.quotation_id}>
                         <td>
                           {formatPersonName(quotation.runner)}
                         </td>
-
                         <td>
                           {formatAmount(
                             quotation.amount,
                             quotation.currency
                           )}
                         </td>
-
+                        <td>{quotation.message || '—'}</td>
                         <td>
                           <span className="admin-status">
                             {formatStatus(quotation.status)}
                           </span>
                         </td>
-
                         <td>{formatDate(quotation.created_at)}</td>
-
                         <td>{formatDate(quotation.expires_at)}</td>
                       </tr>
                     ))}
@@ -521,10 +496,7 @@ export default function MarketplaceRequestsPage() {
 
               <div className="admin-table-wrap">
                 <table className="admin-table">
-                  <caption>
-                    Senarai permintaan Marketplace
-                  </caption>
-
+                  <caption>Senarai permintaan Marketplace</caption>
                   <thead>
                     <tr>
                       <th scope="col">ID Permintaan</th>
@@ -537,36 +509,22 @@ export default function MarketplaceRequestsPage() {
                       <th scope="col">Tindakan</th>
                     </tr>
                   </thead>
-
                   <tbody>
                     {requests.map((request) => (
                       <tr key={request.request_id}>
                         <td>
                           <strong>{request.request_id}</strong>
                         </td>
-
                         <td>{formatDate(request.created_at)}</td>
-
-                        <td>
-                          {formatPersonName(request.customer)}
-                        </td>
-
+                        <td>{formatPersonName(request.customer)}</td>
                         <td>{formatStatus(request.task_class)}</td>
-
-                        <td>
-                          {request.description || '—'}
-                        </td>
-
-                        <td>
-                          {request.quotation_count}
-                        </td>
-
+                        <td>{request.description || '—'}</td>
+                        <td>{request.quotation_count}</td>
                         <td>
                           <span className="admin-status">
                             {formatStatus(request.status)}
                           </span>
                         </td>
-
                         <td>
                           <button
                             type="button"
@@ -588,9 +546,7 @@ export default function MarketplaceRequestsPage() {
                 <button
                   type="button"
                   className="admin-button"
-                  disabled={
-                    loading || pagination.current_page <= 1
-                  }
+                  disabled={loading || pagination.current_page <= 1}
                   onClick={() => changePage(pagination.current_page - 1)}
                 >
                   Sebelum
