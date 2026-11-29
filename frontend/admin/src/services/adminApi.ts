@@ -1,4 +1,3 @@
-
 export {
   adminApi,
   getApiError,
@@ -67,3 +66,19 @@ export {
   updateDrivingLicenseClass,
   deactivateDrivingLicenseClass
 } from './adminDrivingLicenseApi';
+
+export {
+  getMarketplaceRequests,
+  getMarketplaceRequestDetail
+} from './adminMarketplaceRequestApi';
+
+export type {
+  MarketplaceRequestFilters,
+  MarketplaceRequestCustomer,
+  MarketplaceRequestSummary,
+  MarketplaceRequestPagination,
+  MarketplaceRequestListResult,
+  MarketplaceRequestPerson,
+  MarketplaceRequestQuotation,
+  MarketplaceRequestDetail
+} from './adminMarketplaceRequestApi';
