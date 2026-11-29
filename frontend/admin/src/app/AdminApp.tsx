@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 
 import AdminLayout from './AdminLayout';
@@ -31,11 +30,6 @@ import {
 } from './adminAccess';
 
 import type { AdminPage, AdminProfile } from '../types/admin';
-
-const NOTIFICATION_NAVIGATION: Record<string, AdminPage> = {
-  '/runner-applications': 'runner-applications',
-  '/identity-verifications': 'identity-verifications'
-};
 
 const ADMIN_PAGES: AdminPage[] = [
   'dashboard',
