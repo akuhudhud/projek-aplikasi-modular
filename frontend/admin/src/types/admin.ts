@@ -1,11 +1,11 @@
-
 export type AdminPage =
   | 'dashboard'
   | 'accounts'
   | 'runner-applications'
   | 'identity-verifications'
   | 'driving-license-catalog'
-  | 'audit-logs';
+  | 'audit-logs'
+  | 'marketplace-requests';
 
 export interface AdminAccount {
   id: string;
