@@ -1,4 +1,3 @@
-
 /** @vitest-environment jsdom */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -211,6 +210,57 @@ describe('AdminNotificationBell navigation', () => {
     });
 
     expect(navigationHandler).not.toHaveBeenCalled();
+
+    window.removeEventListener(
+      'admin:notification-navigate',
+      navigationHandler,
+    );
+  });
+
+  it('tidak mengarahkan Marketplace Request ke halaman lain', async () => {
+    const navigationHandler = vi.fn();
+
+    window.addEventListener(
+      'admin:notification-navigate',
+      navigationHandler,
+    );
+
+    getAdminNotifications.mockResolvedValue({
+      unread_count: 1,
+      notifications: [
+        createNotification('/marketplace-requests'),
+      ],
+      pagination: {
+        current_page: 1,
+        last_page: 1,
+        per_page: 20,
+        total: 1,
+      },
+    });
+
+    render(<AdminNotificationBell />);
+
+    openNotificationPanel();
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Permohonan Runner baharu',
+      }),
+    );
+
+    await waitFor(() => {
+      expect(markAdminNotificationAsRead).toHaveBeenCalledWith(
+        'notification-001',
+      );
+    });
+
+    expect(navigationHandler).not.toHaveBeenCalled();
+
+    expect(
+      screen.getByRole('dialog', {
+        name: 'Pusat notifikasi Admin',
+      }),
+    ).toBeTruthy();
 
     window.removeEventListener(
       'admin:notification-navigate',
