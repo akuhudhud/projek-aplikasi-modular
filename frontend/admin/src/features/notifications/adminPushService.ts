@@ -1,4 +1,3 @@
-
 import { adminApi } from '../../services/adminApiClient';
 
 interface VapidKeyResponse {
@@ -138,6 +137,19 @@ function serializeSubscription(
   };
 }
 
+async function saveSubscription(
+  subscription: PushSubscription
+): Promise<PushSubscriptionResponse> {
+  const payload = serializeSubscription(subscription);
+
+  const response = await adminApi.post<PushSubscriptionResponse>(
+    '/admin/push-subscriptions',
+    payload
+  );
+
+  return response.data;
+}
+
 export async function enableAdminPush():
 Promise<PushSubscriptionResponse> {
   if (!isPushSupported()) {
@@ -178,29 +190,9 @@ Promise<PushSubscriptionResponse> {
     createdSubscription = true;
   }
 
-  let payload: PushSubscriptionPayload;
-
   try {
-    payload = serializeSubscription(subscription);
+    return await saveSubscription(subscription);
   } catch (error) {
-    if (createdSubscription) {
-      await subscription.unsubscribe().catch(() => false);
-    }
-
-    throw error;
-  }
-
-  try {
-    const response = await adminApi.post<PushSubscriptionResponse>(
-      '/admin/push-subscriptions',
-      payload
-    );
-
-    return response.data;
-  } catch (error) {
-    // Batalkan hanya subscription yang baru dicipta.
-    // Subscription sedia ada tidak boleh dibatalkan
-    // hanya kerana permintaan API gagal.
     if (createdSubscription) {
       await subscription.unsubscribe().catch(() => false);
     }
@@ -232,7 +224,6 @@ Promise<PushSubscriptionResponse | null> {
 
   const endpoint = subscription.endpoint;
 
-  // Padam rekod backend dahulu.
   const response = await adminApi.delete<PushSubscriptionResponse>(
     '/admin/push-subscriptions',
     {
@@ -245,8 +236,16 @@ Promise<PushSubscriptionResponse | null> {
   const unsubscribed = await subscription.unsubscribe();
 
   if (!unsubscribed) {
+    try {
+      await saveSubscription(subscription);
+    } catch {
+      throw new Error(
+        'Browser gagal menyahaktifkan Push dan sistem gagal memulihkan rekod backend. Sila cuba aktifkan semula notifikasi.'
+      );
+    }
+
     throw new Error(
-      'Pendaftaran Push gagal dinyahaktifkan pada pelayar.'
+      'Browser gagal menyahaktifkan Push. Rekod backend telah dipulihkan.'
     );
   }
 
