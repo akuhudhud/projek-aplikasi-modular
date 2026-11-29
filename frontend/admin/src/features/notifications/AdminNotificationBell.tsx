@@ -13,6 +13,21 @@ import type {
 
 import AdminPushToggle from './AdminPushToggle';
 
+const NOTIFICATION_ACTION_PAGES: Record<string, string> = {
+  '/runner-applications': 'runner-applications',
+  '/identity-verifications': 'identity-verifications',
+};
+
+function getSafeNotificationPage(actionPath?: string): string | null {
+  if (!actionPath || typeof actionPath !== 'string') {
+    return null;
+  }
+
+  // Only exact, explicitly approved internal paths are accepted.
+  // External URLs, query strings, fragments and unknown paths are rejected.
+  return NOTIFICATION_ACTION_PAGES[actionPath] ?? null;
+}
+
 export default function AdminNotificationBell() {
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -55,23 +70,38 @@ export default function AdminNotificationBell() {
     };
   }, [loadNotifications]);
 
-  async function handleMarkAsRead(notification: AdminNotification) {
-    if (notification.read_at) return;
+  async function handleNotificationClick(notification: AdminNotification) {
+    const targetPage = getSafeNotificationPage(
+      notification.data.action_path
+    );
 
-    try {
-      const result = await markAdminNotificationAsRead(notification.id);
+    if (!notification.read_at) {
+      try {
+        const result = await markAdminNotificationAsRead(notification.id);
 
-      setNotifications((current) =>
-        current.map((item) =>
-          item.id === notification.id
-            ? { ...item, read_at: new Date().toISOString() }
-            : item,
-        ),
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id
+              ? { ...item, read_at: new Date().toISOString() }
+              : item,
+          ),
+        );
+
+        setUnreadCount(result.unread_count);
+      } catch {
+        setError('Status notifikasi gagal dikemaskini.');
+        return;
+      }
+    }
+
+    if (targetPage) {
+      window.dispatchEvent(
+        new CustomEvent('admin:notification-navigate', {
+          detail: targetPage,
+        })
       );
 
-      setUnreadCount(result.unread_count);
-    } catch {
-      setError('Status notifikasi gagal dikemaskini.');
+      setIsOpen(false);
     }
   }
 
@@ -250,12 +280,20 @@ export default function AdminNotificationBell() {
           {notifications.map((notification) => {
             const data = notification.data;
             const isUnread = notification.read_at === null;
+            const hasAction = Boolean(
+              getSafeNotificationPage(data.action_path)
+            );
 
             return (
               <button
                 type="button"
                 key={notification.id}
-                onClick={() => void handleMarkAsRead(notification)}
+                onClick={() => void handleNotificationClick(notification)}
+                aria-label={
+                  hasAction
+                    ? `${data.title || 'Notifikasi operasi'}, buka halaman berkaitan`
+                    : data.title || 'Notifikasi operasi'
+                }
                 style={{
                   display: 'block',
                   width: '100%',
@@ -315,6 +353,20 @@ export default function AdminNotificationBell() {
                 >
                   {formatDate(notification.created_at)}
                 </span>
+
+                {hasAction && (
+                  <span
+                    style={{
+                      display: 'block',
+                      marginTop: 7,
+                      color: 'var(--admin-yellow)',
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}
+                  >
+                    Lihat halaman berkaitan →
+                  </span>
+                )}
               </button>
             );
           })}
