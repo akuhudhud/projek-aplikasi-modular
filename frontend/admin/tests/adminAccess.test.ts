@@ -37,7 +37,8 @@ describe('Admin permission access', () => {
       'identity-verifications',
       'audit-logs',
       'driving-license-catalog',
-      'marketplace-requests'
+      'marketplace-requests',
+      'marketplace-tasks'
     ]);
   });
 
@@ -83,6 +84,34 @@ describe('Admin permission access', () => {
     ).not.toContain('marketplace-requests');
   });
 
+  it('memberikan akses Marketplace Tasks dengan permission yang betul', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'marketplace_tasks.view'
+    ]);
+
+    expect(
+      canAccessPage(admin, 'marketplace-tasks')
+    ).toBe(true);
+
+    expect(
+      getAccessiblePages(admin)
+    ).toContain('marketplace-tasks');
+  });
+
+  it('menolak akses Marketplace Tasks tanpa permission', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'accounts.view'
+    ]);
+
+    expect(
+      canAccessPage(admin, 'marketplace-tasks')
+    ).toBe(false);
+
+    expect(
+      getAccessiblePages(admin)
+    ).not.toContain('marketplace-tasks');
+  });
+
   it('memberikan akses katalog lesen melalui permission jenis lesen', () => {
     const admin = createAdmin('SUPER_ADMIN', [
       'driving_license_types.manage'
@@ -126,7 +155,8 @@ describe('Admin permission access', () => {
       'accounts.view',
       'audit_logs.view',
       'driving_license_catalog.manage',
-      'marketplace_requests.view'
+      'marketplace_requests.view',
+      'marketplace_tasks.view'
     ]);
 
     expect(getAccessiblePages(user)).toEqual([]);
@@ -136,6 +166,9 @@ describe('Admin permission access', () => {
     ).toBe(false);
     expect(
       canAccessPage(user, 'marketplace-requests')
+    ).toBe(false);
+    expect(
+      canAccessPage(user, 'marketplace-tasks')
     ).toBe(false);
   });
 
@@ -150,6 +183,9 @@ describe('Admin permission access', () => {
     ).toBe(false);
     expect(
       canAccessPage(admin, 'marketplace-requests')
+    ).toBe(false);
+    expect(
+      canAccessPage(admin, 'marketplace-tasks')
     ).toBe(false);
   });
 });
