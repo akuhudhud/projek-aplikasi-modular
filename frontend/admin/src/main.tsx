@@ -7,30 +7,20 @@ import AdminApp from './app/AdminApp';
 import './styles/admin.css';
 import './styles/admin-accessibility.css';
 import './styles/admin-sidebar.css';
+import './styles/admin-responsive-fixes.css';
 
 function registerAdminServiceWorker(): void {
-  if (!('serviceWorker' in navigator)) {
-    return;
-  }
-
-  if (!window.isSecureContext) {
-    return;
-  }
+  if (!('serviceWorker' in navigator)) return;
+  if (!window.isSecureContext) return;
 
   window.addEventListener('load', () => {
     void navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
       .then((registration) => {
-        console.info(
-          '[Admin PWA] Service Worker registered:',
-          registration.scope,
-        );
+        console.info('[Admin PWA] Service Worker registered:', registration.scope);
       })
       .catch((error: unknown) => {
-        console.error(
-          '[Admin PWA] Service Worker registration failed:',
-          error,
-        );
+        console.error('[Admin PWA] Service Worker registration failed:', error);
       });
   });
 }
