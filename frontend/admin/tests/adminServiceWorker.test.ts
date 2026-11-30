@@ -18,7 +18,7 @@ type WorkerHarness = {
   navigate: ReturnType<typeof vi.fn>;
 };
 
-function createWorkerHarness(): WorkerHarness {
+function createWorkerHarness(existingClients: unknown[] = []): WorkerHarness {
   const handlers: Record<string, (event: any) => void> = {};
 
   const showNotification = vi.fn().mockResolvedValue(undefined);
@@ -36,7 +36,7 @@ function createWorkerHarness(): WorkerHarness {
     skipWaiting: vi.fn().mockResolvedValue(undefined),
     clients: {
       claim: vi.fn().mockResolvedValue(undefined),
-      matchAll: vi.fn().mockResolvedValue([]),
+      matchAll: vi.fn().mockResolvedValue(existingClients),
       openWindow,
     },
     registration: {
@@ -44,10 +44,7 @@ function createWorkerHarness(): WorkerHarness {
     },
   };
 
-  runInNewContext(workerSource, {
-    self,
-    URL,
-  });
+  runInNewContext(workerSource, { self, URL });
 
   return {
     handlers,
@@ -59,7 +56,7 @@ function createWorkerHarness(): WorkerHarness {
 }
 
 describe('Admin Service Worker', () => {
-  it('registers install, activate, push and notification click handlers', () => {
+  it('registers required event handlers', () => {
     const worker = createWorkerHarness();
 
     expect(worker.handlers.install).toBeTypeOf('function');
@@ -68,7 +65,7 @@ describe('Admin Service Worker', () => {
     expect(worker.handlers.notificationclick).toBeTypeOf('function');
   });
 
-  it('displays a valid push notification payload', async () => {
+  it('displays a valid notification with an allowlisted page', async () => {
     const worker = createWorkerHarness();
 
     let pending: Promise<unknown> | undefined;
@@ -80,7 +77,7 @@ describe('Admin Service Worker', () => {
           message: 'Permintaan baharu diterima.',
           event: 'request.created',
           severity: 'WARNING',
-          action_path: '/admin/requests',
+          action_path: '/marketplace-requests',
         }),
       },
       waitUntil: (promise: Promise<unknown>) => {
@@ -97,14 +94,13 @@ describe('Admin Service Worker', () => {
         tag: 'request.created',
         requireInteraction: false,
         data: {
-          actionPath: '/admin/requests',
-          event: 'request.created',
+          page: 'marketplace-requests',
         },
       }),
     );
   });
 
-  it('uses a safe fallback when push payload is invalid JSON', async () => {
+  it('uses a safe fallback for invalid JSON', async () => {
     const worker = createWorkerHarness();
 
     let pending: Promise<unknown> | undefined;
@@ -127,11 +123,14 @@ describe('Admin Service Worker', () => {
       'SUPER RUNNER',
       expect.objectContaining({
         body: 'Fallback notification',
+        data: {
+          page: null,
+        },
       }),
     );
   });
 
-  it('falls back to application root for an external notification URL', async () => {
+  it('does not navigate for an untrusted notification destination', async () => {
     const worker = createWorkerHarness();
 
     let pending: Promise<unknown> | undefined;
@@ -139,7 +138,29 @@ describe('Admin Service Worker', () => {
     worker.handlers.notificationclick({
       notification: {
         data: {
-          actionPath: 'https://malicious.example/phishing',
+          page: null,
+        },
+        close: vi.fn(),
+      },
+      waitUntil: (promise: Promise<unknown>) => {
+        pending = promise;
+      },
+    });
+
+    await pending;
+
+    expect(worker.openWindow).not.toHaveBeenCalled();
+  });
+
+  it('opens the application root with a valid notification page', async () => {
+    const worker = createWorkerHarness();
+
+    let pending: Promise<unknown> | undefined;
+
+    worker.handlers.notificationclick({
+      notification: {
+        data: {
+          page: 'marketplace-requests',
         },
         close: vi.fn(),
       },
@@ -151,11 +172,11 @@ describe('Admin Service Worker', () => {
     await pending;
 
     expect(worker.openWindow).toHaveBeenCalledWith(
-      'https://admin.superrunner.my/',
+      'https://admin.superrunner.my/?admin_notification_page=marketplace-requests',
     );
   });
 
-  it('opens a valid same-origin notification URL', async () => {
+  it('rejects a page outside the allowlist', async () => {
     const worker = createWorkerHarness();
 
     let pending: Promise<unknown> | undefined;
@@ -163,7 +184,7 @@ describe('Admin Service Worker', () => {
     worker.handlers.notificationclick({
       notification: {
         data: {
-          actionPath: '/admin/requests/123',
+          page: 'unknown-page',
         },
         close: vi.fn(),
       },
@@ -174,52 +195,26 @@ describe('Admin Service Worker', () => {
 
     await pending;
 
-    expect(worker.openWindow).toHaveBeenCalledWith(
-      'https://admin.superrunner.my/admin/requests/123',
-    );
+    expect(worker.openWindow).not.toHaveBeenCalled();
   });
 
-  it('focuses and navigates an existing application window', async () => {
-    const worker = createWorkerHarness();
+  it('navigates and focuses an existing application window', async () => {
+    const focus = vi.fn().mockResolvedValue(undefined);
+    const navigate = vi.fn().mockResolvedValue(undefined);
 
-    const existingClient = {
-      focus: worker.focus,
-      navigate: worker.navigate,
-    };
-
-    // Replace the mock client list for this test.
-    const selfClients = {
-      matchAll: vi.fn().mockResolvedValue([existingClient]),
-      openWindow: worker.openWindow,
-    };
-
-    // Rebuild worker with an existing client.
-    const handlers: Record<string, (event: any) => void> = {};
-
-    const self = {
-      location: {
-        origin: 'https://admin.superrunner.my',
+    const worker = createWorkerHarness([
+      {
+        focus,
+        navigate,
       },
-      addEventListener: vi.fn((name: string, callback: (event: any) => void) => {
-        handlers[name] = callback;
-      }),
-      clients: selfClients,
-      registration: {
-        showNotification: vi.fn(),
-      },
-    };
-
-    runInNewContext(workerSource, {
-      self,
-      URL,
-    });
+    ]);
 
     let pending: Promise<unknown> | undefined;
 
-    handlers.notificationclick({
+    worker.handlers.notificationclick({
       notification: {
         data: {
-          actionPath: '/admin/dashboard',
+          page: 'identity-verifications',
         },
         close: vi.fn(),
       },
@@ -230,10 +225,10 @@ describe('Admin Service Worker', () => {
 
     await pending;
 
-    expect(worker.focus).toHaveBeenCalledOnce();
-    expect(worker.navigate).toHaveBeenCalledWith(
-      'https://admin.superrunner.my/admin/dashboard',
+    expect(navigate).toHaveBeenCalledWith(
+      'https://admin.superrunner.my/?admin_notification_page=identity-verifications',
     );
+    expect(focus).toHaveBeenCalledOnce();
     expect(worker.openWindow).not.toHaveBeenCalled();
   });
 });
