@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -11,6 +12,7 @@ import {
 } from '../../services/adminApi';
 
 import type {
+  AccountPagination,
   AdminAccount,
   AdminPermission
 } from '../../types/admin';
@@ -25,11 +27,26 @@ interface SuperAdminManagementProps {
   onRefresh: () => Promise<void>;
 }
 
+const emptyPagination: AccountPagination = {
+  current_page: 1,
+  last_page: 1,
+  per_page: 20,
+  total: 0,
+  from: null,
+  to: null
+};
+
 export default function SuperAdminManagement({
   onRefresh
 }: SuperAdminManagementProps) {
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
   const [users, setUsers] = useState<AdminAccount[]>([]);
+
+  const [accountPagination, setAccountPagination] =
+    useState<AccountPagination>(emptyPagination);
+
+  const [userPagination, setUserPagination] =
+    useState<AccountPagination>(emptyPagination);
 
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -70,18 +87,17 @@ export default function SuperAdminManagement({
     };
   }, []);
 
-  const loadSuperAdmins = useCallback(async () => {
+  const loadSuperAdmins = useCallback(async (page = 1) => {
     const requestId = ++accountListRequestId.current;
 
-    if (mountedRef.current) {
-      setLoadingAccounts(true);
-    }
+    setLoadingAccounts(true);
+    setError('');
 
     try {
       const result = await getAccounts({
         role: 'SUPER_ADMIN',
-        page: 1,
-        per_page: 100
+        page,
+        per_page: 20
       });
 
       if (
@@ -92,6 +108,7 @@ export default function SuperAdminManagement({
       }
 
       setAccounts(result.accounts);
+      setAccountPagination(result.pagination);
     } catch (err) {
       if (
         mountedRef.current &&
@@ -109,18 +126,22 @@ export default function SuperAdminManagement({
     }
   }, []);
 
-  const loadEligibleUsers = useCallback(async (searchTerm: string) => {
+  const loadEligibleUsers = useCallback(async (
+    searchTerm: string,
+    page = 1
+  ) => {
     const requestId = ++userListRequestId.current;
 
     setLoadingUsers(true);
+    setError('');
 
     try {
       const result = await getAccounts({
         role: 'USER',
         status: 'ACTIVE',
         search: searchTerm.trim() || undefined,
-        page: 1,
-        per_page: 100
+        page,
+        per_page: 20
       });
 
       if (
@@ -131,6 +152,7 @@ export default function SuperAdminManagement({
       }
 
       setUsers(result.accounts);
+      setUserPagination(result.pagination);
 
       if (
         selectedAccountId &&
@@ -158,14 +180,43 @@ export default function SuperAdminManagement({
   }, [selectedAccountId]);
 
   useEffect(() => {
-    void loadSuperAdmins();
+    void loadSuperAdmins(1);
   }, [loadSuperAdmins]);
 
   async function refreshAll() {
     await Promise.all([
-      loadSuperAdmins(),
+      loadSuperAdmins(accountPagination.current_page),
       onRefresh()
     ]);
+  }
+
+  function changeAccountPage(page: number) {
+    if (
+      loadingAccounts ||
+      page < 1 ||
+      page > accountPagination.last_page
+    ) {
+      return;
+    }
+
+    void loadSuperAdmins(page);
+  }
+
+  function changeUserPage(page: number) {
+    if (
+      loadingUsers ||
+      page < 1 ||
+      page > userPagination.last_page
+    ) {
+      return;
+    }
+
+    void loadEligibleUsers(search, page);
+  }
+
+  function searchEligibleUsers() {
+    setSelectedAccountId('');
+    void loadEligibleUsers(search, 1);
   }
 
   async function submitAppointment(
@@ -211,13 +262,17 @@ export default function SuperAdminManagement({
       setAppointmentReason('');
       setSearch('');
       setUsers([]);
+      setUserPagination(emptyPagination);
       setShowCreate(false);
 
       setSuccess(
         'Pelantikan berjaya. Akaun USER sedia ada telah dinaikkan kepada Super Admin.'
       );
 
-      await refreshAll();
+      await Promise.all([
+        loadSuperAdmins(1),
+        onRefresh()
+      ]);
     } catch (err) {
       if (mountedRef.current) {
         setError(getApiError(err));
@@ -413,7 +468,7 @@ export default function SuperAdminManagement({
             setSuccess('');
 
             if (next && users.length === 0) {
-              void loadEligibleUsers(search);
+              void loadEligibleUsers(search, 1);
             }
           }}
         >
@@ -422,19 +477,27 @@ export default function SuperAdminManagement({
       </div>
 
       {error && (
-        <div
-          className="admin-alert admin-alert--error"
-          role="alert"
-        >
+        <div className="admin-alert admin-alert--error" role="alert">
           {error}
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => {
+              setError('');
+              if (showCreate) {
+                void loadEligibleUsers(search, userPagination.current_page);
+              } else {
+                void loadSuperAdmins(accountPagination.current_page);
+              }
+            }}
+          >
+            Cuba Lagi
+          </button>
         </div>
       )}
 
       {success && (
-        <div
-          className="admin-alert admin-alert--success"
-          role="status"
-        >
+        <div className="admin-alert admin-alert--success" role="status">
           {success}
         </div>
       )}
@@ -448,17 +511,14 @@ export default function SuperAdminManagement({
           selectedAccountId={selectedAccountId}
           jobTitle={appointmentJobTitle}
           reason={appointmentReason}
+          userPagination={userPagination}
           onSearchChange={setSearch}
-          onSearch={() => {
-            setError('');
-            void loadEligibleUsers(search);
-          }}
+          onSearch={searchEligibleUsers}
+          onUserPageChange={changeUserPage}
           onAccountChange={setSelectedAccountId}
           onJobTitleChange={setAppointmentJobTitle}
           onReasonChange={setAppointmentReason}
-          onSubmit={(event) =>
-            void submitAppointment(event)
-          }
+          onSubmit={(event) => void submitAppointment(event)}
         />
       )}
 
@@ -466,32 +526,74 @@ export default function SuperAdminManagement({
         <h3>Senarai Super Admin</h3>
 
         {loadingAccounts ? (
-          <p>Memuatkan senarai Super Admin...</p>
+          <p role="status">Memuatkan senarai Super Admin...</p>
         ) : accounts.length === 0 ? (
           <p>Tiada akaun Super Admin ditemui.</p>
         ) : (
-          <label>
-            Pilih Super Admin
+          <>
+            <label>
+              Pilih Super Admin
 
-            <select
-              value={selectedId}
-              disabled={updating || creating}
-              onChange={(event) =>
-                void selectSuperAdmin(event.target.value)
-              }
-            >
-              <option value="">Pilih akaun</option>
+              <select
+                value={selectedId}
+                disabled={updating || creating}
+                onChange={(event) =>
+                  void selectSuperAdmin(event.target.value)
+                }
+              >
+                <option value="">Pilih akaun</option>
 
-              {accounts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.profile_name}
-                  {item.job_title
-                    ? ` — ${item.job_title}`
-                    : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+                {accounts.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.profile_name}
+                    {item.job_title ? ` — ${item.job_title}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="super-admin-pagination">
+              <span>
+                {accountPagination.from ?? 0}–{accountPagination.to ?? 0}
+                {' daripada '}
+                {accountPagination.total}
+              </span>
+
+              <div className="admin-record__actions">
+                <button
+                  type="button"
+                  className="admin-button"
+                  disabled={
+                    loadingAccounts ||
+                    accountPagination.current_page <= 1
+                  }
+                  onClick={() =>
+                    changeAccountPage(accountPagination.current_page - 1)
+                  }
+                >
+                  Sebelum
+                </button>
+
+                <span aria-live="polite">
+                  Halaman {accountPagination.current_page} / {accountPagination.last_page}
+                </span>
+
+                <button
+                  type="button"
+                  className="admin-button"
+                  disabled={
+                    loadingAccounts ||
+                    accountPagination.current_page >= accountPagination.last_page
+                  }
+                  onClick={() =>
+                    changeAccountPage(accountPagination.current_page + 1)
+                  }
+                >
+                  Seterusnya
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
