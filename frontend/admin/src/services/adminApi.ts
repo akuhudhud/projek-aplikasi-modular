@@ -82,3 +82,18 @@ export type {
   MarketplaceRequestQuotation,
   MarketplaceRequestDetail
 } from './adminMarketplaceRequestApi';
+
+export {
+  getCoreTasks,
+  getCoreTaskDetail
+} from './adminCoreTaskApi';
+
+export type {
+  CoreTaskStatus,
+  CoreTaskFilters,
+  CoreTaskPerson,
+  CoreTaskSummary,
+  CoreTaskPagination,
+  CoreTaskListResult,
+  CoreTaskDetail
+} from './adminCoreTaskApi';
