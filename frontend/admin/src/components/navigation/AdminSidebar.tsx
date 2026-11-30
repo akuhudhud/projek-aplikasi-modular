@@ -30,6 +30,10 @@ export default function AdminSidebar({
     account,
     'marketplace-requests'
   );
+  const canViewMarketplaceTasks = canAccessPage(
+    account,
+    'marketplace-tasks'
+  );
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     users: activePage === 'accounts',
@@ -229,6 +233,25 @@ export default function AdminSidebar({
             style={menuItemStyle}
           >
             <span>Marketplace Requests</span>
+          </button>
+        )}
+
+        {canViewMarketplaceTasks && (
+          <button
+            type="button"
+            className={[
+              'admin-sidebar__item',
+              activePage === 'marketplace-tasks'
+                ? 'admin-sidebar__item--active'
+                : ''
+            ].join(' ')}
+            aria-current={
+              activePage === 'marketplace-tasks' ? 'page' : undefined
+            }
+            onClick={() => navigate('marketplace-tasks')}
+            style={menuItemStyle}
+          >
+            <span>Marketplace Tasks</span>
           </button>
         )}
 
