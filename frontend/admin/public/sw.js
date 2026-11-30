@@ -1,3 +1,9 @@
+const ADMIN_NOTIFICATION_PAGES = {
+  '/runner-applications': 'runner-applications',
+  '/identity-verifications': 'identity-verifications',
+  '/marketplace-requests': 'marketplace-requests',
+  '/marketplace-tasks': 'marketplace-tasks',
+};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -40,13 +46,9 @@ self.addEventListener('push', (event) => {
     renotify: true,
     requireInteraction: payload.severity === 'CRITICAL',
     data: {
-      actionPath:
+      page:
         typeof payload.action_path === 'string'
-          ? payload.action_path
-          : '/',
-      event:
-        typeof payload.event === 'string'
-          ? payload.event
+          ? ADMIN_NOTIFICATION_PAGES[payload.action_path] ?? null
           : null,
     },
   };
@@ -59,20 +61,17 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const actionPath =
-    event.notification.data?.actionPath || '/';
+  const page = event.notification.data?.page;
 
-  let targetUrl;
-
-  try {
-    targetUrl = new URL(actionPath, self.location.origin);
-
-    if (targetUrl.origin !== self.location.origin) {
-      targetUrl = new URL('/', self.location.origin);
-    }
-  } catch {
-    targetUrl = new URL('/', self.location.origin);
+  if (
+    typeof page !== 'string' ||
+    !Object.values(ADMIN_NOTIFICATION_PAGES).includes(page)
+  ) {
+    return;
   }
+
+  const targetUrl = new URL('/', self.location.origin);
+  targetUrl.searchParams.set('admin_notification_page', page);
 
   event.waitUntil(
     (async () => {
@@ -82,13 +81,9 @@ self.addEventListener('notificationclick', (event) => {
       });
 
       for (const client of windows) {
-        if ('focus' in client) {
+        if ('focus' in client && 'navigate' in client) {
+          await client.navigate(targetUrl.href);
           await client.focus();
-
-          if ('navigate' in client) {
-            await client.navigate(targetUrl.href);
-          }
-
           return;
         }
       }
