@@ -27,7 +27,6 @@ class AdminCoreTaskController extends Controller
                     CoreTask::STATUS_CANCELLED,
                 ]),
             ],
-            'module_key' => ['nullable', 'string', 'max:64'],
             'task_type' => ['nullable', 'string', 'max:100'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => [
@@ -39,43 +38,77 @@ class AdminCoreTaskController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $query = CoreTask::query();
+        $query = CoreTask::query()
+            ->where('module_key', 'Marketplace')
+            ->where('source_type', 'marketplace_request')
+            ->leftJoin(
+                'accounts as creator_accounts',
+                'creator_accounts.id',
+                '=',
+                'core_tasks.created_by_account_id'
+            )
+            ->leftJoin(
+                'accounts as runner_accounts',
+                'runner_accounts.id',
+                '=',
+                'core_tasks.assigned_account_id'
+            )
+            ->select([
+                'core_tasks.task_id',
+                'core_tasks.module_key',
+                'core_tasks.task_type',
+                'core_tasks.source_type',
+                'core_tasks.source_id',
+                'core_tasks.created_by_account_id',
+                'core_tasks.assigned_account_id',
+                'core_tasks.generic_status',
+                'core_tasks.assigned_at',
+                'core_tasks.started_at',
+                'core_tasks.arrived_at',
+                'core_tasks.completed_at',
+                'core_tasks.cancelled_at',
+                'core_tasks.created_at',
+                'core_tasks.updated_at',
+                'creator_accounts.profile_name as creator_profile_name',
+                'runner_accounts.profile_name as runner_profile_name',
+            ])
+            ->selectSub(
+                RunnerTaskRating::query()
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn(
+                        'runner_task_ratings.task_id',
+                        'core_tasks.task_id'
+                    ),
+                'rating_count'
+            );
 
         if (!empty($validated['search'])) {
             $search = trim($validated['search']);
 
             $query->where(function ($builder) use ($search) {
                 $builder
-                    ->where('task_id', 'like', "%{$search}%")
-                    ->orWhere('source_id', 'like', "%{$search}%")
-                    ->orWhere('source_type', 'like', "%{$search}%");
+                    ->where('core_tasks.task_id', 'like', "%{$search}%")
+                    ->orWhere('core_tasks.source_id', 'like', "%{$search}%");
             });
         }
 
         if (!empty($validated['status'])) {
             $query->where(
-                'generic_status',
+                'core_tasks.generic_status',
                 $validated['status']
-            );
-        }
-
-        if (!empty($validated['module_key'])) {
-            $query->where(
-                'module_key',
-                $validated['module_key']
             );
         }
 
         if (!empty($validated['task_type'])) {
             $query->where(
-                'task_type',
+                'core_tasks.task_type',
                 $validated['task_type']
             );
         }
 
         if (!empty($validated['date_from'])) {
             $query->whereDate(
-                'created_at',
+                'core_tasks.created_at',
                 '>=',
                 $validated['date_from']
             );
@@ -83,46 +116,27 @@ class AdminCoreTaskController extends Controller
 
         if (!empty($validated['date_to'])) {
             $query->whereDate(
-                'created_at',
+                'core_tasks.created_at',
                 '<=',
                 $validated['date_to']
             );
         }
 
         $tasks = $query
-            ->with([
-                'assignedRunner:id,profile_name',
-                'creator:id,profile_name',
-            ])
-            ->withCount('rating')
-            ->orderByDesc('created_at')
-            ->orderBy('task_id')
+            ->orderByDesc('core_tasks.created_at')
+            ->orderBy('core_tasks.task_id')
             ->paginate(
                 $validated['per_page'] ?? 25,
-                [
-                    'task_id',
-                    'module_key',
-                    'task_type',
-                    'source_type',
-                    'source_id',
-                    'created_by_account_id',
-                    'assigned_account_id',
-                    'generic_status',
-                    'assigned_at',
-                    'started_at',
-                    'arrived_at',
-                    'completed_at',
-                    'cancelled_at',
-                    'created_at',
-                    'updated_at',
-                ]
+                ['*'],
+                'page',
+                $validated['page'] ?? 1
             );
 
         return response()->json([
             'success' => true,
             'data' => [
                 'tasks' => collect($tasks->items())
-                    ->map(fn (CoreTask $task) => [
+                    ->map(fn ($task) => [
                         'task_id' => $task->task_id,
                         'module_key' => $task->module_key,
                         'task_type' => $task->task_type,
@@ -130,12 +144,14 @@ class AdminCoreTaskController extends Controller
                         'source_id' => $task->source_id,
                         'status' => $task->generic_status,
                         'creator' => $this->personSummary(
-                            $task->creator
+                            $task->created_by_account_id,
+                            $task->creator_profile_name
                         ),
                         'runner' => $this->personSummary(
-                            $task->assignedRunner
+                            $task->assigned_account_id,
+                            $task->runner_profile_name
                         ),
-                        'rating_count' => $task->rating_count,
+                        'rating_count' => (int) $task->rating_count,
                         'assigned_at' => $task->assigned_at,
                         'started_at' => $task->started_at,
                         'arrived_at' => $task->arrived_at,
@@ -160,26 +176,30 @@ class AdminCoreTaskController extends Controller
     public function show(string $taskId): JsonResponse
     {
         $task = CoreTask::query()
-            ->with([
-                'assignedRunner:id,profile_name',
-                'creator:id,profile_name',
-                'rating',
-            ])
+            ->where('module_key', 'Marketplace')
+            ->where('source_type', 'marketplace_request')
             ->where('task_id', $taskId)
             ->firstOrFail();
 
-        $marketplaceRequest = null;
+        $creator = $task->created_by_account_id
+            ? Account::query()
+                ->select(['id', 'profile_name'])
+                ->find($task->created_by_account_id)
+            : null;
 
-        if (
-            $task->module_key === 'Marketplace'
-            && $task->source_type === 'marketplace_request'
-        ) {
-            $marketplaceRequest = MarketplaceRequest::query()
-                ->where('request_id', $task->source_id)
-                ->first();
-        }
+        $runner = $task->assigned_account_id
+            ? Account::query()
+                ->select(['id', 'profile_name'])
+                ->find($task->assigned_account_id)
+            : null;
 
-        $rating = $task->rating;
+        $marketplaceRequest = MarketplaceRequest::query()
+            ->where('request_id', $task->source_id)
+            ->first();
+
+        $rating = RunnerTaskRating::query()
+            ->where('task_id', $task->task_id)
+            ->first();
 
         return response()->json([
             'success' => true,
@@ -192,10 +212,12 @@ class AdminCoreTaskController extends Controller
                     'source_id' => $task->source_id,
                     'status' => $task->generic_status,
                     'creator' => $this->personSummary(
-                        $task->creator
+                        $creator?->id,
+                        $creator?->profile_name
                     ),
                     'runner' => $this->personSummary(
-                        $task->assignedRunner
+                        $runner?->id,
+                        $runner?->profile_name
                     ),
                     'assigned_at' => $task->assigned_at,
                     'started_at' => $task->started_at,
@@ -219,21 +241,22 @@ class AdminCoreTaskController extends Controller
                     'rating' => $rating->rating,
                     'review' => $rating->review,
                     'created_at' => $rating->created_at,
-                    'updated_at' => $rating->updated_at,
                 ] : null,
             ],
         ]);
     }
 
-    private function personSummary(?Account $account): ?array
-    {
-        if (!$account) {
+    private function personSummary(
+        ?string $accountId,
+        ?string $profileName
+    ): ?array {
+        if (!$accountId) {
             return null;
         }
 
         return [
-            'account_id' => $account->id,
-            'profile_name' => $account->profile_name,
+            'account_id' => $accountId,
+            'profile_name' => $profileName,
         ];
     }
 }
