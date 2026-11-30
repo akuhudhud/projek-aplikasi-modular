@@ -1,0 +1,158 @@
+
+/*
+ * SUPER RUNNER ADMIN v0.4.7
+ * Responsive fixes
+ *
+ * Tujuan:
+ * - Pulihkan label dan footer sidebar pada mobile.
+ * - Kekalkan drawer menegak.
+ * - Elakkan kandungan utama melimpah keluar skrin.
+ * - Tidak mengubah fungsi navigasi.
+ */
+
+.admin-layout,
+.admin-layout__main,
+.admin-content,
+.admin-page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-content {
+  overflow-x: clip;
+}
+
+.admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.admin-record,
+.admin-account,
+.admin-detail,
+.admin-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-page__heading,
+.admin-record__heading {
+  min-width: 0;
+}
+
+.admin-page__heading > *,
+.admin-record__heading > * {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  /*
+   * CSS lama menyembunyikan label dan footer sidebar.
+   * ID selector ini mengatasi peraturan lama tersebut.
+   */
+  #admin-sidebar .admin-sidebar__section-label {
+    display: block;
+  }
+
+  #admin-sidebar .admin-sidebar__footer {
+    display: flex;
+  }
+
+  /*
+   * Pastikan menu kekal menegak,
+   * bukan berubah menjadi menu mendatar.
+   */
+  #admin-sidebar .admin-sidebar__nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    overflow: visible;
+  }
+
+  #admin-sidebar .admin-sidebar__item {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  #admin-sidebar .admin-sidebar__children {
+    width: auto;
+    min-width: 0;
+  }
+
+  .admin-content {
+    padding: 17px;
+  }
+
+  .admin-page__heading {
+    flex-wrap: wrap;
+  }
+
+  .admin-record__heading {
+    flex-wrap: wrap;
+  }
+
+  .admin-record__details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-record__actions {
+    flex-wrap: wrap;
+  }
+
+  .admin-header {
+    gap: 10px;
+  }
+
+  .admin-header__title {
+    min-width: 0;
+  }
+
+  .admin-header__account {
+    min-width: 0;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-content {
+    padding: 14px;
+  }
+
+  .admin-header {
+    padding: 12px;
+  }
+
+  .admin-header__eyebrow {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  .admin-header h1 {
+    font-size: 15px;
+  }
+
+  .admin-record {
+    padding: 14px;
+  }
+
+  .admin-record__details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-button {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #admin-sidebar,
+  #admin-sidebar *,
+  .admin-menu-toggle {
+    scroll-behavior: auto;
+    animation: none;
+    transition: none;
+  }
+}
