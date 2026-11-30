@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -16,6 +15,8 @@ import AdminPushToggle from './AdminPushToggle';
 const NOTIFICATION_ACTION_PAGES: Record<string, string> = {
   '/runner-applications': 'runner-applications',
   '/identity-verifications': 'identity-verifications',
+  '/marketplace-requests': 'marketplace-requests',
+  '/marketplace-tasks': 'marketplace-tasks',
 };
 
 function getSafeNotificationPage(actionPath?: string): string | null {
