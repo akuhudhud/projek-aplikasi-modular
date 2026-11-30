@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import {
@@ -90,7 +90,21 @@ export default function DrivingLicenseCatalogPage({
   const [classForm, setClassForm] =
     useState<ClassForm>(EMPTY_CLASS_FORM);
 
-  async function loadCatalog() {
+  const mountedRef = useRef(false);
+  const catalogRequestId = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+      catalogRequestId.current += 1;
+    };
+  }, []);
+
+  const loadCatalog = useCallback(async () => {
+    const requestId = ++catalogRequestId.current;
+
     setLoading(true);
     setError('');
 
@@ -107,56 +121,35 @@ export default function DrivingLicenseCatalogPage({
           : Promise.resolve([])
       ]);
 
+      if (
+        !mountedRef.current ||
+        requestId !== catalogRequestId.current
+      ) {
+        return;
+      }
+
       setTypes(typeResults);
       setClasses(classResults);
     } catch (err) {
-      setError(getApiError(err));
+      if (
+        mountedRef.current &&
+        requestId === catalogRequestId.current
+      ) {
+        setError(getApiError(err));
+      }
     } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function load() {
-      setLoading(true);
-      setError('');
-
-      try {
-        const [typeResults, classResults] = await Promise.all([
-          canManageTypes
-            ? getDrivingLicenseTypes()
-            : canManageClasses
-              ? getActiveDrivingLicenseTypes()
-              : Promise.resolve([]),
-
-          canManageClasses
-            ? getDrivingLicenseClasses()
-            : Promise.resolve([])
-        ]);
-
-        if (!mounted) return;
-
-        setTypes(typeResults);
-        setClasses(classResults);
-      } catch (err) {
-        if (mounted) {
-          setError(getApiError(err));
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
+      if (
+        mountedRef.current &&
+        requestId === catalogRequestId.current
+      ) {
+        setLoading(false);
       }
     }
-
-    void load();
-
-    return () => {
-      mounted = false;
-    };
   }, [canManageTypes, canManageClasses]);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog]);
 
   function resetTypeForm() {
     setEditingType(null);
@@ -214,18 +207,28 @@ export default function DrivingLicenseCatalogPage({
 
       if (editingType) {
         await updateDrivingLicenseType(editingType.id, payload);
-        setSuccess('Jenis lesen berjaya dikemaskini.');
       } else {
         await createDrivingLicenseType(payload);
-        setSuccess('Jenis lesen berjaya ditambah.');
       }
+
+      if (!mountedRef.current) return;
+
+      setSuccess(
+        editingType
+          ? 'Jenis lesen berjaya dikemaskini.'
+          : 'Jenis lesen berjaya ditambah.'
+      );
 
       resetTypeForm();
       await loadCatalog();
     } catch (err) {
-      setError(getApiError(err));
+      if (mountedRef.current) {
+        setError(getApiError(err));
+      }
     } finally {
-      setSaving(false);
+      if (mountedRef.current) {
+        setSaving(false);
+      }
     }
   }
 
@@ -249,18 +252,28 @@ export default function DrivingLicenseCatalogPage({
 
       if (editingClass) {
         await updateDrivingLicenseClass(editingClass.id, payload);
-        setSuccess('Kelas lesen berjaya dikemaskini.');
       } else {
         await createDrivingLicenseClass(payload);
-        setSuccess('Kelas lesen berjaya ditambah.');
       }
+
+      if (!mountedRef.current) return;
+
+      setSuccess(
+        editingClass
+          ? 'Kelas lesen berjaya dikemaskini.'
+          : 'Kelas lesen berjaya ditambah.'
+      );
 
       resetClassForm();
       await loadCatalog();
     } catch (err) {
-      setError(getApiError(err));
+      if (mountedRef.current) {
+        setError(getApiError(err));
+      }
     } finally {
-      setSaving(false);
+      if (mountedRef.current) {
+        setSaving(false);
+      }
     }
   }
 
@@ -288,6 +301,8 @@ export default function DrivingLicenseCatalogPage({
         });
       }
 
+      if (!mountedRef.current) return;
+
       setSuccess(
         type.is_active
           ? 'Jenis lesen berjaya dinyahaktifkan.'
@@ -296,9 +311,13 @@ export default function DrivingLicenseCatalogPage({
 
       await loadCatalog();
     } catch (err) {
-      setError(getApiError(err));
+      if (mountedRef.current) {
+        setError(getApiError(err));
+      }
     } finally {
-      setSaving(false);
+      if (mountedRef.current) {
+        setSaving(false);
+      }
     }
   }
 
@@ -330,6 +349,8 @@ export default function DrivingLicenseCatalogPage({
         });
       }
 
+      if (!mountedRef.current) return;
+
       setSuccess(
         licenseClass.is_active
           ? 'Kelas lesen berjaya dinyahaktifkan.'
@@ -338,9 +359,13 @@ export default function DrivingLicenseCatalogPage({
 
       await loadCatalog();
     } catch (err) {
-      setError(getApiError(err));
+      if (mountedRef.current) {
+        setError(getApiError(err));
+      }
     } finally {
-      setSaving(false);
+      if (mountedRef.current) {
+        setSaving(false);
+      }
     }
   }
 
@@ -522,11 +547,11 @@ export default function DrivingLicenseCatalogPage({
                 <table className="admin-table">
                   <thead>
                     <tr>
-                      <th>Kod</th>
-                      <th>Nama Jenis</th>
-                      <th>Kelas</th>
-                      <th>Status</th>
-                      <th>Tindakan</th>
+                      <th scope="col">Kod</th>
+                      <th scope="col">Nama Jenis</th>
+                      <th scope="col">Kelas</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Tindakan</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -694,10 +719,7 @@ export default function DrivingLicenseCatalogPage({
                   <button
                     type="submit"
                     className="admin-button admin-button--primary"
-                    disabled={
-                      saving ||
-                      activeTypes.length === 0
-                    }
+                    disabled={saving || activeTypes.length === 0}
                   >
                     {saving
                       ? 'Menyimpan...'
@@ -730,11 +752,11 @@ export default function DrivingLicenseCatalogPage({
                 <table className="admin-table">
                   <thead>
                     <tr>
-                      <th>Jenis Lesen</th>
-                      <th>Kod Kelas</th>
-                      <th>Nama Kelas</th>
-                      <th>Status</th>
-                      <th>Tindakan</th>
+                      <th scope="col">Jenis Lesen</th>
+                      <th scope="col">Kod Kelas</th>
+                      <th scope="col">Nama Kelas</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Tindakan</th>
                     </tr>
                   </thead>
                   <tbody>
