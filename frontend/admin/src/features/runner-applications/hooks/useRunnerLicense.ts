@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -39,12 +40,16 @@ export default function useRunnerLicense({
   const previewUrlRef = useRef<string | null>(null);
 
   function clearDocumentPreview() {
+    // Batalkan sebarang permintaan dokumen yang masih berjalan.
+    documentRequestId.current += 1;
+
     if (previewUrlRef.current) {
       window.URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
     }
 
     setDocumentPreview(null);
+    setDocumentLoadingId('');
   }
 
   useEffect(() => {
@@ -95,11 +100,13 @@ export default function useRunnerLicense({
   async function showLicenseDocument(accountId: string) {
     if (!canReview || documentLoadingId) return;
 
+    // Bersihkan paparan terdahulu terlebih dahulu.
+    clearDocumentPreview();
+
     const requestId = ++documentRequestId.current;
 
     setDocumentLoadingId(accountId);
     setError('');
-    clearDocumentPreview();
 
     try {
       const blob = await getRunnerLicenseDocument(accountId);
@@ -109,6 +116,7 @@ export default function useRunnerLicense({
       }
 
       const url = window.URL.createObjectURL(blob);
+
       previewUrlRef.current = url;
 
       setDocumentPreview({
@@ -129,10 +137,8 @@ export default function useRunnerLicense({
 
   function resetLicenseRequests() {
     licenseRequestId.current += 1;
-    documentRequestId.current += 1;
 
     setLicenseLoadingId('');
-    setDocumentLoadingId('');
     clearDocumentPreview();
   }
 
