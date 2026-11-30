@@ -1,0 +1,239 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Account;
+use App\Models\CoreTask;
+use App\Models\MarketplaceRequest;
+use App\Models\RunnerTaskRating;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class AdminCoreTaskController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:191'],
+            'status' => [
+                'nullable',
+                Rule::in([
+                    CoreTask::STATUS_OPEN,
+                    CoreTask::STATUS_ASSIGNED,
+                    CoreTask::STATUS_IN_PROGRESS,
+                    CoreTask::STATUS_COMPLETED,
+                    CoreTask::STATUS_CANCELLED,
+                ]),
+            ],
+            'module_key' => ['nullable', 'string', 'max:64'],
+            'task_type' => ['nullable', 'string', 'max:100'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:date_from',
+            ],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $query = CoreTask::query();
+
+        if (!empty($validated['search'])) {
+            $search = trim($validated['search']);
+
+            $query->where(function ($builder) use ($search) {
+                $builder
+                    ->where('task_id', 'like', "%{$search}%")
+                    ->orWhere('source_id', 'like', "%{$search}%")
+                    ->orWhere('source_type', 'like', "%{$search}%");
+            });
+        }
+
+        if (!empty($validated['status'])) {
+            $query->where(
+                'generic_status',
+                $validated['status']
+            );
+        }
+
+        if (!empty($validated['module_key'])) {
+            $query->where(
+                'module_key',
+                $validated['module_key']
+            );
+        }
+
+        if (!empty($validated['task_type'])) {
+            $query->where(
+                'task_type',
+                $validated['task_type']
+            );
+        }
+
+        if (!empty($validated['date_from'])) {
+            $query->whereDate(
+                'created_at',
+                '>=',
+                $validated['date_from']
+            );
+        }
+
+        if (!empty($validated['date_to'])) {
+            $query->whereDate(
+                'created_at',
+                '<=',
+                $validated['date_to']
+            );
+        }
+
+        $tasks = $query
+            ->with([
+                'assignedRunner:id,profile_name',
+                'creator:id,profile_name',
+            ])
+            ->withCount('rating')
+            ->orderByDesc('created_at')
+            ->orderBy('task_id')
+            ->paginate(
+                $validated['per_page'] ?? 25,
+                [
+                    'task_id',
+                    'module_key',
+                    'task_type',
+                    'source_type',
+                    'source_id',
+                    'created_by_account_id',
+                    'assigned_account_id',
+                    'generic_status',
+                    'assigned_at',
+                    'started_at',
+                    'arrived_at',
+                    'completed_at',
+                    'cancelled_at',
+                    'created_at',
+                    'updated_at',
+                ]
+            );
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'tasks' => collect($tasks->items())
+                    ->map(fn (CoreTask $task) => [
+                        'task_id' => $task->task_id,
+                        'module_key' => $task->module_key,
+                        'task_type' => $task->task_type,
+                        'source_type' => $task->source_type,
+                        'source_id' => $task->source_id,
+                        'status' => $task->generic_status,
+                        'creator' => $this->personSummary(
+                            $task->creator
+                        ),
+                        'runner' => $this->personSummary(
+                            $task->assignedRunner
+                        ),
+                        'rating_count' => $task->rating_count,
+                        'assigned_at' => $task->assigned_at,
+                        'started_at' => $task->started_at,
+                        'arrived_at' => $task->arrived_at,
+                        'completed_at' => $task->completed_at,
+                        'cancelled_at' => $task->cancelled_at,
+                        'created_at' => $task->created_at,
+                        'updated_at' => $task->updated_at,
+                    ])
+                    ->values(),
+                'pagination' => [
+                    'current_page' => $tasks->currentPage(),
+                    'last_page' => $tasks->lastPage(),
+                    'per_page' => $tasks->perPage(),
+                    'total' => $tasks->total(),
+                    'from' => $tasks->firstItem(),
+                    'to' => $tasks->lastItem(),
+                ],
+            ],
+        ]);
+    }
+
+    public function show(string $taskId): JsonResponse
+    {
+        $task = CoreTask::query()
+            ->with([
+                'assignedRunner:id,profile_name',
+                'creator:id,profile_name',
+                'rating',
+            ])
+            ->where('task_id', $taskId)
+            ->firstOrFail();
+
+        $marketplaceRequest = null;
+
+        if (
+            $task->module_key === 'Marketplace'
+            && $task->source_type === 'marketplace_request'
+        ) {
+            $marketplaceRequest = MarketplaceRequest::query()
+                ->where('request_id', $task->source_id)
+                ->first();
+        }
+
+        $rating = $task->rating;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'task' => [
+                    'task_id' => $task->task_id,
+                    'module_key' => $task->module_key,
+                    'task_type' => $task->task_type,
+                    'source_type' => $task->source_type,
+                    'source_id' => $task->source_id,
+                    'status' => $task->generic_status,
+                    'creator' => $this->personSummary(
+                        $task->creator
+                    ),
+                    'runner' => $this->personSummary(
+                        $task->assignedRunner
+                    ),
+                    'assigned_at' => $task->assigned_at,
+                    'started_at' => $task->started_at,
+                    'arrived_at' => $task->arrived_at,
+                    'arrival_latitude' => $task->arrival_latitude,
+                    'arrival_longitude' => $task->arrival_longitude,
+                    'completed_at' => $task->completed_at,
+                    'cancelled_at' => $task->cancelled_at,
+                    'created_at' => $task->created_at,
+                    'updated_at' => $task->updated_at,
+                ],
+                'marketplace_request' => $marketplaceRequest ? [
+                    'request_id' => $marketplaceRequest->request_id,
+                    'description' => $marketplaceRequest->description,
+                    'task_class' => $marketplaceRequest->task_class,
+                    'status' => $marketplaceRequest->status,
+                    'created_at' => $marketplaceRequest->created_at,
+                ] : null,
+                'rating' => $rating ? [
+                    'rating_id' => $rating->rating_id,
+                    'rating' => $rating->rating,
+                    'review' => $rating->review,
+                    'created_at' => $rating->created_at,
+                    'updated_at' => $rating->updated_at,
+                ] : null,
+            ],
+        ]);
+    }
+
+    private function personSummary(?Account $account): ?array
+    {
+        if (!$account) {
+            return null;
+        }
+
+        return [
+            'account_id' => $account->id,
+            'profile_name' => $account->profile_name,
+        ];
+    }
+}
