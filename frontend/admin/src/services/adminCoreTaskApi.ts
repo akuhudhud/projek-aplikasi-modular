@@ -56,7 +56,8 @@ export interface CoreTaskListResult {
   pagination: CoreTaskPagination;
 }
 
-export interface CoreTaskDetail extends CoreTaskSummary {
+export interface CoreTaskDetail
+  extends Omit<CoreTaskSummary, 'rating_count'> {
   arrival_latitude: string | null;
   arrival_longitude: string | null;
   marketplace_request: {
@@ -80,6 +81,12 @@ interface ApiResponse<T> {
   message?: string;
 }
 
+interface CoreTaskDetailResponse {
+  task: Omit<CoreTaskDetail, 'marketplace_request' | 'rating'>;
+  marketplace_request: CoreTaskDetail['marketplace_request'];
+  rating: CoreTaskDetail['rating'];
+}
+
 export async function getCoreTasks(
   filters: CoreTaskFilters = {}
 ): Promise<CoreTaskListResult> {
@@ -96,8 +103,14 @@ export async function getCoreTaskDetail(
   taskId: string
 ): Promise<CoreTaskDetail> {
   const response = await adminApi.get<
-    ApiResponse<{ task: CoreTaskDetail }>
+    ApiResponse<CoreTaskDetailResponse>
   >(`/admin/marketplace-tasks/${encodeURIComponent(taskId)}`);
 
-  return response.data.data.task;
+  const result = response.data.data;
+
+  return {
+    ...result.task,
+    marketplace_request: result.marketplace_request,
+    rating: result.rating
+  };
 }
