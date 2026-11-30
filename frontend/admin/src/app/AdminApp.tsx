@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 
 import AdminLayout from './AdminLayout';
@@ -10,6 +9,7 @@ import AuditLogsPage from '../features/audit-logs/AuditLogsPage';
 import IdentityVerificationsPage from '../features/verification/IdentityVerificationsPage';
 import DrivingLicenseCatalogPage from '../features/driving-license-catalog/DrivingLicenseCatalogPage';
 import MarketplaceRequestsPage from '../features/marketplace-requests/MarketplaceRequestsPage';
+import MarketplaceTasksPage from '../features/marketplace-tasks/MarketplaceTasksPage';
 
 import {
   clearSession,
@@ -40,7 +40,8 @@ const ADMIN_PAGES: AdminPage[] = [
   'identity-verifications',
   'audit-logs',
   'driving-license-catalog',
-  'marketplace-requests'
+  'marketplace-requests',
+  'marketplace-tasks'
 ];
 
 export default function AdminApp() {
@@ -250,6 +251,9 @@ export default function AdminApp() {
 
       case 'marketplace-requests':
         return <MarketplaceRequestsPage />;
+
+      case 'marketplace-tasks':
+        return <MarketplaceTasksPage />;
 
       default:
         return <DashboardPage />;
