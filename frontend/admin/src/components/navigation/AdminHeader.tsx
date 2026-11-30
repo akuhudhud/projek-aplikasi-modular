@@ -17,7 +17,8 @@ const pageTitles: Record<AdminPage, string> = {
   'identity-verifications': 'Pengesahan Identiti',
   'audit-logs': 'Log Audit',
   'driving-license-catalog': 'Katalog Lesen Memandu',
-  'marketplace-requests': 'Marketplace Requests'
+  'marketplace-requests': 'Marketplace Requests',
+  'marketplace-tasks': 'Marketplace Tasks'
 };
 
 export default function AdminHeader({
