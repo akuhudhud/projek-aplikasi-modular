@@ -1,5 +1,9 @@
+
 import type { FormEvent } from 'react';
-import type { AdminAccount } from '../../../types/admin';
+import type {
+  AccountPagination,
+  AdminAccount
+} from '../../../types/admin';
 
 interface Props {
   users: AdminAccount[];
@@ -9,8 +13,10 @@ interface Props {
   selectedAccountId: string;
   jobTitle: string;
   reason: string;
+  userPagination: AccountPagination;
   onSearchChange: (value: string) => void;
   onSearch: () => void;
+  onUserPageChange: (page: number) => void;
   onAccountChange: (value: string) => void;
   onJobTitleChange: (value: string) => void;
   onReasonChange: (value: string) => void;
@@ -25,8 +31,10 @@ export default function CreateSuperAdminForm({
   selectedAccountId,
   jobTitle,
   reason,
+  userPagination,
   onSearchChange,
   onSearch,
+  onUserPageChange,
   onAccountChange,
   onJobTitleChange,
   onReasonChange,
@@ -75,7 +83,7 @@ export default function CreateSuperAdminForm({
           <select
             value={selectedAccountId}
             required
-            disabled={loading || submitting}
+            disabled={loading || submitting || users.length === 0}
             onChange={(event) =>
               onAccountChange(event.target.value)
             }
@@ -91,6 +99,57 @@ export default function CreateSuperAdminForm({
           </select>
         </label>
       </div>
+
+      {loading ? (
+        <p role="status">Memuatkan senarai pengguna...</p>
+      ) : users.length === 0 ? (
+        <p>Tiada akaun USER aktif ditemui.</p>
+      ) : (
+        <div className="super-admin-pagination">
+          <span>
+            {userPagination.from ?? 0}–{userPagination.to ?? 0}
+            {' daripada '}
+            {userPagination.total} pengguna
+          </span>
+
+          <div className="admin-record__actions">
+            <button
+              type="button"
+              className="admin-button"
+              disabled={
+                loading ||
+                submitting ||
+                userPagination.current_page <= 1
+              }
+              onClick={() =>
+                onUserPageChange(userPagination.current_page - 1)
+              }
+            >
+              Sebelum
+            </button>
+
+            <span aria-live="polite">
+              Halaman {userPagination.current_page} /{' '}
+              {userPagination.last_page}
+            </span>
+
+            <button
+              type="button"
+              className="admin-button"
+              disabled={
+                loading ||
+                submitting ||
+                userPagination.current_page >= userPagination.last_page
+              }
+              onClick={() =>
+                onUserPageChange(userPagination.current_page + 1)
+              }
+            >
+              Seterusnya
+            </button>
+          </div>
+        </div>
+      )}
 
       {selectedUser && (
         <div className="admin-record__details">
@@ -164,7 +223,8 @@ export default function CreateSuperAdminForm({
           disabled={
             submitting ||
             loading ||
-            !selectedAccountId
+            !selectedAccountId ||
+            !selectedUser
           }
         >
           {submitting
