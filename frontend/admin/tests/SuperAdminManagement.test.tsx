@@ -72,16 +72,25 @@ const catalog = [
   }
 ];
 
-function mockAccountList(accounts: AdminAccount[] = superAdmins) {
+function mockAccountList(
+  accounts: AdminAccount[] = superAdmins,
+  currentPage = 1,
+  lastPage = 1,
+  total = accounts.length
+) {
   return {
     accounts,
     pagination: {
-      current_page: 1,
-      last_page: 1,
-      per_page: 100,
-      total: accounts.length,
-      from: accounts.length > 0 ? 1 : null,
-      to: accounts.length > 0 ? accounts.length : null
+      current_page: currentPage,
+      last_page: lastPage,
+      per_page: 20,
+      total,
+      from: accounts.length > 0
+        ? (currentPage - 1) * 20 + 1
+        : null,
+      to: accounts.length > 0
+        ? (currentPage - 1) * 20 + accounts.length
+        : null
     }
   };
 }
@@ -149,7 +158,7 @@ async function selectAccount(
 }
 
 describe('SuperAdminManagement', () => {
-  it('memaparkan senarai Super Admin daripada API', async () => {
+  it('memaparkan senarai Super Admin dengan pagination 20 rekod', async () => {
     setup();
 
     const getAccounts = vi.mocked(adminApi.getAccounts);
@@ -169,8 +178,43 @@ describe('SuperAdminManagement', () => {
     expect(getAccounts).toHaveBeenCalledWith({
       role: 'SUPER_ADMIN',
       page: 1,
-      per_page: 100
+      per_page: 20
     });
+  });
+
+  it('memuatkan halaman seterusnya bagi senarai Super Admin', async () => {
+    const getAccounts = vi.spyOn(adminApi, 'getAccounts')
+      .mockImplementation(async (filters) => {
+        if (filters.role === 'SUPER_ADMIN' && filters.page === 2) {
+          return mockAccountList(superAdmins, 2, 2, 22);
+        }
+
+        return mockAccountList(superAdmins, 1, 2, 22);
+      });
+
+    const onRefresh = vi.fn().mockResolvedValue(undefined);
+
+    render(<SuperAdminManagement onRefresh={onRefresh} />);
+
+    await screen.findByRole('option', {
+      name: /Pentadbir Satu/
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seterusnya' })
+    );
+
+    await waitFor(() => {
+      expect(getAccounts).toHaveBeenCalledWith({
+        role: 'SUPER_ADMIN',
+        page: 2,
+        per_page: 20
+      });
+    });
+
+    expect(
+      await screen.findByText('Halaman 2 / 2')
+    ).toBeTruthy();
   });
 
   it('memuatkan permission apabila akaun dipilih', async () => {
@@ -462,7 +506,7 @@ describe('SuperAdminManagement', () => {
       status: 'ACTIVE',
       search: undefined,
       page: 1,
-      per_page: 100
+      per_page: 20
     });
 
     fireEvent.change(
@@ -525,6 +569,53 @@ describe('SuperAdminManagement', () => {
     ).toBeTruthy();
 
     expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it('memuatkan halaman seterusnya bagi senarai akaun USER', async () => {
+    const getAccounts = vi.spyOn(adminApi, 'getAccounts')
+      .mockImplementation(async (filters) => {
+        if (filters.role === 'USER' && filters.page === 2) {
+          return mockAccountList(users, 2, 2, 21);
+        }
+
+        if (filters.role === 'USER') {
+          return mockAccountList(users, 1, 2, 21);
+        }
+
+        return mockAccountList(superAdmins);
+      });
+
+    const onRefresh = vi.fn().mockResolvedValue(undefined);
+
+    render(<SuperAdminManagement onRefresh={onRefresh} />);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Lantik Super Admin'
+      })
+    );
+
+    await screen.findByRole('option', {
+      name: /Ahmad Pengguna/
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Seterusnya' })
+    );
+
+    await waitFor(() => {
+      expect(getAccounts).toHaveBeenCalledWith({
+        role: 'USER',
+        status: 'ACTIVE',
+        search: undefined,
+        page: 2,
+        per_page: 20
+      });
+    });
+
+    expect(
+      await screen.findByText('Halaman 2 / 2')
+    ).toBeTruthy();
   });
 
   it('tidak melantik jika sebab pelantikan kosong', async () => {
