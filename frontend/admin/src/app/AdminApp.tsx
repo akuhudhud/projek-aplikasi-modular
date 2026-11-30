@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 
 import AdminLayout from './AdminLayout';
@@ -43,6 +44,38 @@ const ADMIN_PAGES: AdminPage[] = [
   'marketplace-requests',
   'marketplace-tasks'
 ];
+
+const NOTIFICATION_QUERY_PARAM = 'admin_notification_page';
+
+function getNotificationPageFromUrl(): AdminPage | null {
+  const params = new URLSearchParams(window.location.search);
+  const requestedPage = params.get(NOTIFICATION_QUERY_PARAM);
+
+  if (
+    typeof requestedPage !== 'string' ||
+    !ADMIN_PAGES.includes(requestedPage as AdminPage)
+  ) {
+    return null;
+  }
+
+  return requestedPage as AdminPage;
+}
+
+function clearNotificationPageFromUrl(): void {
+  const url = new URL(window.location.href);
+
+  if (!url.searchParams.has(NOTIFICATION_QUERY_PARAM)) {
+    return;
+  }
+
+  url.searchParams.delete(NOTIFICATION_QUERY_PARAM);
+
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${url.pathname}${url.search}${url.hash}`
+  );
+}
 
 export default function AdminApp() {
   const [account, setAccount] = useState<AdminProfile | null>(null);
@@ -105,6 +138,18 @@ export default function AdminApp() {
         handleNotificationNavigation
       );
     };
+  }, [account]);
+
+  useEffect(() => {
+    if (!account) return;
+
+    const requestedPage = getNotificationPageFromUrl();
+
+    if (requestedPage && canAccessPage(account, requestedPage)) {
+      setActivePage(requestedPage);
+    }
+
+    clearNotificationPageFromUrl();
   }, [account]);
 
   useEffect(() => {
