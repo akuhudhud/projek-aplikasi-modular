@@ -17,10 +17,16 @@ function registerAdminServiceWorker(): void {
     void navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
       .then((registration) => {
-        console.info('[Admin PWA] Service Worker registered:', registration.scope);
+        console.info(
+          '[Admin Notifications] Service Worker registered:',
+          registration.scope,
+        );
       })
       .catch((error: unknown) => {
-        console.error('[Admin PWA] Service Worker registration failed:', error);
+        console.error(
+          '[Admin Notifications] Service Worker registration failed:',
+          error,
+        );
       });
   });
 }
