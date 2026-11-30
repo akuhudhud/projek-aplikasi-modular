@@ -5,7 +5,8 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor
+  waitFor,
+  within
 } from '@testing-library/react';
 
 import SuperAdminManagement from '../src/features/accounts/SuperAdminManagement';
@@ -200,9 +201,11 @@ describe('SuperAdminManagement', () => {
       name: /Pentadbir Satu/
     });
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Seterusnya' })
-    );
+    const nextButtons = screen.getAllByRole('button', {
+      name: 'Seterusnya'
+    });
+
+    fireEvent.click(nextButtons[0]);
 
     await waitFor(() => {
       expect(getAccounts).toHaveBeenCalledWith({
@@ -599,9 +602,16 @@ describe('SuperAdminManagement', () => {
       name: /Ahmad Pengguna/
     });
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Seterusnya' })
-    );
+    const userList = screen.getByRole('heading', {
+      name: 'Lantik Super Admin daripada Akaun USER'
+    }).parentElement;
+
+    expect(userList).not.toBeNull();
+
+    const nextButton = within(userList as HTMLElement)
+      .getByRole('button', { name: 'Seterusnya' });
+
+    fireEvent.click(nextButton);
 
     await waitFor(() => {
       expect(getAccounts).toHaveBeenCalledWith({
