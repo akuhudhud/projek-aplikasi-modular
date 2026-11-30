@@ -145,13 +145,13 @@ class AdminCoreTaskController extends Controller
                         'status' => $task->generic_status,
                         'creator' => $this->personSummary(
                             $task->created_by_account_id,
-                            $task->creator_profile_name
+                            $task->getAttribute('creator_profile_name')
                         ),
                         'runner' => $this->personSummary(
                             $task->assigned_account_id,
-                            $task->runner_profile_name
+                            $task->getAttribute('runner_profile_name')
                         ),
-                        'rating_count' => (int) $task->rating_count,
+                        'rating_count' => (int) $task->getAttribute('rating_count'),
                         'assigned_at' => $task->assigned_at,
                         'started_at' => $task->started_at,
                         'arrived_at' => $task->arrived_at,
