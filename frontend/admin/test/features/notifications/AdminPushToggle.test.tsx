@@ -1,7 +1,13 @@
 
 /** @vitest-environment jsdom */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
@@ -36,10 +42,12 @@ describe('AdminPushToggle', () => {
     });
 
     isAdminPushSubscribed.mockResolvedValue(false);
+
     enableAdminPush.mockResolvedValue({
       success: true,
       message: 'Subscription saved.',
     });
+
     disableAdminPush.mockResolvedValue({
       success: true,
       message: 'Subscription deleted.',
@@ -47,6 +55,7 @@ describe('AdminPushToggle', () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -95,11 +104,11 @@ describe('AdminPushToggle', () => {
   it('mengaktifkan Push apabila butang ditekan', async () => {
     render(<AdminPushToggle />);
 
-    const button = await screen.findByRole('button', {
-      name: 'Aktifkan Notifikasi',
-    });
-
-    fireEvent.click(button);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Aktifkan Notifikasi',
+      }),
+    );
 
     await waitFor(() => {
       expect(enableAdminPush).toHaveBeenCalledOnce();
@@ -138,9 +147,9 @@ describe('AdminPushToggle', () => {
       }),
     );
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent('Kebenaran notifikasi telah disekat.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Kebenaran notifikasi telah disekat.',
+    );
   });
 
   it('menyahaktifkan Push apabila subscription aktif', async () => {
@@ -174,9 +183,7 @@ describe('AdminPushToggle', () => {
       }),
     );
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'Backend gagal memadam Push Subscription.',
     );
   });
