@@ -17,8 +17,6 @@ class AdminOperationalNotification extends Notification
 
     public const CATEGORY_IDENTITY_VERIFICATION = 'IDENTITY_VERIFICATION';
 
-    public const CATEGORY_LICENSE_VERIFICATION = 'LICENSE_VERIFICATION';
-
     public const SEVERITY_INFO = 'INFO';
 
     public const SEVERITY_WARNING = 'WARNING';
