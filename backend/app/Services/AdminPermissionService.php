@@ -32,8 +32,18 @@ class AdminPermissionService
         'driving_license_types.manage' => 'Mengurus jenis lesen memandu',
         'driving_license_catalog.manage' => 'Mengurus kelas lesen memandu',
 
-        'marketplace_requests.view' => 'Melihat Marketplace Request',
-        'marketplace_tasks.view' => 'Melihat Marketplace Task',
+        // Custom Delivery
+        'custom_deliveries.view' => 'Melihat rekod Custom Delivery',
+        'custom_deliveries.manage' => 'Mengurus Custom Delivery',
+
+        // Credit
+        'credit.view' => 'Melihat baki Credit',
+        'credit.transactions.view' => 'Melihat transaksi Credit',
+        'credit.topups.review' => 'Meluluskan atau menolak permohonan Top Up',
+
+        // Platform Fee
+        'platform_fee.view' => 'Melihat konfigurasi dan sejarah Platform Fee',
+        'platform_fee.manage' => 'Mengubah kadar Platform Fee',
 
         'audit_logs.view' => 'Melihat rekod audit',
     ];
