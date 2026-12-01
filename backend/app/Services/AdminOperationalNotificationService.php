@@ -21,7 +21,6 @@ class AdminOperationalNotificationService
         AdminOperationalNotification::CATEGORY_TASK => 'marketplace_tasks.view',
         AdminOperationalNotification::CATEGORY_RUNNER_APPLICATION => 'runner_applications.view',
         AdminOperationalNotification::CATEGORY_IDENTITY_VERIFICATION => 'identity_verifications.review',
-        AdminOperationalNotification::CATEGORY_LICENSE_VERIFICATION => 'runner_applications.view',
     ];
 
     public function notifyAdmins(
