@@ -254,6 +254,8 @@ class RunnerLicenseVerificationService
 
                 $afterCreate($verification, $lockedAccount);
 
+                // Satu notifikasi sahaja untuk permohonan Runner.
+                // Dokumen lesen disemak melalui halaman permohonan Runner.
                 $this->adminNotificationService->notifyAdmins(
                     event: 'runner.application_submitted',
                     category: AdminOperationalNotification::CATEGORY_RUNNER_APPLICATION,
@@ -262,17 +264,6 @@ class RunnerLicenseVerificationService
                     severity: AdminOperationalNotification::SEVERITY_WARNING,
                     resourceType: 'account',
                     resourceId: (string) $lockedAccount->id,
-                    actionPath: '/runner-applications'
-                );
-
-                $this->adminNotificationService->notifyAdmins(
-                    event: 'runner.license_submitted',
-                    category: AdminOperationalNotification::CATEGORY_LICENSE_VERIFICATION,
-                    title: 'Dokumen lesen Runner baharu',
-                    message: 'Dokumen lesen memandu baharu menunggu pengesahan.',
-                    severity: AdminOperationalNotification::SEVERITY_WARNING,
-                    resourceType: 'runner_license_verification',
-                    resourceId: (string) $verification->id,
                     actionPath: '/runner-applications'
                 );
 
