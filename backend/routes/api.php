@@ -20,6 +20,8 @@ require __DIR__.'/api/tasks.php';
 
 require __DIR__.'/api/marketplace.php';
 
+require __DIR__.'/api/custom_delivery_lifecycle.php';
+
 require __DIR__.'/api/profiles.php';
 
 require __DIR__.'/api/admin.php';
