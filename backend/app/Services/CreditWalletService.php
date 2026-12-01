@@ -32,21 +32,16 @@ class CreditWalletService
                     'status' => CreditWallet::STATUS_ACTIVE,
                 ]
             );
-        });
+        }, 3);
     }
 
-    /**
-     * Return the current wallet balance as a decimal string.
-     */
     public function getBalance(string $accountId): string
     {
-        $wallet = $this->getOrCreateWallet($accountId);
-
-        return (string) $wallet->balance;
+        return (string) $this->getOrCreateWallet($accountId)->balance;
     }
 
     /**
-     * Runner may access new tasks only when balance is greater than zero.
+     * Only positive Credit balance permits new task access.
      */
     public function hasPositiveBalance(string $accountId): bool
     {
@@ -56,10 +51,10 @@ class CreditWalletService
     }
 
     /**
-     * Deduct the locked Platform Fee when a Custom Delivery is completed.
+     * Deduct Platform Fee after Custom Delivery is completed.
      *
-     * The balance is allowed to become negative.
-     * The deduction is protected against duplicate execution.
+     * Negative wallet balances are permitted.
+     * The deduction is idempotent per Custom Delivery.
      */
     public function debitPlatformFee(
         string $customDeliveryId
@@ -70,13 +65,41 @@ class CreditWalletService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($delivery->fee_debit_status === 'DEBITED') {
-                return CreditTransaction::query()
-                    ->where(
-                        'idempotency_key',
-                        'platform-fee:' . $customDeliveryId
-                    )
+            if ($delivery->status !== CustomDelivery::STATUS_COMPLETED) {
+                throw new RuntimeException(
+                    'Platform Fee can only be deducted after task completion.'
+                );
+            }
+
+            $idempotencyKey = 'platform-fee:' . $customDeliveryId;
+
+            if ($delivery->fee_debit_status === CustomDelivery::FEE_DEBITED) {
+                $existing = CreditTransaction::query()
+                    ->where('idempotency_key', $idempotencyKey)
                     ->first();
+
+                if ((int) $this->decimalToMinorUnits(
+                    (string) $delivery->platform_fee_amount
+                ) > 0 && !$existing) {
+                    throw new RuntimeException(
+                        'Credit ledger integrity error: debit transaction is missing.'
+                    );
+                }
+
+                return $existing;
+            }
+
+            if (!in_array(
+                $delivery->fee_debit_status,
+                [
+                    CustomDelivery::FEE_DEBIT_NOT_DUE,
+                    CustomDelivery::FEE_DEBIT_PENDING,
+                ],
+                true
+            )) {
+                throw new RuntimeException(
+                    'Invalid Platform Fee debit status.'
+                );
             }
 
             $runnerAccountId = $delivery->assigned_runner_account_id;
@@ -87,8 +110,15 @@ class CreditWalletService
                 );
             }
 
-            $feeAmount = (string) $delivery->platform_fee_amount;
-            $feeMinorUnits = $this->decimalToMinorUnits($feeAmount);
+            if ($delivery->platform_fee_amount === null) {
+                throw new RuntimeException(
+                    'Platform Fee snapshot is missing.'
+                );
+            }
+
+            $feeMinorUnits = $this->decimalToMinorUnits(
+                (string) $delivery->platform_fee_amount
+            );
 
             if ($feeMinorUnits < 0) {
                 throw new RuntimeException(
@@ -96,26 +126,53 @@ class CreditWalletService
                 );
             }
 
-            $idempotencyKey = 'platform-fee:' . $customDeliveryId;
-
             $existingTransaction = CreditTransaction::query()
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
 
             if ($existingTransaction) {
-                $delivery->update([
-                    'fee_debit_status' => 'DEBITED',
-                ]);
+                if (
+                    $existingTransaction->account_id !== $runnerAccountId
+                    || $existingTransaction->reference_id !== $customDeliveryId
+                ) {
+                    throw new RuntimeException(
+                        'Credit ledger integrity error: transaction reference mismatch.'
+                    );
+                }
+
+                $delivery->fee_debit_status = CustomDelivery::FEE_DEBITED;
+                $delivery->fee_debited_at = $existingTransaction->created_at ?? now();
+                $delivery->save();
 
                 return $existingTransaction;
             }
 
-            $wallet = $this->getOrCreateWallet($runnerAccountId);
-
-            $wallet = CreditWallet::query()
-                ->where('wallet_id', $wallet->wallet_id)
+            // Lock account first, then wallet.
+            Account::query()
+                ->whereKey($runnerAccountId)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $wallet = CreditWallet::query()
+                ->where('account_id', $runnerAccountId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$wallet) {
+                $wallet = CreditWallet::query()->create([
+                    'wallet_id' => (string) Str::uuid(),
+                    'account_id' => $runnerAccountId,
+                    'balance' => '0.00',
+                    'currency' => 'MYR',
+                    'status' => CreditWallet::STATUS_ACTIVE,
+                ]);
+
+                // Lock the newly created wallet row.
+                $wallet = CreditWallet::query()
+                    ->where('wallet_id', $wallet->wallet_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
 
             if (!$wallet->isActive()) {
                 throw new RuntimeException(
@@ -129,42 +186,39 @@ class CreditWalletService
 
             $balanceAfter = $balanceBefore - $feeMinorUnits;
 
-            // Zero-fee delivery: mark as processed without a debit.
-            if ($feeMinorUnits === 0) {
-                $delivery->update([
-                    'fee_debit_status' => 'DEBITED',
-                ]);
+            if ($feeMinorUnits > 0) {
+                $wallet->balance = $this->minorUnitsToDecimal(
+                    $balanceAfter
+                );
+                $wallet->save();
 
-                return null;
+                $transaction = CreditTransaction::query()->create([
+                    'transaction_id' => (string) Str::uuid(),
+                    'wallet_id' => $wallet->wallet_id,
+                    'account_id' => $runnerAccountId,
+                    'type' => CreditTransaction::TYPE_PLATFORM_FEE_DEBIT,
+                    'direction' => CreditTransaction::DIRECTION_DEBIT,
+                    'amount' => $this->minorUnitsToDecimal($feeMinorUnits),
+                    'balance_before' => $this->minorUnitsToDecimal(
+                        $balanceBefore
+                    ),
+                    'balance_after' => $this->minorUnitsToDecimal(
+                        $balanceAfter
+                    ),
+                    'currency' => $wallet->currency,
+                    'reference_type' => 'CUSTOM_DELIVERY',
+                    'reference_id' => $customDeliveryId,
+                    'idempotency_key' => $idempotencyKey,
+                    'description' => 'Platform Fee deduction for Custom Delivery',
+                ]);
+            } else {
+                // Zero fee: no financial transaction is necessary.
+                $transaction = null;
             }
 
-            $wallet->update([
-                'balance' => $this->minorUnitsToDecimal($balanceAfter),
-            ]);
-
-            $transaction = CreditTransaction::query()->create([
-                'transaction_id' => (string) Str::uuid(),
-                'wallet_id' => $wallet->wallet_id,
-                'account_id' => $runnerAccountId,
-                'type' => CreditTransaction::TYPE_PLATFORM_FEE_DEBIT,
-                'direction' => CreditTransaction::DIRECTION_DEBIT,
-                'amount' => $this->minorUnitsToDecimal($feeMinorUnits),
-                'balance_before' => $this->minorUnitsToDecimal(
-                    $balanceBefore
-                ),
-                'balance_after' => $this->minorUnitsToDecimal(
-                    $balanceAfter
-                ),
-                'currency' => $wallet->currency,
-                'reference_type' => 'CUSTOM_DELIVERY',
-                'reference_id' => $customDeliveryId,
-                'idempotency_key' => $idempotencyKey,
-                'description' => 'Platform Fee deduction for Custom Delivery',
-            ]);
-
-            $delivery->update([
-                'fee_debit_status' => 'DEBITED',
-            ]);
+            $delivery->fee_debit_status = CustomDelivery::FEE_DEBITED;
+            $delivery->fee_debited_at = now();
+            $delivery->save();
 
             return $transaction;
         }, 3);
@@ -172,8 +226,6 @@ class CreditWalletService
 
     /**
      * Convert a decimal amount into integer sen.
-     *
-     * This avoids floating-point calculations.
      */
     private function decimalToMinorUnits(string $amount): int
     {
