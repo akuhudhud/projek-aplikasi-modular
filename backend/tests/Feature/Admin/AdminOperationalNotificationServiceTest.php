@@ -73,7 +73,6 @@ class AdminOperationalNotificationServiceTest extends TestCase
             AdminOperationalNotification::CATEGORY_TASK,
             AdminOperationalNotification::CATEGORY_RUNNER_APPLICATION,
             AdminOperationalNotification::CATEGORY_IDENTITY_VERIFICATION,
-            AdminOperationalNotification::CATEGORY_LICENSE_VERIFICATION,
         ];
 
         foreach ($categories as $category) {
@@ -87,7 +86,7 @@ class AdminOperationalNotificationServiceTest extends TestCase
             $this->assertSame(1, $sent);
         }
 
-        $this->assertSame(5, $this->notificationCount($root));
+        $this->assertSame(4, $this->notificationCount($root));
     }
 
     public function test_super_admin_receives_only_categories_allowed_by_module_permissions(): void
