@@ -147,7 +147,9 @@ describe('AdminPushToggle', () => {
       }),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    const alert = await screen.findByRole('alert');
+
+    expect(alert.textContent).toContain(
       'Kebenaran notifikasi telah disekat.',
     );
   });
@@ -183,7 +185,9 @@ describe('AdminPushToggle', () => {
       }),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    const alert = await screen.findByRole('alert');
+
+    expect(alert.textContent).toContain(
       'Backend gagal memadam Push Subscription.',
     );
   });
@@ -201,7 +205,7 @@ describe('AdminPushToggle', () => {
       name: 'Aktifkan Notifikasi',
     });
 
-    expect(button).toBeDisabled();
+    expect((button as HTMLButtonElement).disabled).toBe(true);
 
     expect(
       screen.getByText(
