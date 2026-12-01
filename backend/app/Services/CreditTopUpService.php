@@ -12,14 +12,13 @@ use RuntimeException;
 
 class CreditTopUpService
 {
+    private const MAX_MINOR_UNITS = 999999999999;
+
     public function __construct(
         private readonly CreditWalletService $walletService
     ) {
     }
 
-    /**
-     * Runner creates a manual Top Up request.
-     */
     public function createRequest(
         string $accountId,
         string $amount,
@@ -76,12 +75,6 @@ class CreditTopUpService
         }, 3);
     }
 
-    /**
-     * Admin approves a pending Top Up request.
-     *
-     * Wallet balance is increased by the full approved amount.
-     * A negative balance will naturally move towards zero.
-     */
     public function approve(
         string $topUpId,
         Account $reviewer
@@ -138,6 +131,15 @@ class CreditTopUpService
                 (string) $wallet->balance
             );
 
+            if (
+                $amountInSen
+                > self::MAX_MINOR_UNITS - $balanceBefore
+            ) {
+                throw new RuntimeException(
+                    'Top Up would exceed the maximum Credit balance.'
+                );
+            }
+
             $balanceAfter = $balanceBefore + $amountInSen;
 
             $wallet->update([
@@ -186,11 +188,6 @@ class CreditTopUpService
         }, 3);
     }
 
-    /**
-     * Admin rejects a pending Top Up request.
-     *
-     * Rejection does not change the wallet balance.
-     */
     public function reject(
         string $topUpId,
         Account $reviewer,
@@ -235,9 +232,6 @@ class CreditTopUpService
         }, 3);
     }
 
-    /**
-     * Generate a unique Top Up reference code.
-     */
     private function generateReferenceCode(): string
     {
         do {
@@ -251,9 +245,6 @@ class CreditTopUpService
         return $reference;
     }
 
-    /**
-     * Convert decimal amount into integer sen.
-     */
     private function decimalToMinorUnits(string $amount): int
     {
         $amount = trim($amount);
@@ -265,19 +256,33 @@ class CreditTopUpService
         }
 
         $parts = explode('.', $amount, 2);
+        $ringgitText = ltrim($parts[0], '0');
+        $ringgitText = $ringgitText === '' ? '0' : $ringgitText;
 
-        $ringgit = (int) $parts[0];
+        // DECIMAL(12,2) hanya menerima maksimum 10 digit Ringgit.
+        if (strlen($ringgitText) > 10) {
+            throw new RuntimeException(
+                'Monetary amount exceeds the supported limit.'
+            );
+        }
+
+        $ringgit = (int) $ringgitText;
 
         $sen = isset($parts[1])
             ? (int) str_pad($parts[1], 2, '0')
             : 0;
 
-        return ($ringgit * 100) + $sen;
+        $minorUnits = ($ringgit * 100) + $sen;
+
+        if ($minorUnits > self::MAX_MINOR_UNITS) {
+            throw new RuntimeException(
+                'Monetary amount exceeds the supported limit.'
+            );
+        }
+
+        return $minorUnits;
     }
 
-    /**
-     * Convert integer sen into decimal amount.
-     */
     private function minorUnitsToDecimal(int $minorUnits): string
     {
         $ringgit = intdiv($minorUnits, 100);
