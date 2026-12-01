@@ -11,7 +11,12 @@ class CustomDelivery extends Model
     public const STATUS_OPEN = 'OPEN';
     public const STATUS_AWARDED = 'AWARDED';
     public const STATUS_ASSIGNED = 'ASSIGNED';
-    public const STATUS_IN_PROGRESS = 'IN_PROGRESS';
+
+    public const STATUS_TO_PICKUP = 'TO_PICKUP';
+    public const STATUS_ARRIVED_PICKUP = 'ARRIVED_PICKUP';
+    public const STATUS_TO_DROP = 'TO_DROP';
+    public const STATUS_ARRIVED_DROP = 'ARRIVED_DROP';
+
     public const STATUS_COMPLETED = 'COMPLETED';
     public const STATUS_CANCELLED = 'CANCELLED';
     public const STATUS_EXPIRED = 'EXPIRED';
@@ -24,8 +29,11 @@ class CustomDelivery extends Model
     public const FEE_DEBITED = 'DEBITED';
 
     protected $table = 'custom_deliveries';
+
     protected $primaryKey = 'custom_delivery_id';
+
     protected $keyType = 'string';
+
     public $incrementing = false;
 
     protected $fillable = [
@@ -43,13 +51,23 @@ class CustomDelivery extends Model
         'expires_at',
         'awarded_at',
         'assigned_at',
+
         'started_at',
-        'arrived_at',
-        'arrival_latitude',
-        'arrival_longitude',
+
+        'pickup_arrived_at',
+        'pickup_latitude',
+        'pickup_longitude',
+
+        'picked_up_at',
+
+        'drop_arrived_at',
+        'drop_latitude',
+        'drop_longitude',
+
         'completed_at',
         'completion_proof_path',
         'cancelled_at',
+
         'platform_fee_rate',
         'platform_fee_amount',
         'customer_total',
@@ -62,16 +80,27 @@ class CustomDelivery extends Model
         return [
             'pickup_location_snapshot' => 'array',
             'delivery_location_snapshot' => 'array',
+
             'expires_at' => 'datetime',
             'awarded_at' => 'datetime',
             'assigned_at' => 'datetime',
+
             'started_at' => 'datetime',
-            'arrived_at' => 'datetime',
+
+            'pickup_arrived_at' => 'datetime',
+            'pickup_latitude' => 'decimal:7',
+            'pickup_longitude' => 'decimal:7',
+
+            'picked_up_at' => 'datetime',
+
+            'drop_arrived_at' => 'datetime',
+            'drop_latitude' => 'decimal:7',
+            'drop_longitude' => 'decimal:7',
+
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'fee_debited_at' => 'datetime',
-            'arrival_latitude' => 'decimal:7',
-            'arrival_longitude' => 'decimal:7',
+
             'platform_fee_rate' => 'decimal:4',
             'platform_fee_amount' => 'decimal:2',
             'customer_total' => 'decimal:2',
@@ -80,17 +109,29 @@ class CustomDelivery extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Account::class, 'customer_account_id', 'id');
+        return $this->belongsTo(
+            Account::class,
+            'customer_account_id',
+            'id'
+        );
     }
 
     public function targetRunner(): BelongsTo
     {
-        return $this->belongsTo(Account::class, 'target_runner_account_id', 'id');
+        return $this->belongsTo(
+            Account::class,
+            'target_runner_account_id',
+            'id'
+        );
     }
 
     public function assignedRunner(): BelongsTo
     {
-        return $this->belongsTo(Account::class, 'assigned_runner_account_id', 'id');
+        return $this->belongsTo(
+            Account::class,
+            'assigned_runner_account_id',
+            'id'
+        );
     }
 
     public function quotations(): HasMany
@@ -124,5 +165,25 @@ class CustomDelivery extends Model
     public function isFeeDebited(): bool
     {
         return $this->fee_debit_status === self::FEE_DEBITED;
+    }
+
+    public function isInPickupJourney(): bool
+    {
+        return $this->status === self::STATUS_TO_PICKUP;
+    }
+
+    public function hasArrivedAtPickup(): bool
+    {
+        return $this->status === self::STATUS_ARRIVED_PICKUP;
+    }
+
+    public function isInDropJourney(): bool
+    {
+        return $this->status === self::STATUS_TO_DROP;
+    }
+
+    public function hasArrivedAtDrop(): bool
+    {
+        return $this->status === self::STATUS_ARRIVED_DROP;
     }
 }
