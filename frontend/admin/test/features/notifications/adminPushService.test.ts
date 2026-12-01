@@ -31,7 +31,18 @@ import {
   isAdminPushSubscribed,
 } from '../../../src/features/notifications/adminPushService';
 
-function createSubscription() {
+type MockSubscription = PushSubscription & {
+  unsubscribe: ReturnType<typeof vi.fn>;
+};
+
+type MockRegistration = ServiceWorkerRegistration & {
+  pushManager: {
+    getSubscription: ReturnType<typeof vi.fn>;
+    subscribe: ReturnType<typeof vi.fn>;
+  };
+};
+
+function createSubscription(): MockSubscription {
   return {
     endpoint: 'https://push.example.test/subscription-001',
     toJSON: () => ({
@@ -41,32 +52,30 @@ function createSubscription() {
       },
     }),
     unsubscribe: vi.fn().mockResolvedValue(true),
-  } as unknown as PushSubscription & {
-    unsubscribe: ReturnType<typeof vi.fn>;
-  };
+  } as unknown as MockSubscription;
 }
 
-function createRegistration(subscription: PushSubscription | null) {
+function createRegistration(
+  currentSubscription: PushSubscription | null,
+): MockRegistration {
   return {
     pushManager: {
-      getSubscription: vi.fn().mockResolvedValue(subscription),
+      getSubscription: vi.fn().mockResolvedValue(currentSubscription),
       subscribe: vi.fn().mockResolvedValue(createSubscription()),
     },
-  } as unknown as ServiceWorkerRegistration & {
-    pushManager: {
-      getSubscription: ReturnType<typeof vi.fn>;
-      subscribe: ReturnType<typeof vi.fn>;
-    };
-  };
+  } as unknown as MockRegistration;
 }
 
-let registration: ReturnType<typeof createRegistration>;
-let subscription: ReturnType<typeof createSubscription>;
+let registration: MockRegistration;
+let subscription: MockSubscription;
 
 function configureBrowser(
   currentSubscription: PushSubscription | null = null,
 ) {
-  subscription = createSubscription();
+  subscription = currentSubscription
+    ? currentSubscription as MockSubscription
+    : createSubscription();
+
   registration = createRegistration(currentSubscription);
 
   Object.defineProperty(window, 'PushManager', {
@@ -134,11 +143,8 @@ afterEach(() => {
 });
 
 describe('getAdminPushStatus', () => {
-  it('memulangkan status unsupported apabila browser tiada Notification API', () => {
-    Object.defineProperty(window, 'Notification', {
-      configurable: true,
-      value: undefined,
-    });
+  it('memulangkan status unsupported apabila Notification API tiada', () => {
+    Reflect.deleteProperty(window, 'Notification');
 
     expect(getAdminPushStatus()).toEqual({
       supported: false,
@@ -158,7 +164,8 @@ describe('getAdminPushStatus', () => {
 
 describe('isAdminPushSubscribed', () => {
   it('memulangkan true apabila browser mempunyai subscription', async () => {
-    configureBrowser(subscription);
+    const existingSubscription = createSubscription();
+    configureBrowser(existingSubscription);
 
     await expect(isAdminPushSubscribed()).resolves.toBe(true);
   });
@@ -170,10 +177,7 @@ describe('isAdminPushSubscribed', () => {
   });
 
   it('memulangkan false apabila Push tidak disokong', async () => {
-    Object.defineProperty(window, 'PushManager', {
-      configurable: true,
-      value: undefined,
-    });
+    Reflect.deleteProperty(window, 'PushManager');
 
     await expect(isAdminPushSubscribed()).resolves.toBe(false);
   });
@@ -229,22 +233,19 @@ describe('enableAdminPush', () => {
   });
 
   it('menyimpan subscription sedia ada ke backend', async () => {
-    configureBrowser(subscription);
+    const existingSubscription = createSubscription();
+    configureBrowser(existingSubscription);
 
     const result = await enableAdminPush();
 
     expect(result.success).toBe(true);
-
-    expect(registration.pushManager.getSubscription)
-      .toHaveBeenCalledOnce();
-
-    expect(registration.pushManager.subscribe)
-      .not.toHaveBeenCalled();
+    expect(registration.pushManager.getSubscription).toHaveBeenCalledOnce();
+    expect(registration.pushManager.subscribe).not.toHaveBeenCalled();
 
     expect(post).toHaveBeenCalledWith(
       '/admin/push-subscriptions',
       {
-        endpoint: subscription.endpoint,
+        endpoint: existingSubscription.endpoint,
         keys: {
           p256dh: 'public-key-value',
           auth: 'auth-key-value',
@@ -257,10 +258,7 @@ describe('enableAdminPush', () => {
   it('membatalkan subscription baharu jika backend gagal menyimpan', async () => {
     const newSubscription = createSubscription();
 
-    registration.pushManager.subscribe.mockResolvedValue(
-      newSubscription,
-    );
-
+    registration.pushManager.subscribe.mockResolvedValue(newSubscription);
     post.mockRejectedValue(new Error('Backend unavailable'));
 
     await expect(enableAdminPush()).rejects.toThrow(
@@ -271,7 +269,8 @@ describe('enableAdminPush', () => {
   });
 
   it('tidak membatalkan subscription sedia ada jika backend gagal', async () => {
-    configureBrowser(subscription);
+    const existingSubscription = createSubscription();
+    configureBrowser(existingSubscription);
 
     post.mockRejectedValue(new Error('Backend unavailable'));
 
@@ -279,16 +278,13 @@ describe('enableAdminPush', () => {
       'Backend unavailable',
     );
 
-    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    expect(existingSubscription.unsubscribe).not.toHaveBeenCalled();
   });
 });
 
 describe('disableAdminPush', () => {
   it('memulangkan null apabila browser tidak menyokong Push', async () => {
-    Object.defineProperty(window, 'PushManager', {
-      configurable: true,
-      value: undefined,
-    });
+    Reflect.deleteProperty(window, 'PushManager');
 
     await expect(disableAdminPush()).resolves.toBeNull();
 
@@ -315,7 +311,8 @@ describe('disableAdminPush', () => {
   });
 
   it('memadam rekod backend sebelum unsubscribe browser', async () => {
-    configureBrowser(subscription);
+    const existingSubscription = createSubscription();
+    configureBrowser(existingSubscription);
 
     await disableAdminPush();
 
@@ -323,16 +320,17 @@ describe('disableAdminPush', () => {
       '/admin/push-subscriptions',
       {
         data: {
-          endpoint: subscription.endpoint,
+          endpoint: existingSubscription.endpoint,
         },
       },
     );
 
-    expect(subscription.unsubscribe).toHaveBeenCalledOnce();
+    expect(existingSubscription.unsubscribe).toHaveBeenCalledOnce();
   });
 
   it('tidak unsubscribe browser apabila backend gagal memadam', async () => {
-    configureBrowser(subscription);
+    const existingSubscription = createSubscription();
+    configureBrowser(existingSubscription);
 
     deleteRequest.mockRejectedValue(
       new Error('Backend unavailable'),
@@ -342,13 +340,14 @@ describe('disableAdminPush', () => {
       'Backend unavailable',
     );
 
-    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    expect(existingSubscription.unsubscribe).not.toHaveBeenCalled();
   });
 
   it('memulihkan rekod backend apabila browser gagal unsubscribe', async () => {
-    configureBrowser(subscription);
+    const existingSubscription = createSubscription();
+    configureBrowser(existingSubscription);
 
-    subscription.unsubscribe.mockResolvedValue(false);
+    existingSubscription.unsubscribe.mockResolvedValue(false);
 
     await expect(disableAdminPush()).rejects.toThrow(
       'Browser gagal menyahaktifkan Push. Rekod backend telah dipulihkan.',
@@ -357,7 +356,7 @@ describe('disableAdminPush', () => {
     expect(post).toHaveBeenCalledWith(
       '/admin/push-subscriptions',
       {
-        endpoint: subscription.endpoint,
+        endpoint: existingSubscription.endpoint,
         keys: {
           p256dh: 'public-key-value',
           auth: 'auth-key-value',
