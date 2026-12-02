@@ -67,6 +67,16 @@ class CustomDeliveryService
         );
     }
 
+    public function historyForRunner(
+        Account $runner,
+        int $perPage = 25
+    ) {
+        return $this->queryService->historyForRunner(
+            $runner,
+            $perPage
+        );
+    }
+
     public function findForParticipant(
         Account $account,
         string $customDeliveryId
