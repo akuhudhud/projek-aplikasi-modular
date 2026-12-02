@@ -22,6 +22,8 @@ import {
     CUSTOMER_SESSION_EXPIRED_EVENT,
 } from '../api';
 
+import type { CustomerSelectedLocation } from '../components/LocationPicker';
+
 import AppShell from './AppShell';
 import { useCustomerNavigation } from './useCustomerNavigation';
 
@@ -100,6 +102,32 @@ export default function CustomerWorkspace({
             requests.refresh();
         },
     });
+
+    const handlePickupLocationChange = useCallback(
+        (location: CustomerSelectedLocation) => {
+            createRequest.setPickupAddress(location.address);
+            createRequest.setPickupLatitude(location.latitude);
+            createRequest.setPickupLongitude(location.longitude);
+        },
+        [
+            createRequest.setPickupAddress,
+            createRequest.setPickupLatitude,
+            createRequest.setPickupLongitude,
+        ],
+    );
+
+    const handleDeliveryLocationChange = useCallback(
+        (location: CustomerSelectedLocation) => {
+            createRequest.setDeliveryAddress(location.address);
+            createRequest.setDeliveryLatitude(location.latitude);
+            createRequest.setDeliveryLongitude(location.longitude);
+        },
+        [
+            createRequest.setDeliveryAddress,
+            createRequest.setDeliveryLatitude,
+            createRequest.setDeliveryLongitude,
+        ],
+    );
 
     const profile = useCustomerProfile({
         account,
@@ -499,9 +527,13 @@ export default function CustomerWorkspace({
                         taskClass={createRequest.taskClass}
                         description={createRequest.description}
                         pickupAddress={createRequest.pickupAddress}
+                        pickupLatitude={createRequest.pickupLatitude}
+                        pickupLongitude={createRequest.pickupLongitude}
                         pickupContact={createRequest.pickupContact}
                         pickupPhone={createRequest.pickupPhone}
                         deliveryAddress={createRequest.deliveryAddress}
+                        deliveryLatitude={createRequest.deliveryLatitude}
+                        deliveryLongitude={createRequest.deliveryLongitude}
                         deliveryContact={createRequest.deliveryContact}
                         deliveryPhone={createRequest.deliveryPhone}
                         taskAddress={createRequest.taskAddress}
@@ -519,8 +551,8 @@ export default function CustomerWorkspace({
                         onDescriptionChange={
                             createRequest.setDescription
                         }
-                        onPickupAddressChange={
-                            createRequest.setPickupAddress
+                        onPickupLocationChange={
+                            handlePickupLocationChange
                         }
                         onPickupContactChange={
                             createRequest.setPickupContact
@@ -528,8 +560,8 @@ export default function CustomerWorkspace({
                         onPickupPhoneChange={
                             createRequest.setPickupPhone
                         }
-                        onDeliveryAddressChange={
-                            createRequest.setDeliveryAddress
+                        onDeliveryLocationChange={
+                            handleDeliveryLocationChange
                         }
                         onDeliveryContactChange={
                             createRequest.setDeliveryContact
