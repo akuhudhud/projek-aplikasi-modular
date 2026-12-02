@@ -9,7 +9,6 @@ import {
     type RunnerPagination,
     type RunnerCustomDelivery,
     type RunnerCustomDeliveryDetailResult,
-    type RunnerCustomDeliveryQuotation,
     type RunnerCustomDeliveryCoordinates,
 } from '../../api';
 
@@ -20,84 +19,49 @@ const EMPTY_PAGINATION: RunnerPagination = {
     last_page: 1,
 };
 
+const ALLOWED_PROOF_TYPES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+];
+
 interface UseRunnerCustomDeliveriesResult {
     availableDeliveries: RunnerCustomDelivery[];
     availablePagination: RunnerPagination;
     availableLoading: boolean;
-
     assignedDeliveries: RunnerCustomDelivery[];
     assignedPagination: RunnerPagination;
     assignedLoading: boolean;
-
     selectedDelivery: RunnerCustomDeliveryDetailResult | null;
     detailLoading: boolean;
-
     actionLoading: boolean;
     error: string;
-
     loadAvailable: (page?: number) => Promise<void>;
     loadAssigned: (page?: number) => Promise<void>;
     loadDetail: (deliveryId: string) => Promise<void>;
     clearDetail: () => void;
-
-    submitQuotation: (
-        deliveryId: string,
-        amount: string,
-        message?: string,
-    ) => Promise<boolean>;
-
-    withdrawQuotation: (
-        deliveryId: string,
-        quotationId: string,
-    ) => Promise<boolean>;
-
+    submitQuotation: (deliveryId: string, amount: string, message?: string) => Promise<boolean>;
+    withdrawQuotation: (deliveryId: string, quotationId: string) => Promise<boolean>;
     startDelivery: (deliveryId: string) => Promise<boolean>;
-    arrivePickup: (
-        deliveryId: string,
-        coordinates: RunnerCustomDeliveryCoordinates,
-    ) => Promise<boolean>;
+    arrivePickup: (deliveryId: string, coordinates: RunnerCustomDeliveryCoordinates) => Promise<boolean>;
     confirmPickup: (deliveryId: string) => Promise<boolean>;
-    arriveDrop: (
-        deliveryId: string,
-        coordinates: RunnerCustomDeliveryCoordinates,
-    ) => Promise<boolean>;
-    completeDelivery: (
-        deliveryId: string,
-        proof: File,
-    ) => Promise<boolean>;
-
+    arriveDrop: (deliveryId: string, coordinates: RunnerCustomDeliveryCoordinates) => Promise<boolean>;
+    completeDelivery: (deliveryId: string, proof: File) => Promise<boolean>;
     refresh: () => Promise<void>;
 }
 
-export function useRunnerCustomDeliveries():
-    UseRunnerCustomDeliveriesResult {
-    const [availableDeliveries, setAvailableDeliveries] =
-        useState<RunnerCustomDelivery[]>([]);
+export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
+    const [availableDeliveries, setAvailableDeliveries] = useState<RunnerCustomDelivery[]>([]);
+    const [availablePagination, setAvailablePagination] = useState<RunnerPagination>(EMPTY_PAGINATION);
+    const [availableLoading, setAvailableLoading] = useState(false);
 
-    const [availablePagination, setAvailablePagination] =
-        useState<RunnerPagination>(EMPTY_PAGINATION);
+    const [assignedDeliveries, setAssignedDeliveries] = useState<RunnerCustomDelivery[]>([]);
+    const [assignedPagination, setAssignedPagination] = useState<RunnerPagination>(EMPTY_PAGINATION);
+    const [assignedLoading, setAssignedLoading] = useState(false);
 
-    const [availableLoading, setAvailableLoading] =
-        useState(false);
-
-    const [assignedDeliveries, setAssignedDeliveries] =
-        useState<RunnerCustomDelivery[]>([]);
-
-    const [assignedPagination, setAssignedPagination] =
-        useState<RunnerPagination>(EMPTY_PAGINATION);
-
-    const [assignedLoading, setAssignedLoading] =
-        useState(false);
-
-    const [selectedDelivery, setSelectedDelivery] =
-        useState<RunnerCustomDeliveryDetailResult | null>(null);
-
-    const [detailLoading, setDetailLoading] =
-        useState(false);
-
-    const [actionLoading, setActionLoading] =
-        useState(false);
-
+    const [selectedDelivery, setSelectedDelivery] = useState<RunnerCustomDeliveryDetailResult | null>(null);
+    const [detailLoading, setDetailLoading] = useState(false);
+    const [actionLoading, setActionLoading] = useState(false);
     const [error, setError] = useState('');
 
     const loadAvailable = useCallback(async (
@@ -107,15 +71,11 @@ export function useRunnerCustomDeliveries():
         setError('');
 
         try {
-            const result =
-                await runnerApi.getAvailableCustomDeliveries(page);
-
+            const result = await runnerApi.getAvailableCustomDeliveries(page);
             setAvailableDeliveries(result.custom_deliveries);
             setAvailablePagination(result.pagination);
         } catch {
-            setError(
-                'Tidak berjaya mendapatkan senarai Custom Delivery.',
-            );
+            setError('Tidak berjaya mendapatkan senarai Custom Delivery.');
         } finally {
             setAvailableLoading(false);
         }
@@ -128,36 +88,26 @@ export function useRunnerCustomDeliveries():
         setError('');
 
         try {
-            const result =
-                await runnerApi.getAssignedCustomDeliveries(page);
-
+            const result = await runnerApi.getAssignedCustomDeliveries(page);
             setAssignedDeliveries(result.custom_deliveries);
             setAssignedPagination(result.pagination);
         } catch {
-            setError(
-                'Tidak berjaya mendapatkan tugasan yang diberikan.',
-            );
+            setError('Tidak berjaya mendapatkan tugasan yang diberikan.');
         } finally {
             setAssignedLoading(false);
         }
     }, [assignedPagination.current_page]);
 
-    const loadDetail = useCallback(async (
-        deliveryId: string,
-    ): Promise<void> => {
+    const loadDetail = useCallback(async (deliveryId: string): Promise<void> => {
         setDetailLoading(true);
         setError('');
 
         try {
-            const result =
-                await runnerApi.getCustomDelivery(deliveryId);
-
+            const result = await runnerApi.getCustomDelivery(deliveryId);
             setSelectedDelivery(result);
         } catch {
             setSelectedDelivery(null);
-            setError(
-                'Butiran Custom Delivery tidak dapat dibuka.',
-            );
+            setError('Butiran Custom Delivery tidak dapat dibuka.');
         } finally {
             setDetailLoading(false);
         }
@@ -189,22 +139,16 @@ export function useRunnerCustomDeliveries():
         setError('');
 
         try {
-            await runnerApi.submitCustomDeliveryQuotation(
-                deliveryId,
-                {
-                    amount: normalizedAmount,
-                    message: message.trim() || null,
-                },
-            );
+            await runnerApi.submitCustomDeliveryQuotation(deliveryId, {
+                amount: normalizedAmount,
+                message: message.trim() || null,
+            });
 
             await loadDetail(deliveryId);
             await loadAvailable();
-
             return true;
         } catch {
-            setError(
-                'Sebut harga gagal dihantar. Semak baki Credit dan status tugasan.',
-            );
+            setError('Sebut harga gagal dihantar. Semak baki Credit dan status tugasan.');
             return false;
         } finally {
             setActionLoading(false);
@@ -219,14 +163,9 @@ export function useRunnerCustomDeliveries():
         setError('');
 
         try {
-            await runnerApi.withdrawCustomDeliveryQuotation(
-                deliveryId,
-                quotationId,
-            );
-
+            await runnerApi.withdrawCustomDeliveryQuotation(deliveryId, quotationId);
             await loadDetail(deliveryId);
             await loadAvailable();
-
             return true;
         } catch {
             setError('Sebut harga gagal ditarik balik.');
@@ -254,57 +193,53 @@ export function useRunnerCustomDeliveries():
 
             return true;
         } catch {
-            setError(
-                'Tindakan tidak berjaya. Sila semak status tugasan dan cuba semula.',
-            );
+            setError('Tindakan tidak berjaya. Sila semak status tugasan dan cuba semula.');
             return false;
         } finally {
             setActionLoading(false);
         }
     }, [loadAssigned, loadDetail]);
 
-    const startDelivery = useCallback((
-        deliveryId: string,
-    ) => runLifecycleAction(
-        () => runnerApi.startCustomDelivery(deliveryId),
-        deliveryId,
+    const startDelivery = useCallback((deliveryId: string) => (
+        runLifecycleAction(
+            () => runnerApi.startCustomDelivery(deliveryId),
+            deliveryId,
+        )
     ), [runLifecycleAction]);
 
     const arrivePickup = useCallback((
         deliveryId: string,
         coordinates: RunnerCustomDeliveryCoordinates,
-    ) => runLifecycleAction(
-        () => runnerApi.arriveCustomDeliveryPickup(
+    ) => (
+        runLifecycleAction(
+            () => runnerApi.arriveCustomDeliveryPickup(deliveryId, coordinates),
             deliveryId,
-            coordinates,
-        ),
-        deliveryId,
+        )
     ), [runLifecycleAction]);
 
-    const confirmPickup = useCallback((
-        deliveryId: string,
-    ) => runLifecycleAction(
-        () => runnerApi.confirmCustomDeliveryPickup(deliveryId),
-        deliveryId,
+    const confirmPickup = useCallback((deliveryId: string) => (
+        runLifecycleAction(
+            () => runnerApi.confirmCustomDeliveryPickup(deliveryId),
+            deliveryId,
+        )
     ), [runLifecycleAction]);
 
     const arriveDrop = useCallback((
         deliveryId: string,
         coordinates: RunnerCustomDeliveryCoordinates,
-    ) => runLifecycleAction(
-        () => runnerApi.arriveCustomDeliveryDrop(
+    ) => (
+        runLifecycleAction(
+            () => runnerApi.arriveCustomDeliveryDrop(deliveryId, coordinates),
             deliveryId,
-            coordinates,
-        ),
-        deliveryId,
+        )
     ), [runLifecycleAction]);
 
     const completeDelivery = useCallback(async (
         deliveryId: string,
         proof: File,
     ): Promise<boolean> => {
-        if (!proof.type.startsWith('image/')) {
-            setError('Fail bukti mesti dalam format gambar.');
+        if (!ALLOWED_PROOF_TYPES.includes(proof.type)) {
+            setError('Format gambar mesti JPG, PNG atau WebP.');
             return false;
         }
 
@@ -314,10 +249,7 @@ export function useRunnerCustomDeliveries():
         }
 
         return runLifecycleAction(
-            () => runnerApi.completeCustomDelivery(
-                deliveryId,
-                proof,
-            ),
+            () => runnerApi.completeCustomDelivery(deliveryId, proof),
             deliveryId,
         );
     }, [runLifecycleAction]);
@@ -333,31 +265,24 @@ export function useRunnerCustomDeliveries():
         availableDeliveries,
         availablePagination,
         availableLoading,
-
         assignedDeliveries,
         assignedPagination,
         assignedLoading,
-
         selectedDelivery,
         detailLoading,
-
         actionLoading,
         error,
-
         loadAvailable,
         loadAssigned,
         loadDetail,
         clearDetail,
-
         submitQuotation,
         withdrawQuotation,
-
         startDelivery,
         arrivePickup,
         confirmPickup,
         arriveDrop,
         completeDelivery,
-
         refresh,
     };
 }
