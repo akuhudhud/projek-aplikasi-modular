@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type FormEvent } from 'react';
 
 import {
@@ -80,6 +79,108 @@ function getCurrentCoordinates(): Promise<RunnerCustomDeliveryCoordinates> {
     });
 }
 
+function validCoordinates(
+    latitude: string | number | null | undefined,
+    longitude: string | number | null | undefined,
+): boolean {
+    if (latitude === null || latitude === undefined
+        || longitude === null || longitude === undefined) {
+        return false;
+    }
+
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+
+    return Number.isFinite(lat)
+        && Number.isFinite(lng)
+        && lat >= -90
+        && lat <= 90
+        && lng >= -180
+        && lng <= 180;
+}
+
+function calculateDistanceKm(
+    first: RunnerCustomDeliveryCoordinates,
+    second: RunnerCustomDeliveryCoordinates,
+): number {
+    const earthRadiusKm = 6371;
+    const toRadians = (degrees: number) => degrees * (Math.PI / 180);
+
+    const latitudeDifference = toRadians(
+        second.latitude - first.latitude,
+    );
+
+    const longitudeDifference = toRadians(
+        second.longitude - first.longitude,
+    );
+
+    const firstLatitude = toRadians(first.latitude);
+    const secondLatitude = toRadians(second.latitude);
+
+    const a =
+        Math.sin(latitudeDifference / 2) ** 2
+        + Math.cos(firstLatitude)
+        * Math.cos(secondLatitude)
+        * Math.sin(longitudeDifference / 2) ** 2;
+
+    const centralAngle = 2 * Math.atan2(
+        Math.sqrt(a),
+        Math.sqrt(1 - a),
+    );
+
+    return earthRadiusKm * centralAngle;
+}
+
+function formatDistance(distanceKm: number): string {
+    if (distanceKm < 1) {
+        return `${Math.round(distanceKm * 1000)} m`;
+    }
+
+    return `${distanceKm.toFixed(1)} km`;
+}
+
+function getLocationCoordinates(
+    latitude: string | number,
+    longitude: string | number,
+): RunnerCustomDeliveryCoordinates {
+    return {
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+    };
+}
+
+function PickupDropDistance({
+    delivery,
+}: {
+    delivery: RunnerCustomDelivery;
+}) {
+    const pickup = delivery.pickup_location_snapshot;
+    const drop = delivery.delivery_location_snapshot;
+
+    if (
+        !validCoordinates(pickup.latitude, pickup.longitude)
+        || !validCoordinates(drop.latitude, drop.longitude)
+    ) {
+        return (
+            <p>
+                <small>Jarak Pickup ke Drop: Tidak tersedia</small>
+            </p>
+        );
+    }
+
+    const distance = calculateDistanceKm(
+        getLocationCoordinates(pickup.latitude, pickup.longitude),
+        getLocationCoordinates(drop.latitude, drop.longitude),
+    );
+
+    return (
+        <p>
+            <strong>Jarak Pickup ke Drop:</strong>{' '}
+            {formatDistance(distance)}
+        </p>
+    );
+}
+
 function DeliveryCard({
     delivery,
     onOpen,
@@ -107,6 +208,8 @@ function DeliveryCard({
                 <strong>Drop</strong>
                 <span>{delivery.delivery_location_snapshot.address}</span>
             </div>
+
+            <PickupDropDistance delivery={delivery} />
 
             <p>
                 <small>Dibuka: {date(delivery.created_at)}</small>
@@ -164,6 +267,8 @@ export default function RequestsPage() {
     const [proofFile, setProofFile] = useState<File | null>(null);
     const [success, setSuccess] = useState('');
     const [locationLoading, setLocationLoading] = useState(false);
+    const [currentCoordinates, setCurrentCoordinates] =
+        useState<RunnerCustomDeliveryCoordinates | null>(null);
 
     useEffect(() => {
         void module.loadAvailable(1);
@@ -203,6 +308,7 @@ export default function RequestsPage() {
         setQuotationAmount('');
         setQuotationMessage('');
         setProofFile(null);
+        setCurrentCoordinates(null);
         void module.loadDetail(id);
     };
 
@@ -210,6 +316,7 @@ export default function RequestsPage() {
         module.clearDetail();
         setSuccess('');
         setProofFile(null);
+        setCurrentCoordinates(null);
     };
 
     const submitQuotation = async (event: FormEvent<HTMLFormElement>) => {
@@ -256,6 +363,24 @@ export default function RequestsPage() {
         }
     };
 
+    const updateCurrentLocation = async () => {
+        setLocationLoading(true);
+        setSuccess('');
+
+        try {
+            const coordinates = await getCurrentCoordinates();
+            setCurrentCoordinates(coordinates);
+        } catch (error) {
+            const message = error instanceof Error
+                ? error.message
+                : 'Gagal mendapatkan lokasi GPS.';
+
+            window.alert(message);
+        } finally {
+            setLocationLoading(false);
+        }
+    };
+
     const handleArrival = async (
         type: 'PICKUP' | 'DROP',
     ) => {
@@ -267,6 +392,8 @@ export default function RequestsPage() {
 
         try {
             const coordinates = await getCurrentCoordinates();
+
+            setCurrentCoordinates(coordinates);
 
             const completed = type === 'PICKUP'
                 ? await module.arrivePickup(
@@ -317,6 +444,18 @@ export default function RequestsPage() {
 
     const detail = module.selectedDelivery;
     const selected = detail?.custom_delivery;
+
+    const pickup = selected?.pickup_location_snapshot;
+    const drop = selected?.delivery_location_snapshot;
+
+    const runnerToPickupDistance = currentCoordinates
+        && pickup
+        && validCoordinates(pickup.latitude, pickup.longitude)
+        ? calculateDistanceKm(
+            currentCoordinates,
+            getLocationCoordinates(pickup.latitude, pickup.longitude),
+        )
+        : null;
 
     return (
         <section className="runner-dashboard__section">
@@ -396,6 +535,54 @@ export default function RequestsPage() {
                     <div className="runner-dashboard__request-location">
                         <strong>Drop</strong>
                         <span>{selected.delivery_location_snapshot.address}</span>
+                    </div>
+
+                    <div className="runner-dashboard__item">
+                        <h3>Jarak Perjalanan</h3>
+
+                        <p>
+                            <strong>Pickup ke Drop:</strong>{' '}
+                            {pickup
+                                && drop
+                                && validCoordinates(
+                                    pickup.latitude,
+                                    pickup.longitude,
+                                )
+                                && validCoordinates(
+                                    drop.latitude,
+                                    drop.longitude,
+                                )
+                                ? formatDistance(
+                                    calculateDistanceKm(
+                                        getLocationCoordinates(
+                                            pickup.latitude,
+                                            pickup.longitude,
+                                        ),
+                                        getLocationCoordinates(
+                                            drop.latitude,
+                                            drop.longitude,
+                                        ),
+                                    ),
+                                )
+                                : 'Tidak tersedia'}
+                        </p>
+
+                        <p>
+                            <strong>Lokasi saya ke Pickup:</strong>{' '}
+                            {runnerToPickupDistance !== null
+                                ? formatDistance(runnerToPickupDistance)
+                                : 'Belum mendapatkan lokasi GPS'}
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={() => void updateCurrentLocation()}
+                            disabled={locationLoading}
+                        >
+                            {locationLoading
+                                ? 'MENDAPATKAN GPS...'
+                                : 'KEMASKINI LOKASI GPS SAYA'}
+                        </button>
                     </div>
 
                     <p>Tarikh: {date(selected.created_at)}</p>
