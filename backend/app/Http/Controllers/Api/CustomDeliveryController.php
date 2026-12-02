@@ -8,6 +8,7 @@ use App\Models\CustomDelivery;
 use App\Models\CustomDeliveryQuotation;
 use App\Services\CustomDeliveryService;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,15 +56,21 @@ class CustomDeliveryController extends Controller
                     ->forCustomer($account, $perPage),
             };
 
+            $items = $deliveries->getCollection()
+                ->map(function (Model $item) use ($account): ?array {
+                    if (!$item instanceof CustomDelivery) {
+                        return null;
+                    }
+
+                    return $this->deliveryPayload($item, $account);
+                })
+                ->filter()
+                ->values();
+
             return response()->json([
                 'success' => true,
                 'data' => [
-                    'custom_deliveries' => $deliveries
-                        ->getCollection()
-                        ->map(fn (CustomDelivery $item) =>
-                            $this->deliveryPayload($item, $account)
-                        )
-                        ->values(),
+                    'custom_deliveries' => $items,
                     'pagination' => [
                         'current_page' => $deliveries->currentPage(),
                         'per_page' => $deliveries->perPage(),
@@ -183,22 +190,28 @@ class CustomDeliveryController extends Controller
             }
 
             $quotations = $delivery->quotations
-                ->map(fn (CustomDeliveryQuotation $quotation) => [
-                    'quotation_id' => $quotation->quotation_id,
-                    'amount' => $quotation->amount,
-                    'currency' => $quotation->currency,
-                    'message' => $quotation->message,
-                    'status' => $quotation->status,
-                    'expires_at' => $quotation->expires_at,
-                    'accepted_at' => $quotation->accepted_at,
-                    'withdrawn_at' => $quotation->withdrawn_at,
-                    'created_at' => $quotation->created_at,
-                    'runner_profile' => $quotation->runner
+                ->map(fn (Model $quotation): ?array =>
+                    $quotation instanceof CustomDeliveryQuotation
                         ? [
-                            'profile_name' => $quotation->runner->profile_name,
+                            'quotation_id' => $quotation->quotation_id,
+                            'amount' => $quotation->amount,
+                            'currency' => $quotation->currency,
+                            'message' => $quotation->message,
+                            'status' => $quotation->status,
+                            'expires_at' => $quotation->expires_at,
+                            'accepted_at' => $quotation->accepted_at,
+                            'withdrawn_at' => $quotation->withdrawn_at,
+                            'created_at' => $quotation->created_at,
+                            'runner_profile' => $quotation->runner
+                                ? [
+                                    'profile_name' => $quotation->runner->profile_name,
+                                ]
+                                : null,
                         ]
-                        : null,
-                ]);
+                        : null
+                )
+                ->filter()
+                ->values();
 
             return response()->json([
                 'success' => true,
@@ -425,8 +438,16 @@ class CustomDeliveryController extends Controller
 
         $canViewContactDetails = $isCustomer || $isAssignedRunner;
 
-        $pickupSnapshot = $delivery->pickup_location_snapshot ?? [];
-        $deliverySnapshot = $delivery->delivery_location_snapshot ?? [];
+        $pickupSnapshot = $delivery->pickup_location_snapshot;
+        $deliverySnapshot = $delivery->delivery_location_snapshot;
+
+        $pickupSnapshot = is_array($pickupSnapshot)
+            ? $pickupSnapshot
+            : [];
+
+        $deliverySnapshot = is_array($deliverySnapshot)
+            ? $deliverySnapshot
+            : [];
 
         if (!$canViewContactDetails) {
             unset(
