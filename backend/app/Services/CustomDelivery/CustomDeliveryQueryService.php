@@ -56,6 +56,49 @@ class CustomDeliveryQueryService
     }
 
     /**
+     * Butiran tugasan OPEN untuk Runner yang layak.
+     *
+     * Runner hanya menerima quotation miliknya sendiri.
+     * Quotation Runner lain tidak didedahkan.
+     */
+    public function findAvailableForRunner(
+        Account $runner,
+        string $customDeliveryId
+    ): CustomDelivery {
+        $this->assertRunnerCanAcceptNewWork($runner);
+
+        $delivery = CustomDelivery::query()
+            ->with([
+                'quotations' => function (
+                    Builder $query
+                ) use ($runner): void {
+                    $query
+                        ->where('runner_account_id', $runner->id)
+                        ->with('runner:id,profile_name');
+                },
+            ])
+            ->whereKey($customDeliveryId)
+            ->where('status', CustomDelivery::STATUS_OPEN)
+            ->where(function (Builder $query) use ($runner): void {
+                $query
+                    ->whereNull('target_runner_account_id')
+                    ->orWhere('target_runner_account_id', $runner->id);
+            })
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->first();
+
+        if (!$delivery) {
+            $this->throwNotFound($customDeliveryId);
+        }
+
+        return $delivery;
+    }
+
+    /**
      * Senarai Custom Delivery milik Customer.
      */
     public function forCustomer(
