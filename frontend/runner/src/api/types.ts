@@ -1,4 +1,3 @@
-
 export type RunnerStatus =
     | 'NOT_RUNNER'
     | 'PENDING'
@@ -142,6 +141,8 @@ export type CustomDeliveryStatus =
 
 export interface CustomDeliveryLocation {
     address: string;
+    latitude: string | number;
+    longitude: string | number;
     contact_name?: string | null;
     phone?: string | null;
 }
