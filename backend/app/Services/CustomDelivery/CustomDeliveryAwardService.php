@@ -37,6 +37,21 @@ class CustomDeliveryAwardService
             $quotationId,
             $confirmedFeeRate
         ): array {
+            $lockedCustomer = Account::query()
+                ->whereKey($customer->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                !$lockedCustomer
+                || $lockedCustomer->status !== 'ACTIVE'
+                || $lockedCustomer->role !== 'USER'
+            ) {
+                throw new DomainException(
+                    'Only active Customer accounts may Award a quotation.'
+                );
+            }
+
             $item = CustomDelivery::query()
                 ->whereKey($customDeliveryId)
                 ->lockForUpdate()
@@ -49,7 +64,7 @@ class CustomDeliveryAwardService
                     ]);
             }
 
-            if ($item->customer_account_id !== $customer->id) {
+            if ($item->customer_account_id !== $lockedCustomer->id) {
                 throw new DomainException(
                     'Only the customer who created this request may Award a quotation.'
                 );
@@ -74,7 +89,6 @@ class CustomDeliveryAwardService
             /*
              * Idempotent retry.
              * Award yang sama tidak menghasilkan tugasan baharu.
-             * Kekal sah walaupun Runner sudah memulakan tugasan.
              */
             if ($item->winning_quotation_id !== null) {
                 if (
@@ -94,7 +108,7 @@ class CustomDeliveryAwardService
 
             /*
              * Luputkan request dan quotation dalam transaksi.
-             * Exception hanya dilempar selepas transaksi commit.
+             * Exception dilempar selepas transaksi commit.
              */
             if ($this->expireIfDue($item)) {
                 return [
@@ -184,8 +198,7 @@ class CustomDeliveryAwardService
             }
 
             /*
-             * Simpan snapshot kadar dan jumlah fee.
-             * Snapshot ini tidak berubah jika kadar fee ditukar kemudian.
+             * Snapshot kadar dan jumlah fee ketika Award.
              */
             $snapshot = $this->platformFeeService->snapshotForAward(
                 $item,
