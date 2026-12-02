@@ -20,24 +20,20 @@ import type {
     RunnerPagination,
 } from '../../src/api';
 
-import { useRunnerTasks } from '../../src/features/tasks/useRunnerTasks';
-import { useRunnerMarketplace } from '../../src/features/marketplace/useRunnerMarketplace';
-import { useRunnerNotifications } from '../../src/features/notifications/useRunnerNotifications';
+import {
+    useRunnerCustomDeliveries,
+} from '../../src/features/custom-delivery/useRunnerCustomDeliveries';
 
-vi.mock('../../src/features/tasks/useRunnerTasks', () => ({
-    useRunnerTasks: vi.fn(),
-}));
+import {
+    useRunnerNotifications,
+} from '../../src/features/notifications/useRunnerNotifications';
 
-vi.mock('../../src/features/marketplace/useRunnerMarketplace', () => ({
-    useRunnerMarketplace: vi.fn(),
+vi.mock('../../src/features/custom-delivery/useRunnerCustomDeliveries', () => ({
+    useRunnerCustomDeliveries: vi.fn(),
 }));
 
 vi.mock('../../src/features/notifications/useRunnerNotifications', () => ({
     useRunnerNotifications: vi.fn(),
-}));
-
-vi.mock('../../src/pages/TasksPage', () => ({
-    default: () => null,
 }));
 
 vi.mock('../../src/pages/HistoryPage', () => ({
@@ -70,62 +66,49 @@ const account: RunnerAccount = {
 
 const pagination: RunnerPagination = {
     current_page: 1,
-    per_page: 15,
+    per_page: 25,
     total: 0,
     last_page: 1,
 };
 
-const loadTasks = vi.fn().mockResolvedValue(undefined);
+const loadAvailable = vi.fn().mockResolvedValue(undefined);
+const loadAssigned = vi.fn().mockResolvedValue(undefined);
 const loadHistory = vi.fn().mockResolvedValue(undefined);
-const loadRequests = vi.fn().mockResolvedValue(undefined);
 const loadNotifications = vi.fn().mockResolvedValue(undefined);
 
-const tasksModule = {
-    tasks: [],
-    history: [],
-    tasksPagination: pagination,
-    historyPagination: pagination,
-    completedTaskCount: 0,
-    tasksLoading: false,
-    historyLoading: false,
-    tasksError: '',
-    historyError: '',
-    actionLoading: '',
-    actionError: '',
-    actionSuccess: '',
-    activeTasks: [],
-    completedTasks: [],
-    loadTasks,
-    loadHistory,
-    startTask: vi.fn().mockResolvedValue(undefined),
-    arriveTask: vi.fn().mockResolvedValue(undefined),
-    completeTask: vi.fn().mockResolvedValue(undefined),
-    clearActionMessages: vi.fn(),
-} as unknown as ReturnType<typeof useRunnerTasks>;
+const customDeliveryModule = {
+    availableDeliveries: [],
+    availablePagination: pagination,
+    availableLoading: false,
 
-const marketplaceModule = {
-    requests: [],
-    requestsPagination: pagination,
-    requestsLoading: false,
-    requestsError: '',
-    quotationRequestId: null,
-    quotationAmount: '',
-    quotationMessage: '',
-    quotationLoading: false,
-    quotationDetailLoading: '',
-    existingQuotation: null,
-    notificationRequest: null,
-    notificationRequestLoading: false,
-    notificationRequestError: '',
-    loadRequests,
-    openQuotation: vi.fn().mockResolvedValue(undefined),
-    closeQuotation: vi.fn(),
-    openNotificationRequest: vi.fn().mockResolvedValue(undefined),
-    closeNotificationRequest: vi.fn(),
-    setQuotationAmount: vi.fn(),
-    setQuotationMessage: vi.fn(),
-    submitQuotation: vi.fn().mockResolvedValue(false),
-} as unknown as ReturnType<typeof useRunnerMarketplace>;
+    assignedDeliveries: [],
+    assignedPagination: pagination,
+    assignedLoading: false,
+
+    historyDeliveries: [],
+    historyPagination: pagination,
+    historyLoading: false,
+
+    selectedDelivery: null,
+    detailLoading: false,
+    actionLoading: false,
+    error: '',
+
+    loadAvailable,
+    loadAssigned,
+    loadHistory,
+    loadDetail: vi.fn(),
+    clearDetail: vi.fn(),
+
+    submitQuotation: vi.fn(),
+    withdrawQuotation: vi.fn(),
+    startDelivery: vi.fn(),
+    arrivePickup: vi.fn(),
+    confirmPickup: vi.fn(),
+    arriveDrop: vi.fn(),
+    completeDelivery: vi.fn(),
+    refresh: vi.fn(),
+} as unknown as ReturnType<typeof useRunnerCustomDeliveries>;
 
 const notificationsModule = {
     notifications: [],
@@ -138,9 +121,11 @@ const notificationsModule = {
 } as unknown as ReturnType<typeof useRunnerNotifications>;
 
 function renderWorkspace() {
-    vi.mocked(useRunnerTasks).mockReturnValue(tasksModule);
-    vi.mocked(useRunnerMarketplace).mockReturnValue(marketplaceModule);
-    vi.mocked(useRunnerNotifications).mockReturnValue(notificationsModule);
+    vi.mocked(useRunnerCustomDeliveries)
+        .mockReturnValue(customDeliveryModule);
+
+    vi.mocked(useRunnerNotifications)
+        .mockReturnValue(notificationsModule);
 
     return render(
         <RunnerWorkspace
@@ -157,38 +142,15 @@ describe('Runner workspace tab loading', () => {
         vi.clearAllMocks();
     });
 
-    it('loads History once when the Runner opens the History tab', () => {
+    it('loads assigned Custom Delivery and history on workspace initialization', () => {
         renderWorkspace();
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'SEJARAH',
-            }),
-        );
-
+        expect(loadAssigned).toHaveBeenCalledTimes(1);
         expect(loadHistory).toHaveBeenCalledTimes(1);
     });
 
-    it('does not reload the active tab when its callback reference changes', () => {
-        const firstLoadHistory = vi.fn().mockResolvedValue(undefined);
-        const updatedLoadHistory = vi.fn().mockResolvedValue(undefined);
-
-        vi.mocked(useRunnerTasks).mockReturnValue({
-            ...tasksModule,
-            loadHistory: firstLoadHistory,
-        });
-
-        vi.mocked(useRunnerMarketplace).mockReturnValue(marketplaceModule);
-        vi.mocked(useRunnerNotifications).mockReturnValue(notificationsModule);
-
-        const view = render(
-            <RunnerWorkspace
-                account={account}
-                onLogout={vi.fn()}
-                logoutLoading={false}
-                logoutError=""
-            />,
-        );
+    it('loads History again when the Runner opens the History tab', () => {
+        renderWorkspace();
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -196,36 +158,23 @@ describe('Runner workspace tab loading', () => {
             }),
         );
 
-        expect(firstLoadHistory).toHaveBeenCalledTimes(1);
-
-        vi.mocked(useRunnerTasks).mockReturnValue({
-            ...tasksModule,
-            loadHistory: updatedLoadHistory,
-        });
-
-        view.rerender(
-            <RunnerWorkspace
-                account={account}
-                onLogout={vi.fn()}
-                logoutLoading={false}
-                logoutError=""
-            />,
-        );
-
-        expect(firstLoadHistory).toHaveBeenCalledTimes(1);
-        expect(updatedLoadHistory).not.toHaveBeenCalled();
+        expect(loadHistory).toHaveBeenCalledTimes(2);
     });
 
-    it('loads Open Request when the Runner opens that tab', () => {
+    it('does not use the removed Open Request tab', () => {
         renderWorkspace();
 
-        fireEvent.click(
-            screen.getByRole('button', {
+        expect(
+            screen.queryByRole('button', {
                 name: 'OPEN REQUEST',
             }),
-        );
+        ).not.toBeInTheDocument();
 
-        expect(loadRequests).toHaveBeenCalledTimes(1);
+        expect(
+            screen.getByRole('button', {
+                name: 'CUSTOM DELIVERY',
+            }),
+        ).toBeInTheDocument();
     });
 
     it('loads notifications when the Runner opens the notification tab', () => {
@@ -234,6 +183,26 @@ describe('Runner workspace tab loading', () => {
         fireEvent.click(
             screen.getByRole('button', {
                 name: 'NOTIFIKASI',
+            }),
+        );
+
+        expect(loadNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not reload notifications when opening another tab', () => {
+        renderWorkspace();
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'NOTIFIKASI',
+            }),
+        );
+
+        expect(loadNotifications).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'SEJARAH',
             }),
         );
 
