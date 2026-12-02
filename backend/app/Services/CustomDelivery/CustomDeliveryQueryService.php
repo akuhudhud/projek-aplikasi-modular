@@ -17,9 +17,6 @@ class CustomDeliveryQueryService
     ) {
     }
 
-    /**
-     * Senarai Custom Delivery yang boleh dilihat Runner.
-     */
     public function availableForRunner(
         Account $runner,
         int $perPage = 25
@@ -56,10 +53,7 @@ class CustomDeliveryQueryService
     }
 
     /**
-     * Butiran tugasan OPEN untuk Runner yang layak.
-     *
      * Runner hanya menerima quotation miliknya sendiri.
-     * Quotation Runner lain tidak didedahkan.
      */
     public function findAvailableForRunner(
         Account $runner,
@@ -98,9 +92,6 @@ class CustomDeliveryQueryService
         return $delivery;
     }
 
-    /**
-     * Senarai Custom Delivery milik Customer.
-     */
     public function forCustomer(
         Account $customer,
         int $perPage = 25
@@ -115,12 +106,6 @@ class CustomDeliveryQueryService
             ->paginate($perPage);
     }
 
-    /**
-     * Senarai tugasan Runner.
-     *
-     * Tugasan yang sudah diterima kekal boleh diakses
-     * walaupun baki Credit menjadi sifar atau negatif.
-     */
     public function forRunner(
         Account $runner,
         int $perPage = 25
@@ -150,17 +135,14 @@ class CustomDeliveryQueryService
     }
 
     /**
-     * Dapatkan satu Custom Delivery untuk peserta yang dibenarkan.
+     * Customer boleh melihat semua quotation.
+     * Runner hanya boleh melihat quotation miliknya.
      */
     public function findForParticipant(
         Account $account,
         string $customDeliveryId
     ): CustomDelivery {
         $item = CustomDelivery::query()
-            ->with([
-                'quotations.runner:id,profile_name',
-                'winningQuotation',
-            ])
             ->whereKey($customDeliveryId)
             ->first();
 
@@ -181,12 +163,25 @@ class CustomDeliveryQueryService
             $this->throwNotFound($customDeliveryId);
         }
 
+        $item->load([
+            'winningQuotation',
+            'quotations' => function (
+                Builder $query
+            ) use ($account, $isCustomer): void {
+                if (!$isCustomer) {
+                    $query->where(
+                        'runner_account_id',
+                        $account->id
+                    );
+                }
+
+                $query->with('runner:id,profile_name');
+            },
+        ]);
+
         return $item;
     }
 
-    /**
-     * Semak kelayakan Runner untuk tugasan baharu.
-     */
     private function assertRunnerCanAcceptNewWork(
         Account $runner
     ): void {
@@ -203,9 +198,6 @@ class CustomDeliveryQueryService
         }
     }
 
-    /**
-     * Status Runner mesti ACTIVE dan APPROVED.
-     */
     private function isEligibleRunner(Account $account): bool
     {
         return $account->status === 'ACTIVE'
@@ -213,9 +205,6 @@ class CustomDeliveryQueryService
                 === Account::RUNNER_STATUS_APPROVED;
     }
 
-    /**
-     * Pulangkan 404 jika rekod tiada atau bukan milik peserta.
-     */
     private function throwNotFound(string $customDeliveryId): never
     {
         throw (new ModelNotFoundException())
