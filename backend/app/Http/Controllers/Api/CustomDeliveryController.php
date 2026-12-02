@@ -90,6 +90,12 @@ class CustomDeliveryController extends Controller
             'pickup_location_snapshot.address' => [
                 'required', 'string', 'max:2000',
             ],
+            'pickup_location_snapshot.latitude' => [
+                'required', 'numeric', 'between:-90,90',
+            ],
+            'pickup_location_snapshot.longitude' => [
+                'required', 'numeric', 'between:-180,180',
+            ],
             'pickup_location_snapshot.contact_name' => [
                 'sometimes', 'nullable', 'string', 'max:150',
             ],
@@ -100,6 +106,12 @@ class CustomDeliveryController extends Controller
             'delivery_location_snapshot' => ['required', 'array'],
             'delivery_location_snapshot.address' => [
                 'required', 'string', 'max:2000',
+            ],
+            'delivery_location_snapshot.latitude' => [
+                'required', 'numeric', 'between:-90,90',
+            ],
+            'delivery_location_snapshot.longitude' => [
+                'required', 'numeric', 'between:-180,180',
             ],
             'delivery_location_snapshot.contact_name' => [
                 'sometimes', 'nullable', 'string', 'max:150',
