@@ -29,7 +29,11 @@ class CustomDeliveryController extends Controller
         }
 
         $validated = $request->validate([
-            'view' => ['sometimes', 'string', 'in:mine,available,assigned'],
+            'view' => [
+                'sometimes',
+                'string',
+                'in:mine,available,assigned,history',
+            ],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
@@ -40,8 +44,13 @@ class CustomDeliveryController extends Controller
             $deliveries = match ($view) {
                 'available' => $this->customDeliveryService
                     ->availableForRunner($account, $perPage),
+
                 'assigned' => $this->customDeliveryService
                     ->forRunner($account, $perPage),
+
+                'history' => $this->customDeliveryService
+                    ->historyForRunner($account, $perPage),
+
                 default => $this->customDeliveryService
                     ->forCustomer($account, $perPage),
             };
