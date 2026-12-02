@@ -329,6 +329,26 @@ export const runnerApi = {
         return response.data.data;
     },
 
+    async getRunnerCustomDeliveryHistory(
+        page = 1,
+        perPage = 25,
+    ): Promise<RunnerCustomDeliveryListResult> {
+        const response = await api.get<
+            ApiResponse<RunnerCustomDeliveryListResult>
+        >(
+            '/api/custom-deliveries',
+            {
+                params: {
+                    view: 'history',
+                    page,
+                    per_page: perPage,
+                },
+            },
+        );
+
+        return response.data.data;
+    },
+
     async getCustomDelivery(
         customDeliveryId: string,
     ): Promise<RunnerCustomDeliveryDetailResult> {
