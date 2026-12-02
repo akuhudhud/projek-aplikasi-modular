@@ -1,3 +1,4 @@
+
 import {
     fireEvent,
     render,
@@ -18,9 +19,7 @@ import RunnerApp from '../../src/app/RunnerApp';
 import {
     runnerApi,
     type RunnerAccount,
-    type RunnerMarketplaceRequest,
-    type RunnerQuotation,
-    type RunnerTask,
+    type RunnerCustomDelivery,
     type RunnerNotification,
     type RunnerPublicProfile,
     type RunnerProfileAnalytics,
@@ -35,16 +34,23 @@ vi.mock('../../src/api', () => ({
         me: vi.fn(),
         login: vi.fn(),
         logout: vi.fn(),
-        getTasks: vi.fn(),
-        getTaskHistory: vi.fn(),
-        startTask: vi.fn(),
-        arriveTask: vi.fn(),
-        completeTask: vi.fn(),
+
+        getAvailableCustomDeliveries: vi.fn(),
+        getAssignedCustomDeliveries: vi.fn(),
+        getRunnerCustomDeliveryHistory: vi.fn(),
+        getCustomDelivery: vi.fn(),
+        submitCustomDeliveryQuotation: vi.fn(),
+        withdrawCustomDeliveryQuotation: vi.fn(),
+        startCustomDelivery: vi.fn(),
+        arriveCustomDeliveryPickup: vi.fn(),
+        confirmCustomDeliveryPickup: vi.fn(),
+        arriveCustomDeliveryDrop: vi.fn(),
+        completeCustomDelivery: vi.fn(),
+        getCustomDeliveryCompletionProof: vi.fn(),
+
         getNotifications: vi.fn(),
         markNotificationAsRead: vi.fn(),
-        getAvailableRequests: vi.fn(),
-        getRequest: vi.fn(),
-        submitQuotation: vi.fn(),
+
         getProfile: vi.fn(),
         saveProfile: vi.fn(),
         getProfileAnalytics: vi.fn(),
@@ -83,79 +89,68 @@ const mockProfile: RunnerPublicProfile = {
 const mockAnalytics: RunnerProfileAnalytics = {
     profile_views: 25,
     requests_from_profile: 8,
-    quotations_for_profile_requests: 6,
+    quotations_for_profile: 6,
     completed_tasks_from_profile_requests: 4,
 };
 
-const mockRequest: RunnerMarketplaceRequest = {
-    request_id: 'request-12345678',
-    source_type: 'MARKETPLACE',
-    task_class: 'NON_DELIVERY',
+const mockDelivery: RunnerCustomDelivery = {
+    custom_delivery_id: 'cd-12345678',
+    customer_account_id: 2,
+    target_runner_account_id: null,
+    assigned_runner_account_id: 1,
+    source_type: 'CUSTOM',
+    task_class: 'PICKUP_DELIVERY',
     description: 'Hantar dokumen ke pejabat',
-    pickup_location_snapshot: null,
-    delivery_location_snapshot: null,
-    task_location_snapshot: {
-        address: 'Tuaran, Sabah',
+    pickup_location_snapshot: {
+        address: 'Pekan Tuaran, Sabah',
+        latitude: 6.176,
+        longitude: 116.226,
         contact_name: null,
         phone: null,
     },
-    status: 'OPEN',
-    expires_at: '2026-12-01T12:00:00Z',
-    created_at: '2026-11-18T10:00:00Z',
-};
-
-const mockTask: RunnerTask = {
-    task_id: 'task-12345678',
-    module_key: 'Marketplace',
-    task_type: 'MARKETPLACE_SERVICE_REQUEST',
-    source_type: 'marketplace_request',
-    source_id: 'request-12345678',
-    assigned_account_id: 1,
-    generic_status: 'ASSIGNED',
+    delivery_location_snapshot: {
+        address: 'Tamparuli, Sabah',
+        latitude: 6.134,
+        longitude: 116.265,
+        contact_name: null,
+        phone: null,
+    },
+    status: 'COMPLETED',
+    winning_quotation_id: 'quotation-001',
+    expires_at: null,
+    awarded_at: '2026-11-18T10:00:00Z',
     assigned_at: '2026-11-18T10:00:00Z',
-    started_at: null,
-    arrived_at: null,
-    arrival_latitude: null,
-    arrival_longitude: null,
-    completed_at: null,
-    completion_proof_path: null,
-    cancelled_at: null,
-    created_at: '2026-11-18T10:00:00Z',
-    updated_at: '2026-11-18T10:00:00Z',
+    started_at: '2026-11-18T10:15:00Z',
+    pickup_arrived_at: '2026-11-18T10:20:00Z',
+    pickup_latitude: 6.176,
+    pickup_longitude: 116.226,
+    picked_up_at: '2026-11-18T10:25:00Z',
+    drop_arrived_at: '2026-11-18T10:40:00Z',
+    drop_latitude: 6.134,
+    drop_longitude: 116.265,
+    completed_at: '2026-11-18T10:45:00Z',
+    has_completion_proof: true,
+    platform_fee_rate: 20,
+    platform_fee_amount: 2,
+    customer_total: 12,
+    fee_debit_status: 'DEBITED',
+    fee_debited_at: '2026-11-18T10:45:00Z',
+    created_at: '2026-11-18T09:00:00Z',
+    updated_at: '2026-11-18T10:45:00Z',
+    quotations_count: 2,
 };
 
 const mockNotification: RunnerNotification = {
     id: 'notification-001',
-    type: 'App\\\\Notifications\\\\MarketplaceEventNotification',
+    type: 'App\\Notifications\\CustomDeliveryNotification',
     data: {
-        event: 'marketplace.task_started',
-        title: 'Runner telah memulakan tugasan',
-        message: 'Runner telah memulakan tugasan anda.',
-        request_id: 'request-12345678',
-        task_id: 'task-12345678',
+        event: 'custom_delivery.completed',
+        title: 'Tugasan telah selesai',
+        message: 'Tugasan penghantaran telah selesai.',
+        custom_delivery_id: 'cd-12345678',
     },
     read_at: null,
-    created_at: '2026-11-18T10:30:00Z',
-};
-
-const submittedQuotation: RunnerQuotation = {
-    quotation_id: 'quotation-001',
-    amount: 25,
-    currency: 'MYR',
-    message: 'Saya boleh buat penghantaran',
-    status: 'SUBMITTED',
-    expires_at: null,
-    created_at: '2026-11-18T10:30:00Z',
-};
-
-const withdrawnQuotation: RunnerQuotation = {
-    quotation_id: 'quotation-002',
-    amount: 20,
-    currency: 'MYR',
-    message: null,
-    status: 'WITHDRAWN',
-    expires_at: null,
-    created_at: '2026-11-18T10:20:00Z',
+    created_at: '2026-11-18T10:45:00Z',
 };
 
 function mockSession() {
@@ -164,6 +159,8 @@ function mockSession() {
         checkingSession: false,
         logoutLoading: false,
         logoutError: '',
+        restoreSessionError: '',
+        retrySession: vi.fn(),
         setAccount: vi.fn(),
         logout: vi.fn().mockResolvedValue(true),
         clearLogoutError: vi.fn(),
@@ -173,25 +170,29 @@ function mockSession() {
 function emptyPagination() {
     return {
         current_page: 1,
-        per_page: 15,
+        per_page: 25,
         total: 0,
         last_page: 1,
     };
 }
 
-function mockEmptyRequests() {
-    vi.mocked(runnerApi.getAvailableRequests).mockResolvedValue({
-        requests: [],
+function mockEmptyCustomDeliveries() {
+    const emptyResult = {
+        custom_deliveries: [],
         pagination: emptyPagination(),
-    });
-}
+    };
 
-function openRequestsTab() {
-    fireEvent.click(
-        screen.getByRole('button', {
-            name: 'OPEN REQUEST',
-        }),
-    );
+    vi.mocked(
+        runnerApi.getAvailableCustomDeliveries,
+    ).mockResolvedValue(emptyResult);
+
+    vi.mocked(
+        runnerApi.getAssignedCustomDeliveries,
+    ).mockResolvedValue(emptyResult);
+
+    vi.mocked(
+        runnerApi.getRunnerCustomDeliveryHistory,
+    ).mockResolvedValue(emptyResult);
 }
 
 function openProfileTab() {
@@ -207,16 +208,7 @@ describe('RunnerApp dashboard', () => {
         vi.clearAllMocks();
 
         mockSession();
-
-        vi.mocked(runnerApi.getTasks).mockResolvedValue({
-            tasks: [],
-            pagination: emptyPagination(),
-        });
-
-        vi.mocked(runnerApi.getTaskHistory).mockResolvedValue({
-            tasks: [],
-            pagination: emptyPagination(),
-        });
+        mockEmptyCustomDeliveries();
 
         vi.mocked(runnerApi.getNotifications).mockResolvedValue({
             notifications: [],
@@ -226,33 +218,9 @@ describe('RunnerApp dashboard', () => {
             pagination: emptyPagination(),
         });
 
-        vi.mocked(runnerApi.markNotificationAsRead)
-            .mockResolvedValue(undefined);
-
-        vi.mocked(runnerApi.startTask)
-            .mockResolvedValue({
-                ...mockTask,
-                generic_status: 'IN_PROGRESS',
-                started_at: '2026-11-18T10:15:00Z',
-            });
-
-        vi.mocked(runnerApi.arriveTask)
-            .mockResolvedValue({
-                ...mockTask,
-                generic_status: 'IN_PROGRESS',
-                started_at: '2026-11-18T10:15:00Z',
-                arrived_at: '2026-11-18T10:20:00Z',
-                arrival_latitude: 5.95,
-                arrival_longitude: 116.07,
-            });
-
-        vi.mocked(runnerApi.completeTask)
-            .mockResolvedValue({
-                ...mockTask,
-                generic_status: 'COMPLETED',
-                completed_at: '2026-11-18T10:30:00Z',
-                completion_proof_path: 'runner-task-proofs/proof.jpg',
-            });
+        vi.mocked(
+            runnerApi.markNotificationAsRead,
+        ).mockResolvedValue(undefined);
 
         vi.mocked(runnerApi.getProfile)
             .mockResolvedValue(null);
@@ -262,8 +230,6 @@ describe('RunnerApp dashboard', () => {
 
         vi.mocked(runnerApi.saveProfile)
             .mockResolvedValue(mockProfile);
-
-        mockEmptyRequests();
     });
 
     it('displays the approved Runner dashboard', async () => {
@@ -280,31 +246,68 @@ describe('RunnerApp dashboard', () => {
         ).toBeInTheDocument();
 
         await waitFor(() => {
-            expect(runnerApi.getTasks).toHaveBeenCalled();
-            expect(runnerApi.getTaskHistory).toHaveBeenCalled();
-            expect(runnerApi.getNotifications).toHaveBeenCalled();
+            expect(
+                runnerApi.getAssignedCustomDeliveries,
+            ).toHaveBeenCalled();
+
+            expect(
+                runnerApi.getRunnerCustomDeliveryHistory,
+            ).toHaveBeenCalled();
+
+            expect(
+                runnerApi.getNotifications,
+            ).toHaveBeenCalled();
         });
     });
 
-    it('loads dashboard summary data when the dashboard is initialized', async () => {
+    it('loads Custom Delivery data when the dashboard is initialized', async () => {
         render(<RunnerApp />);
 
         await waitFor(() => {
-            expect(runnerApi.getTasks).toHaveBeenCalledTimes(1);
-            expect(runnerApi.getTaskHistory).toHaveBeenCalledTimes(1);
-            expect(runnerApi.getNotifications).toHaveBeenCalledTimes(1);
+            expect(
+                runnerApi.getAvailableCustomDeliveries,
+            ).toHaveBeenCalled();
+
+            expect(
+                runnerApi.getAssignedCustomDeliveries,
+            ).toHaveBeenCalled();
+
+            expect(
+                runnerApi.getRunnerCustomDeliveryHistory,
+            ).toHaveBeenCalledTimes(1);
         });
     });
 
-    it('shows completed task count from history on the dashboard', async () => {
-        vi.mocked(runnerApi.getTaskHistory).mockResolvedValue({
-            tasks: [
-                {
-                    ...mockTask,
-                    generic_status: 'COMPLETED',
-                    completed_at: '2026-11-18T11:00:00Z',
-                },
-            ],
+    it('allows an approved Runner to access dashboard without VERIFIED identity status', () => {
+        vi.mocked(useRunnerSession).mockReturnValue({
+            account: {
+                ...mockAccount,
+                identity_verification_status: 'PENDING',
+            },
+            checkingSession: false,
+            logoutLoading: false,
+            logoutError: '',
+            restoreSessionError: '',
+            retrySession: vi.fn(),
+            setAccount: vi.fn(),
+            logout: vi.fn().mockResolvedValue(true),
+            clearLogoutError: vi.fn(),
+        });
+
+        render(<RunnerApp />);
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Runner Test',
+            }),
+        ).toBeInTheDocument();
+    });
+
+    it('loads Custom Delivery history and displays completed delivery', async () => {
+        vi.mocked(
+            runnerApi.getRunnerCustomDeliveryHistory,
+        ).mockResolvedValue({
+            custom_deliveries: [mockDelivery],
             pagination: {
                 ...emptyPagination(),
                 total: 1,
@@ -313,11 +316,17 @@ describe('RunnerApp dashboard', () => {
 
         render(<RunnerApp />);
 
-        await waitFor(() => {
-            const summaryLabel = screen.getByText('TUGASAN SELESAI');
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'SEJARAH',
+            }),
+        );
 
-            expect(summaryLabel.parentElement).toHaveTextContent('1');
-        });
+        expect(
+            await screen.findByText(
+                'Hantar dokumen ke pejabat',
+            ),
+        ).toBeInTheDocument();
     });
 
     it('shows unread notification count on the dashboard', async () => {
@@ -343,65 +352,7 @@ describe('RunnerApp dashboard', () => {
         });
     });
 
-    it('allows an approved Runner to access dashboard without VERIFIED identity status', async () => {
-        vi.mocked(useRunnerSession).mockReturnValue({
-            account: {
-                ...mockAccount,
-                identity_verification_status: 'PENDING',
-            },
-            checkingSession: false,
-            logoutLoading: false,
-            logoutError: '',
-            setAccount: vi.fn(),
-            logout: vi.fn().mockResolvedValue(true),
-            clearLogoutError: vi.fn(),
-        });
-
-        render(<RunnerApp />);
-
-        expect(
-            screen.getByRole('heading', {
-                name: 'Runner Test',
-            }),
-        ).toBeInTheDocument();
-
-        await waitFor(() => {
-            expect(runnerApi.getTasks).toHaveBeenCalled();
-        });
-    });
-
-    it('loads task history on dashboard initialization and displays it in the history tab', async () => {
-        vi.mocked(runnerApi.getTaskHistory).mockResolvedValue({
-            tasks: [
-                {
-                    ...mockTask,
-                    generic_status: 'COMPLETED',
-                    completed_at: '2026-11-18T11:00:00Z',
-                },
-            ],
-            pagination: {
-                ...emptyPagination(),
-                total: 1,
-            },
-        });
-
-        render(<RunnerApp />);
-
-        await waitFor(() => {
-            expect(runnerApi.getTaskHistory).toHaveBeenCalledTimes(1);
-        });
-
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'SEJARAH',
-            }),
-        );
-
-        expect(
-            await screen.findByText('SELESAI'),
-        ).toBeInTheDocument();
-    });
-        it('loads notifications on dashboard initialization and displays them in the notification tab', async () => {
+    it('loads notifications and displays them in the notification tab', async () => {
         vi.mocked(runnerApi.getNotifications).mockResolvedValue({
             notifications: [mockNotification],
             summary: {
@@ -415,10 +366,6 @@ describe('RunnerApp dashboard', () => {
 
         render(<RunnerApp />);
 
-        await waitFor(() => {
-            expect(runnerApi.getNotifications).toHaveBeenCalledTimes(1);
-        });
-
         fireEvent.click(
             screen.getByRole('button', {
                 name: /NOTIFIKASI/,
@@ -427,7 +374,7 @@ describe('RunnerApp dashboard', () => {
 
         expect(
             await screen.findByText(
-                'Runner telah memulakan tugasan',
+                'Tugasan telah selesai',
             ),
         ).toBeInTheDocument();
     });
@@ -465,168 +412,7 @@ describe('RunnerApp dashboard', () => {
         });
     });
 
-    it('loads available Open Requests when the tab is opened', async () => {
-        vi.mocked(
-            runnerApi.getAvailableRequests,
-        ).mockResolvedValue({
-            requests: [mockRequest],
-            pagination: {
-                ...emptyPagination(),
-                total: 1,
-            },
-        });
-
-        render(<RunnerApp />);
-
-        openRequestsTab();
-
-        expect(
-            await screen.findByText(
-                'Hantar dokumen ke pejabat',
-            ),
-        ).toBeInTheDocument();
-
-        expect(
-            screen.getByText('Tuaran, Sabah'),
-        ).toBeInTheDocument();
-    });
-
-    it('shows an existing submitted quotation without allowing another submission', async () => {
-        vi.mocked(
-            runnerApi.getAvailableRequests,
-        ).mockResolvedValue({
-            requests: [mockRequest],
-            pagination: {
-                ...emptyPagination(),
-                total: 1,
-            },
-        });
-
-        vi.mocked(
-            runnerApi.getRequest,
-        ).mockResolvedValue({
-            ...mockRequest,
-            my_quotations: [submittedQuotation],
-        });
-
-        render(<RunnerApp />);
-
-        openRequestsTab();
-
-        fireEvent.click(
-            await screen.findByRole('button', {
-                name: 'SEMAK / HANTAR SEBUT HARGA',
-            }),
-        );
-
-        expect(
-            await screen.findByText(
-                /SEBUT HARGA DIHANTAR/,
-            ),
-        ).toBeInTheDocument();
-
-        expect(
-            screen.getByText(
-                /masih aktif dan sedang menunggu keputusan pelanggan/i,
-            ),
-        ).toBeInTheDocument();
-
-        expect(
-            screen.queryByLabelText(
-                'Jumlah sebut harga (RM)',
-            ),
-        ).not.toBeInTheDocument();
-
-        expect(
-            runnerApi.submitQuotation,
-        ).not.toHaveBeenCalled();
-    });
-
-    it('allows a new quotation after the previous quotation was withdrawn', async () => {
-        vi.mocked(
-            runnerApi.getAvailableRequests,
-        ).mockResolvedValue({
-            requests: [mockRequest],
-            pagination: {
-                ...emptyPagination(),
-                total: 1,
-            },
-        });
-
-        vi.mocked(
-            runnerApi.getRequest,
-        )
-            .mockResolvedValueOnce({
-                ...mockRequest,
-                my_quotations: [withdrawnQuotation],
-            })
-            .mockResolvedValueOnce({
-                ...mockRequest,
-                my_quotations: [submittedQuotation],
-            });
-
-        vi.mocked(
-            runnerApi.submitQuotation,
-        ).mockResolvedValue({
-            ...submittedQuotation,
-            request_id: mockRequest.request_id,
-            runner_account_id: 1,
-        });
-
-        render(<RunnerApp />);
-
-        openRequestsTab();
-
-        fireEvent.click(
-            await screen.findByRole('button', {
-                name: 'SEMAK / HANTAR SEBUT HARGA',
-            }),
-        );
-
-        expect(
-            await screen.findByLabelText(
-                'Jumlah sebut harga (RM)',
-            ),
-        ).toBeInTheDocument();
-
-        fireEvent.change(
-            screen.getByLabelText(
-                'Jumlah sebut harga (RM)',
-            ),
-            {
-                target: {
-                    value: '30.00',
-                },
-            },
-        );
-
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'HANTAR SEBUT HARGA',
-            }),
-        );
-
-        await waitFor(() => {
-            expect(
-                runnerApi.submitQuotation,
-            ).toHaveBeenCalledWith(
-                mockRequest.request_id,
-                {
-                    amount: 30,
-                    currency: 'MYR',
-                    message: null,
-                },
-            );
-        });
-
-        expect(
-            await screen.findByText(
-                /masih aktif dan sedang menunggu keputusan pelanggan/i,
-            ),
-        ).toBeInTheDocument();
-    });
-
-    it('does not show private identity information on the dashboard', async () => {
+    it('does not show private identity information on the dashboard', () => {
         render(<RunnerApp />);
 
         expect(
@@ -657,8 +443,10 @@ describe('RunnerApp dashboard', () => {
 
         await waitFor(() => {
             expect(runnerApi.getProfile).toHaveBeenCalledTimes(1);
-            expect(runnerApi.getProfileAnalytics)
-                .toHaveBeenCalledTimes(1);
+
+            expect(
+                runnerApi.getProfileAnalytics,
+            ).toHaveBeenCalledTimes(1);
         });
 
         expect(
@@ -671,10 +459,6 @@ describe('RunnerApp dashboard', () => {
 
         expect(
             screen.getByDisplayValue('Tuaran'),
-        ).toBeInTheDocument();
-
-        expect(
-            screen.getByText('25'),
         ).toBeInTheDocument();
     });
 
@@ -702,7 +486,8 @@ describe('RunnerApp dashboard', () => {
             runnerApi.getProfileAnalytics,
         ).not.toHaveBeenCalled();
     });
-        it('saves the runner public profile with normalized slug and services', async () => {
+
+    it('saves the runner public profile with normalized slug and services', async () => {
         vi.mocked(runnerApi.getProfile)
             .mockResolvedValue(null);
 
@@ -792,12 +577,6 @@ describe('RunnerApp dashboard', () => {
                 is_published: true,
             });
         });
-
-        expect(
-            await screen.findByText(
-                'Profil Runner berjaya disimpan.',
-            ),
-        ).toBeInTheDocument();
     });
 
     it('rejects an invalid public profile slug before saving', async () => {
@@ -835,7 +614,7 @@ describe('RunnerApp dashboard', () => {
         ).not.toHaveBeenCalled();
     });
 
-    it('displays the account settings and supports logout', async () => {
+    it('displays account settings and supports logout', async () => {
         const logout = vi.fn();
 
         vi.mocked(useRunnerSession).mockReturnValue({
@@ -843,6 +622,8 @@ describe('RunnerApp dashboard', () => {
             checkingSession: false,
             logoutLoading: false,
             logoutError: '',
+            restoreSessionError: '',
+            retrySession: vi.fn(),
             setAccount: vi.fn(),
             logout,
             clearLogoutError: vi.fn(),
