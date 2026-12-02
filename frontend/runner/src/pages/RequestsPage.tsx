@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type FormEvent } from 'react';
 
 import {
@@ -11,6 +12,11 @@ import { useRunnerCustomDeliveries } from '../features/custom-delivery/useRunner
 import PaginationControls from '../components/shared/PaginationControls';
 
 type DeliveryView = 'AVAILABLE' | 'ASSIGNED';
+
+interface RequestsPageProps {
+    initialView?: DeliveryView;
+    showViewTabs?: boolean;
+}
 
 function money(value: string | number | null | undefined): string {
     return `RM ${Number(value ?? 0).toFixed(2)}`;
@@ -83,8 +89,10 @@ function validCoordinates(
     latitude: string | number | null | undefined,
     longitude: string | number | null | undefined,
 ): boolean {
-    if (latitude === null || latitude === undefined
-        || longitude === null || longitude === undefined) {
+    if (
+        latitude === null || latitude === undefined
+        || longitude === null || longitude === undefined
+    ) {
         return false;
     }
 
@@ -258,10 +266,13 @@ function QuotationList({
     );
 }
 
-export default function RequestsPage() {
+export default function RequestsPage({
+    initialView = 'AVAILABLE',
+    showViewTabs = true,
+}: RequestsPageProps) {
     const module = useRunnerCustomDeliveries();
 
-    const [view, setView] = useState<DeliveryView>('AVAILABLE');
+    const [view, setView] = useState<DeliveryView>(initialView);
     const [quotationAmount, setQuotationAmount] = useState('');
     const [quotationMessage, setQuotationMessage] = useState('');
     const [proofFile, setProofFile] = useState<File | null>(null);
@@ -269,6 +280,10 @@ export default function RequestsPage() {
     const [locationLoading, setLocationLoading] = useState(false);
     const [currentCoordinates, setCurrentCoordinates] =
         useState<RunnerCustomDeliveryCoordinates | null>(null);
+
+    useEffect(() => {
+        setView(initialView);
+    }, [initialView]);
 
     useEffect(() => {
         void module.loadAvailable(1);
@@ -461,9 +476,15 @@ export default function RequestsPage() {
         <section className="runner-dashboard__section">
             <div className="runner-dashboard__section-heading">
                 <div>
-                    <h2>Custom Delivery</h2>
+                    <h2>
+                        {view === 'AVAILABLE'
+                            ? 'Custom Delivery'
+                            : 'Tugasan Saya'}
+                    </h2>
                     <p>
-                        Lihat tugasan tersedia dan tugasan yang telah diberikan.
+                        {view === 'AVAILABLE'
+                            ? 'Lihat tugasan tersedia dan hantar sebut harga.'
+                            : 'Urus tugasan Custom Delivery yang telah diberikan kepada anda.'}
                     </p>
                 </div>
 
@@ -476,29 +497,31 @@ export default function RequestsPage() {
                 </button>
             </div>
 
-            <div className="runner-dashboard__section-heading">
-                <button
-                    type="button"
-                    onClick={() => {
-                        closeDetail();
-                        setView('AVAILABLE');
-                    }}
-                    aria-pressed={view === 'AVAILABLE'}
-                >
-                    TUGASAN TERSEDIA
-                </button>
+            {showViewTabs && (
+                <div className="runner-dashboard__section-heading">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            closeDetail();
+                            setView('AVAILABLE');
+                        }}
+                        aria-pressed={view === 'AVAILABLE'}
+                    >
+                        TUGASAN TERSEDIA
+                    </button>
 
-                <button
-                    type="button"
-                    onClick={() => {
-                        closeDetail();
-                        setView('ASSIGNED');
-                    }}
-                    aria-pressed={view === 'ASSIGNED'}
-                >
-                    TUGASAN SAYA
-                </button>
-            </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            closeDetail();
+                            setView('ASSIGNED');
+                        }}
+                        aria-pressed={view === 'ASSIGNED'}
+                    >
+                        TUGASAN SAYA
+                    </button>
+                </div>
+            )}
 
             {module.error && (
                 <p className="runner-dashboard__alert" role="alert">
