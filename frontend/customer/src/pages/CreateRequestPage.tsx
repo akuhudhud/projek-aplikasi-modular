@@ -92,19 +92,14 @@ function LocationFields({
         <fieldset className="customer-request-location">
             <legend>{title}</legend>
 
-            <div>
-                <label>Alamat / Lokasi</label>
-
-                <LocationPicker
-                    value={{
-                        address,
-                        latitude,
-                        longitude,
-                    }}
-                    disabled={disabled}
-                    onLocationChange={onLocationChange}
-                />
-            </div>
+            <LocationPicker
+                title={title}
+                address={address}
+                latitude={latitude}
+                longitude={longitude}
+                disabled={disabled}
+                onLocationChange={onLocationChange}
+            />
 
             <div>
                 <label>
@@ -140,7 +135,6 @@ function LocationFields({
 }
 
 export default function CreateRequestPage({
-    taskClass,
     description,
     pickupAddress,
     pickupLatitude,
@@ -152,16 +146,12 @@ export default function CreateRequestPage({
     deliveryLongitude,
     deliveryContact,
     deliveryPhone,
-    taskAddress,
-    taskContact,
-    taskPhone,
     expiresAt,
     requestLoading,
     requestSuccess,
     error,
     runnerSlug,
     hasInvalidRunnerSlug,
-    onTaskClassChange,
     onDescriptionChange,
     onPickupLocationChange,
     onPickupContactChange,
@@ -169,9 +159,6 @@ export default function CreateRequestPage({
     onDeliveryLocationChange,
     onDeliveryContactChange,
     onDeliveryPhoneChange,
-    onTaskAddressChange,
-    onTaskContactChange,
-    onTaskPhoneChange,
     onExpiresAtChange,
     onSubmit,
 }: CreateRequestPageProps) {
@@ -290,9 +277,7 @@ export default function CreateRequestPage({
                     </div>
 
                     {error && (
-                        <p role="alert">
-                            {error}
-                        </p>
+                        <p role="alert">{error}</p>
                     )}
 
                     <button
