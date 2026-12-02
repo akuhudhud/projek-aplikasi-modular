@@ -125,3 +125,93 @@ export interface RunnerNotification {
     read_at: string | null;
     created_at: string;
 }
+
+/* Custom Delivery */
+
+export type CustomDeliveryStatus =
+    | 'OPEN'
+    | 'AWARDED'
+    | 'ASSIGNED'
+    | 'TO_PICKUP'
+    | 'ARRIVED_PICKUP'
+    | 'TO_DROP'
+    | 'ARRIVED_DROP'
+    | 'COMPLETED'
+    | 'CANCELLED'
+    | 'EXPIRED';
+
+export interface CustomDeliveryLocation {
+    address: string;
+    contact_name?: string | null;
+    phone?: string | null;
+}
+
+export interface RunnerCustomDelivery {
+    custom_delivery_id: string;
+    customer_account_id: number | string;
+    target_runner_account_id: number | string | null;
+    assigned_runner_account_id: number | string | null;
+    source_type: string;
+    task_class: 'PICKUP_DELIVERY';
+    description: string;
+    pickup_location_snapshot: CustomDeliveryLocation;
+    delivery_location_snapshot: CustomDeliveryLocation;
+    status: CustomDeliveryStatus;
+    winning_quotation_id: string | null;
+    expires_at: string | null;
+    awarded_at: string | null;
+    assigned_at: string | null;
+    started_at: string | null;
+    pickup_arrived_at: string | null;
+    pickup_latitude: string | number | null;
+    pickup_longitude: string | number | null;
+    picked_up_at: string | null;
+    drop_arrived_at: string | null;
+    drop_latitude: string | number | null;
+    drop_longitude: string | number | null;
+    completed_at: string | null;
+    has_completion_proof: boolean;
+    platform_fee_rate: string | number | null;
+    platform_fee_amount: string | number | null;
+    customer_total: string | number | null;
+    fee_debit_status: string;
+    fee_debited_at: string | null;
+    created_at: string;
+    updated_at: string;
+    quotations_count?: number;
+}
+
+export interface RunnerCustomDeliveryQuotation {
+    quotation_id: string;
+    amount: string | number;
+    currency: string;
+    message: string | null;
+    status: string;
+    expires_at: string | null;
+    accepted_at: string | null;
+    withdrawn_at: string | null;
+    created_at: string;
+    runner_profile?: {
+        profile_name: string;
+    } | null;
+}
+
+export interface RunnerCustomDeliveryListResult {
+    custom_deliveries: RunnerCustomDelivery[];
+    pagination: RunnerPagination;
+}
+
+export interface RunnerCustomDeliveryDetailResult {
+    custom_delivery: RunnerCustomDelivery;
+    quotations: RunnerCustomDeliveryQuotation[];
+}
+
+export interface RunnerCustomDeliveryQuotationPayload {
+    amount: string;
+    message?: string | null;
+}
+
+export interface RunnerCustomDeliveryCoordinates {
+    latitude: number;
+    longitude: number;
+}
