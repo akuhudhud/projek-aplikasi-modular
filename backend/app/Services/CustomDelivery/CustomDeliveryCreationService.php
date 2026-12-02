@@ -147,8 +147,47 @@ class CustomDeliveryCreationService
             );
         }
 
+        if (
+            !array_key_exists('latitude', $location)
+            || !array_key_exists('longitude', $location)
+        ) {
+            throw new DomainException(
+                $label . ' GPS coordinates are required.'
+            );
+        }
+
+        $latitude = $location['latitude'];
+        $longitude = $location['longitude'];
+
+        if (
+            !is_numeric($latitude)
+            || !is_numeric($longitude)
+        ) {
+            throw new DomainException(
+                $label . ' GPS coordinates are invalid.'
+            );
+        }
+
+        $latitude = (float) $latitude;
+        $longitude = (float) $longitude;
+
+        if (
+            !is_finite($latitude)
+            || !is_finite($longitude)
+            || $latitude < -90
+            || $latitude > 90
+            || $longitude < -180
+            || $longitude > 180
+        ) {
+            throw new DomainException(
+                $label . ' GPS coordinates are outside valid ranges.'
+            );
+        }
+
         $normalised = [
             'address' => $address,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
         ];
 
         foreach (['contact_name', 'phone'] as $field) {
