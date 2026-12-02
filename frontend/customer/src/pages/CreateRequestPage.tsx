@@ -1,6 +1,10 @@
 
 import React from 'react';
 
+import LocationPicker, {
+    type CustomerSelectedLocation,
+} from '../components/LocationPicker';
+
 export type CustomerTaskClass =
     | 'PICKUP_DELIVERY'
     | 'NON_DELIVERY';
@@ -10,10 +14,14 @@ type CreateRequestPageProps = {
     description: string;
 
     pickupAddress: string;
+    pickupLatitude: number | null;
+    pickupLongitude: number | null;
     pickupContact: string;
     pickupPhone: string;
 
     deliveryAddress: string;
+    deliveryLatitude: number | null;
+    deliveryLongitude: number | null;
     deliveryContact: string;
     deliveryPhone: string;
 
@@ -33,11 +41,15 @@ type CreateRequestPageProps = {
     onTaskClassChange: (value: CustomerTaskClass) => void;
     onDescriptionChange: (value: string) => void;
 
-    onPickupAddressChange: (value: string) => void;
+    onPickupLocationChange: (
+        location: CustomerSelectedLocation,
+    ) => void;
     onPickupContactChange: (value: string) => void;
     onPickupPhoneChange: (value: string) => void;
 
-    onDeliveryAddressChange: (value: string) => void;
+    onDeliveryLocationChange: (
+        location: CustomerSelectedLocation,
+    ) => void;
     onDeliveryContactChange: (value: string) => void;
     onDeliveryPhoneChange: (value: string) => void;
 
@@ -52,10 +64,14 @@ type CreateRequestPageProps = {
 type LocationFieldsProps = {
     title: string;
     address: string;
+    latitude: number | null;
+    longitude: number | null;
     contact: string;
     phone: string;
     disabled: boolean;
-    onAddressChange: (value: string) => void;
+    onLocationChange: (
+        location: CustomerSelectedLocation,
+    ) => void;
     onContactChange: (value: string) => void;
     onPhoneChange: (value: string) => void;
 };
@@ -63,10 +79,12 @@ type LocationFieldsProps = {
 function LocationFields({
     title,
     address,
+    latitude,
+    longitude,
     contact,
     phone,
     disabled,
-    onAddressChange,
+    onLocationChange,
     onContactChange,
     onPhoneChange,
 }: LocationFieldsProps) {
@@ -75,19 +93,17 @@ function LocationFields({
             <legend>{title}</legend>
 
             <div>
-                <label>
-                    Alamat / Lokasi
-                    <textarea
-                        value={address}
-                        onChange={(event) =>
-                            onAddressChange(event.target.value)
-                        }
-                        required
-                        rows={3}
-                        maxLength={2000}
-                        disabled={disabled}
-                    />
-                </label>
+                <label>Alamat / Lokasi</label>
+
+                <LocationPicker
+                    value={{
+                        address,
+                        latitude,
+                        longitude,
+                    }}
+                    disabled={disabled}
+                    onLocationChange={onLocationChange}
+                />
             </div>
 
             <div>
@@ -127,9 +143,13 @@ export default function CreateRequestPage({
     taskClass,
     description,
     pickupAddress,
+    pickupLatitude,
+    pickupLongitude,
     pickupContact,
     pickupPhone,
     deliveryAddress,
+    deliveryLatitude,
+    deliveryLongitude,
     deliveryContact,
     deliveryPhone,
     taskAddress,
@@ -143,10 +163,10 @@ export default function CreateRequestPage({
     hasInvalidRunnerSlug,
     onTaskClassChange,
     onDescriptionChange,
-    onPickupAddressChange,
+    onPickupLocationChange,
     onPickupContactChange,
     onPickupPhoneChange,
-    onDeliveryAddressChange,
+    onDeliveryLocationChange,
     onDeliveryContactChange,
     onDeliveryPhoneChange,
     onTaskAddressChange,
@@ -173,19 +193,19 @@ export default function CreateRequestPage({
         .slice(0, 16);
 
     const runnerDescription =
-        'Nyatakan tugasan yang anda perlukan. Permintaan ini akan dihantar khusus kepada Runner daripada profil yang anda pilih.';
+        'Nyatakan tugasan penghantaran yang anda perlukan. Permintaan ini akan dihantar khusus kepada Runner daripada profil yang anda pilih.';
 
     return (
         <div className="sr-create-request-page">
             <section className="customer-panel">
                 <div className="customer-section-heading">
                     <div>
-                        <h2>Cipta Tugasan Baharu</h2>
+                        <h2>Custom Delivery</h2>
 
                         <p>
                             {runnerSlug && !hasInvalidRunnerSlug
                                 ? runnerDescription
-                                : 'Nyatakan tugasan yang anda perlukan. Runner yang layak boleh menghantar sebut harga.'}
+                                : 'Nyatakan tugasan penghantaran yang anda perlukan. Runner yang layak boleh menghantar sebut harga.'}
                         </p>
                     </div>
                 </div>
@@ -201,31 +221,6 @@ export default function CreateRequestPage({
 
                 <form onSubmit={onSubmit}>
                     <div>
-                        <label htmlFor="request-task-class">
-                            Jenis Tugasan
-                        </label>
-
-                        <select
-                            id="request-task-class"
-                            value={taskClass}
-                            onChange={(event) =>
-                                onTaskClassChange(
-                                    event.target.value as CustomerTaskClass,
-                                )
-                            }
-                            disabled={requestLoading}
-                        >
-                            <option value="PICKUP_DELIVERY">
-                                Ambil dan Hantar
-                            </option>
-
-                            <option value="NON_DELIVERY">
-                                Tugasan Bukan Penghantaran
-                            </option>
-                        </select>
-                    </div>
-
-                    <div>
                         <label htmlFor="request-description">
                             Penerangan Tugasan
                         </label>
@@ -240,48 +235,35 @@ export default function CreateRequestPage({
                             maxLength={10000}
                             rows={5}
                             disabled={requestLoading}
-                            placeholder="Terangkan tugasan yang anda perlukan..."
+                            placeholder="Terangkan barang atau tugasan penghantaran yang anda perlukan..."
                         />
                     </div>
 
-                    {taskClass === 'PICKUP_DELIVERY' && (
-                        <>
-                            <LocationFields
-                                title="Lokasi Pengambilan"
-                                address={pickupAddress}
-                                contact={pickupContact}
-                                phone={pickupPhone}
-                                disabled={requestLoading}
-                                onAddressChange={onPickupAddressChange}
-                                onContactChange={onPickupContactChange}
-                                onPhoneChange={onPickupPhoneChange}
-                            />
+                    <LocationFields
+                        title="Lokasi Pickup"
+                        address={pickupAddress}
+                        latitude={pickupLatitude}
+                        longitude={pickupLongitude}
+                        contact={pickupContact}
+                        phone={pickupPhone}
+                        disabled={requestLoading}
+                        onLocationChange={onPickupLocationChange}
+                        onContactChange={onPickupContactChange}
+                        onPhoneChange={onPickupPhoneChange}
+                    />
 
-                            <LocationFields
-                                title="Lokasi Penghantaran"
-                                address={deliveryAddress}
-                                contact={deliveryContact}
-                                phone={deliveryPhone}
-                                disabled={requestLoading}
-                                onAddressChange={onDeliveryAddressChange}
-                                onContactChange={onDeliveryContactChange}
-                                onPhoneChange={onDeliveryPhoneChange}
-                            />
-                        </>
-                    )}
-
-                    {taskClass === 'NON_DELIVERY' && (
-                        <LocationFields
-                            title="Lokasi Tugasan"
-                            address={taskAddress}
-                            contact={taskContact}
-                            phone={taskPhone}
-                            disabled={requestLoading}
-                            onAddressChange={onTaskAddressChange}
-                            onContactChange={onTaskContactChange}
-                            onPhoneChange={onTaskPhoneChange}
-                        />
-                    )}
+                    <LocationFields
+                        title="Lokasi Drop"
+                        address={deliveryAddress}
+                        latitude={deliveryLatitude}
+                        longitude={deliveryLongitude}
+                        contact={deliveryContact}
+                        phone={deliveryPhone}
+                        disabled={requestLoading}
+                        onLocationChange={onDeliveryLocationChange}
+                        onContactChange={onDeliveryContactChange}
+                        onPhoneChange={onDeliveryPhoneChange}
+                    />
 
                     <div>
                         <label htmlFor="request-expiry">
