@@ -4,6 +4,7 @@ import {
     useEffect,
     useRef,
     useState,
+    type FormEvent,
 } from 'react';
 
 import L from 'leaflet';
@@ -33,6 +34,53 @@ interface GeocodingResult {
 const DEFAULT_CENTER: L.LatLngExpression = [5.5, 116.5];
 const DEFAULT_ZOOM = 6;
 
+// Pastikan permintaan Nominatim bermula sekurang-kurangnya
+// satu saat antara satu sama lain untuk semua LocationPicker.
+let nominatimQueue: Promise<void> = Promise.resolve();
+let lastNominatimRequestAt = 0;
+
+async function requestNominatim(url: string): Promise<Response> {
+    const request = nominatimQueue.then(async () => {
+        const elapsed = Date.now() - lastNominatimRequestAt;
+        const delay = Math.max(0, 1000 - elapsed);
+
+        if (delay > 0) {
+            await new Promise<void>((resolve) => {
+                window.setTimeout(resolve, delay);
+            });
+        }
+
+        lastNominatimRequestAt = Date.now();
+
+        return fetch(url, {
+            headers: {
+                Accept: 'application/json',
+            },
+        });
+    });
+
+    nominatimQueue = request.then(
+        () => undefined,
+        () => undefined,
+    );
+
+    return request;
+}
+
+function isValidCoordinates(
+    latitude: number,
+    longitude: number,
+): boolean {
+    return (
+        Number.isFinite(latitude)
+        && Number.isFinite(longitude)
+        && latitude >= -90
+        && latitude <= 90
+        && longitude >= -180
+        && longitude <= 180
+    );
+}
+
 export default function LocationPicker({
     title,
     address,
@@ -44,7 +92,11 @@ export default function LocationPicker({
     const mapElementRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<L.Map | null>(null);
     const markerRef = useRef<L.CircleMarker | null>(null);
+
     const callbackRef = useRef(onLocationChange);
+    const addressRef = useRef(address);
+    const disabledRef = useRef(disabled);
+    const reverseRequestRef = useRef(0);
 
     const [search, setSearch] = useState(address);
     const [searching, setSearching] = useState(false);
@@ -54,6 +106,14 @@ export default function LocationPicker({
     useEffect(() => {
         callbackRef.current = onLocationChange;
     }, [onLocationChange]);
+
+    useEffect(() => {
+        addressRef.current = address;
+    }, [address]);
+
+    useEffect(() => {
+        disabledRef.current = disabled;
+    }, [disabled]);
 
     const updateMarker = useCallback((
         lat: number,
@@ -80,21 +140,57 @@ export default function LocationPicker({
         map.setView([lat, lng], 16);
     }, []);
 
+    const selectResult = useCallback((
+        result: GeocodingResult,
+    ) => {
+        const lat = Number(result.lat);
+        const lng = Number(result.lon);
+
+        if (!isValidCoordinates(lat, lng)) {
+            setError('Koordinat lokasi tidak sah.');
+            return;
+        }
+
+        const selectedAddress = result.display_name.trim();
+
+        if (!selectedAddress) {
+            setError('Alamat lokasi tidak sah.');
+            return;
+        }
+
+        updateMarker(lat, lng);
+
+        addressRef.current = selectedAddress;
+
+        callbackRef.current({
+            address: selectedAddress,
+            latitude: lat,
+            longitude: lng,
+        });
+
+        setSearch(selectedAddress);
+        setResults([]);
+        setError('');
+    }, [updateMarker]);
+
     useEffect(() => {
         if (!mapElementRef.current || mapRef.current) {
             return;
         }
 
+        const hasInitialCoordinates =
+            latitude !== null
+            && longitude !== null
+            && isValidCoordinates(latitude, longitude);
+
         const initialCenter: L.LatLngExpression =
-            latitude !== null && longitude !== null
+            hasInitialCoordinates
                 ? [latitude, longitude]
                 : DEFAULT_CENTER;
 
         const map = L.map(mapElementRef.current, {
             center: initialCenter,
-            zoom: latitude !== null && longitude !== null
-                ? 16
-                : DEFAULT_ZOOM,
+            zoom: hasInitialCoordinates ? 16 : DEFAULT_ZOOM,
             zoomControl: true,
         });
 
@@ -109,7 +205,7 @@ export default function LocationPicker({
 
         mapRef.current = map;
 
-        if (latitude !== null && longitude !== null) {
+        if (hasInitialCoordinates) {
             markerRef.current = L.circleMarker(
                 [latitude, longitude],
                 {
@@ -122,17 +218,33 @@ export default function LocationPicker({
             ).addTo(map);
         }
 
-        map.on('click', async (event: L.LeafletMouseEvent) => {
-            if (disabled) {
+        const handleMapClick = async (
+            event: L.LeafletMouseEvent,
+        ) => {
+            if (disabledRef.current) {
                 return;
             }
 
             const lat = event.latlng.lat;
             const lng = event.latlng.lng;
 
+            if (!isValidCoordinates(lat, lng)) {
+                setError('Koordinat lokasi tidak sah.');
+                return;
+            }
+
+            const requestId = ++reverseRequestRef.current;
+
             updateMarker(lat, lng);
             setError('');
             setResults([]);
+
+            // Simpan koordinat walaupun reverse geocoding gagal.
+            callbackRef.current({
+                address: addressRef.current.trim(),
+                latitude: lat,
+                longitude: lng,
+            });
 
             try {
                 const params = new URLSearchParams({
@@ -141,13 +253,8 @@ export default function LocationPicker({
                     lon: String(lng),
                 });
 
-                const response = await fetch(
+                const response = await requestNominatim(
                     `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
-                    {
-                        headers: {
-                            Accept: 'application/json',
-                        },
-                    },
                 );
 
                 if (!response.ok) {
@@ -158,8 +265,18 @@ export default function LocationPicker({
                     display_name?: string;
                 };
 
+                if (
+                    requestId !== reverseRequestRef.current
+                    || disabledRef.current
+                ) {
+                    return;
+                }
+
                 const selectedAddress =
-                    result.display_name?.trim() || address.trim();
+                    result.display_name?.trim()
+                    || addressRef.current.trim();
+
+                addressRef.current = selectedAddress;
 
                 callbackRef.current({
                     address: selectedAddress,
@@ -169,28 +286,42 @@ export default function LocationPicker({
 
                 setSearch(selectedAddress);
             } catch {
-                callbackRef.current({
-                    address: address.trim(),
-                    latitude: lat,
-                    longitude: lng,
-                });
+                if (requestId !== reverseRequestRef.current) {
+                    return;
+                }
 
                 setError(
-                    'Pin disimpan. Sila masukkan alamat secara manual.',
+                    'Pin lokasi disimpan. Masukkan alamat secara manual jika perlu.',
                 );
             }
+        };
+
+        map.on('click', handleMapClick);
+
+        // Membantu paparan peta apabila komponen berada dalam layout
+        // yang saiznya berubah selepas peta dimulakan.
+        const resizeObserver = new ResizeObserver(() => {
+            map.invalidateSize();
         });
 
+        resizeObserver.observe(mapElementRef.current);
+
         return () => {
-            map.off();
+            resizeObserver.disconnect();
+            map.off('click', handleMapClick);
             map.remove();
+
             mapRef.current = null;
             markerRef.current = null;
         };
-    }, []);
+    }, [latitude, longitude, updateMarker]);
 
     useEffect(() => {
-        if (latitude !== null && longitude !== null) {
+        if (
+            latitude !== null
+            && longitude !== null
+            && isValidCoordinates(latitude, longitude)
+        ) {
             updateMarker(latitude, longitude);
         }
     }, [latitude, longitude, updateMarker]);
@@ -216,13 +347,8 @@ export default function LocationPicker({
                 addressdetails: '1',
             });
 
-            const response = await fetch(
+            const response = await requestNominatim(
                 `https://nominatim.openstreetmap.org/search?${params.toString()}`,
-                {
-                    headers: {
-                        Accept: 'application/json',
-                    },
-                },
             );
 
             if (!response.ok) {
@@ -232,7 +358,9 @@ export default function LocationPicker({
             const data = await response.json() as GeocodingResult[];
 
             if (!Array.isArray(data) || data.length === 0) {
-                setError('Lokasi tidak dijumpai. Cuba alamat yang lebih lengkap.');
+                setError(
+                    'Lokasi tidak dijumpai. Cuba alamat yang lebih lengkap.',
+                );
                 return;
             }
 
@@ -242,49 +370,14 @@ export default function LocationPicker({
                 selectResult(data[0]);
             }
         } catch {
-            setError(
-                'Tidak berjaya mencari lokasi. Sila cuba semula.',
-            );
+            setError('Tidak berjaya mencari lokasi. Sila cuba semula.');
         } finally {
             setSearching(false);
         }
-    }, [search]);
-
-    const selectResult = useCallback((
-        result: GeocodingResult,
-    ) => {
-        const lat = Number(result.lat);
-        const lng = Number(result.lon);
-
-        if (
-            !Number.isFinite(lat)
-            || !Number.isFinite(lng)
-            || lat < -90
-            || lat > 90
-            || lng < -180
-            || lng > 180
-        ) {
-            setError('Koordinat lokasi tidak sah.');
-            return;
-        }
-
-        const selectedAddress = result.display_name.trim();
-
-        updateMarker(lat, lng);
-
-        callbackRef.current({
-            address: selectedAddress,
-            latitude: lat,
-            longitude: lng,
-        });
-
-        setSearch(selectedAddress);
-        setResults([]);
-        setError('');
-    }, [updateMarker]);
+    }, [search, selectResult]);
 
     const handleSearchSubmit = (
-        event: React.FormEvent<HTMLFormElement>,
+        event: FormEvent<HTMLFormElement>,
     ) => {
         event.preventDefault();
 
