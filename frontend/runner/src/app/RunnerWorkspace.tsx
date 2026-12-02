@@ -15,13 +15,17 @@ import AppShell, {
 
 import RunnerProfileSettings from './RunnerProfileSettings';
 
-import TasksPage from '../pages/TasksPage';
 import HistoryPage from '../pages/HistoryPage';
 import RequestsPage from '../pages/RequestsPage';
 import NotificationsPage from '../pages/NotificationsPage';
 
-import { useRunnerTasks } from '../features/tasks/useRunnerTasks';
-import { useRunnerNotifications } from '../features/notifications/useRunnerNotifications';
+import {
+    useRunnerCustomDeliveries,
+} from '../features/custom-delivery/useRunnerCustomDeliveries';
+
+import {
+    useRunnerNotifications,
+} from '../features/notifications/useRunnerNotifications';
 
 interface RunnerWorkspaceProps {
     account: RunnerAccount;
@@ -39,22 +43,40 @@ export default function RunnerWorkspace({
     const [activeTab, setActiveTab] =
         useState<RunnerDashboardTab>('TASKS');
 
-    const tasksModule = useRunnerTasks();
+    const customDeliveriesModule = useRunnerCustomDeliveries();
     const notificationsModule = useRunnerNotifications();
 
-    const loadHistoryRef = useRef(tasksModule.loadHistory);
+    const loadAssignedRef = useRef(
+        customDeliveriesModule.loadAssigned,
+    );
+
+    const loadHistoryRef = useRef(
+        customDeliveriesModule.loadHistory,
+    );
+
     const loadNotificationsRef = useRef(
         notificationsModule.loadNotifications,
     );
 
     useEffect(() => {
-        loadHistoryRef.current = tasksModule.loadHistory;
-    }, [tasksModule.loadHistory]);
+        loadAssignedRef.current =
+            customDeliveriesModule.loadAssigned;
+    }, [customDeliveriesModule.loadAssigned]);
+
+    useEffect(() => {
+        loadHistoryRef.current =
+            customDeliveriesModule.loadHistory;
+    }, [customDeliveriesModule.loadHistory]);
 
     useEffect(() => {
         loadNotificationsRef.current =
             notificationsModule.loadNotifications;
     }, [notificationsModule.loadNotifications]);
+
+    useEffect(() => {
+        void loadAssignedRef.current(1);
+        void loadHistoryRef.current(1);
+    }, []);
 
     useEffect(() => {
         if (activeTab === 'HISTORY') {
@@ -66,13 +88,15 @@ export default function RunnerWorkspace({
         }
     }, [activeTab]);
 
-    const activeTaskCount = tasksModule.tasksLoading
+    const activeTaskCount = customDeliveriesModule.assignedLoading
         ? null
-        : tasksModule.activeTasks.length;
+        : customDeliveriesModule.assignedDeliveries.length;
 
-    const completedTaskCount = tasksModule.historyLoading
+    const completedTaskCount = customDeliveriesModule.historyLoading
         ? null
-        : tasksModule.completedTaskCount;
+        : customDeliveriesModule.historyDeliveries.filter(
+            (delivery) => delivery.status === 'COMPLETED',
+        ).length;
 
     return (
         <AppShell
@@ -91,42 +115,23 @@ export default function RunnerWorkspace({
                 </p>
             )}
 
-            {tasksModule.actionError && (
-                <p className="runner-dashboard__alert" role="alert">
-                    {tasksModule.actionError}
-                </p>
-            )}
-
-            {tasksModule.actionSuccess && (
-                <p className="runner-dashboard__success" role="status">
-                    {tasksModule.actionSuccess}
-                </p>
-            )}
-
             {activeTab === 'TASKS' && (
-                <TasksPage
-                    tasks={tasksModule.tasks}
-                    pagination={tasksModule.tasksPagination}
-                    loading={tasksModule.tasksLoading}
-                    error={tasksModule.tasksError}
-                    actionLoading={tasksModule.actionLoading}
-                    onRefresh={() => tasksModule.loadTasks()}
-                    onPageChange={tasksModule.loadTasks}
-                    onStart={tasksModule.startTask}
-                    onArrive={tasksModule.arriveTask}
-                    onComplete={tasksModule.completeTask}
+                <RequestsPage
+                    initialView="ASSIGNED"
+                    showViewTabs={false}
                 />
             )}
 
             {activeTab === 'HISTORY' && (
                 <HistoryPage
-                    history={tasksModule.history}
-                    pagination={tasksModule.historyPagination}
-                    loading={tasksModule.historyLoading}
-                    error={tasksModule.historyError}
-                    actionLoading={tasksModule.actionLoading}
-                    onRefresh={() => tasksModule.loadHistory()}
-                    onPageChange={tasksModule.loadHistory}
+                    history={customDeliveriesModule.historyDeliveries}
+                    pagination={customDeliveriesModule.historyPagination}
+                    loading={customDeliveriesModule.historyLoading}
+                    error={customDeliveriesModule.error}
+                    onRefresh={() =>
+                        customDeliveriesModule.loadHistory()
+                    }
+                    onPageChange={customDeliveriesModule.loadHistory}
                 />
             )}
 
