@@ -1,9 +1,10 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import {
     type RunnerCustomDelivery,
     type RunnerCustomDeliveryQuotation,
+    type RunnerCustomDeliveryCoordinates,
 } from '../api';
 
 import { useRunnerCustomDeliveries } from '../features/custom-delivery/useRunnerCustomDeliveries';
@@ -42,6 +43,43 @@ function statusLabel(status: string): string {
     return labels[status] ?? status;
 }
 
+function getCurrentCoordinates(): Promise<RunnerCustomDeliveryCoordinates> {
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+            reject(new Error('Peranti tidak menyokong GPS.'));
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                resolve({
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                });
+            },
+            (error) => {
+                const messages: Record<number, string> = {
+                    1: 'Kebenaran lokasi tidak diberikan. Aktifkan akses lokasi.',
+                    2: 'Lokasi GPS tidak dapat dikenal pasti.',
+                    3: 'Masa mendapatkan lokasi telah tamat. Cuba semula.',
+                };
+
+                reject(
+                    new Error(
+                        messages[error.code]
+                            ?? 'Gagal mendapatkan lokasi GPS.',
+                    ),
+                );
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 20000,
+                maximumAge: 0,
+            },
+        );
+    });
+}
+
 function DeliveryCard({
     delivery,
     onOpen,
@@ -71,16 +109,12 @@ function DeliveryCard({
             </div>
 
             <p>
-                <small>
-                    Dibuka: {date(delivery.created_at)}
-                </small>
+                <small>Dibuka: {date(delivery.created_at)}</small>
             </p>
 
             {delivery.status === 'OPEN' && (
                 <p>
-                    <strong>
-                        {delivery.quotations_count ?? 0} sebut harga
-                    </strong>
+                    <strong>{delivery.quotations_count ?? 0} sebut harga</strong>
                 </p>
             )}
 
@@ -127,7 +161,9 @@ export default function RequestsPage() {
     const [view, setView] = useState<DeliveryView>('AVAILABLE');
     const [quotationAmount, setQuotationAmount] = useState('');
     const [quotationMessage, setQuotationMessage] = useState('');
+    const [proofFile, setProofFile] = useState<File | null>(null);
     const [success, setSuccess] = useState('');
+    const [locationLoading, setLocationLoading] = useState(false);
 
     useEffect(() => {
         void module.loadAvailable(1);
@@ -166,21 +202,20 @@ export default function RequestsPage() {
         setSuccess('');
         setQuotationAmount('');
         setQuotationMessage('');
+        setProofFile(null);
         void module.loadDetail(id);
     };
 
     const closeDetail = () => {
         module.clearDetail();
         setSuccess('');
+        setProofFile(null);
     };
 
-    const submitQuotation = async (
-        event: React.FormEvent<HTMLFormElement>,
-    ) => {
+    const submitQuotation = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         const delivery = module.selectedDelivery?.custom_delivery;
-
         if (!delivery) return;
 
         const submitted = await module.submitQuotation(
@@ -196,11 +231,8 @@ export default function RequestsPage() {
         }
     };
 
-    const withdrawQuotation = async (
-        quotationId: string,
-    ) => {
+    const withdrawQuotation = async (quotationId: string) => {
         const delivery = module.selectedDelivery?.custom_delivery;
-
         if (!delivery) return;
 
         const withdrawn = await module.withdrawQuotation(
@@ -210,6 +242,76 @@ export default function RequestsPage() {
 
         if (withdrawn) {
             setSuccess('Sebut harga berjaya ditarik balik.');
+        }
+    };
+
+    const runAction = async (
+        action: () => Promise<boolean>,
+        message: string,
+    ) => {
+        const completed = await action();
+
+        if (completed) {
+            setSuccess(message);
+        }
+    };
+
+    const handleArrival = async (
+        type: 'PICKUP' | 'DROP',
+    ) => {
+        const delivery = module.selectedDelivery?.custom_delivery;
+        if (!delivery) return;
+
+        setLocationLoading(true);
+        setSuccess('');
+
+        try {
+            const coordinates = await getCurrentCoordinates();
+
+            const completed = type === 'PICKUP'
+                ? await module.arrivePickup(
+                    delivery.custom_delivery_id,
+                    coordinates,
+                )
+                : await module.arriveDrop(
+                    delivery.custom_delivery_id,
+                    coordinates,
+                );
+
+            if (completed) {
+                setSuccess(
+                    type === 'PICKUP'
+                        ? 'Ketibaan di Pickup berjaya direkodkan.'
+                        : 'Ketibaan di Drop berjaya direkodkan.',
+                );
+            }
+        } catch (error) {
+            const message = error instanceof Error
+                ? error.message
+                : 'Gagal mendapatkan lokasi GPS.';
+
+            window.alert(message);
+        } finally {
+            setLocationLoading(false);
+        }
+    };
+
+    const handleComplete = async () => {
+        const delivery = module.selectedDelivery?.custom_delivery;
+
+        if (!delivery || !proofFile) {
+            window.alert('Sila pilih gambar bukti penghantaran.');
+            return;
+        }
+
+        const completed = await module.completeDelivery(
+            delivery.custom_delivery_id,
+            proofFile,
+        );
+
+        if (completed) {
+            setSuccess('Tugasan berjaya diselesaikan.');
+            setProofFile(null);
         }
     };
 
@@ -296,45 +398,44 @@ export default function RequestsPage() {
                         <span>{selected.delivery_location_snapshot.address}</span>
                     </div>
 
-                    <p>
-                        Tarikh: {date(selected.created_at)}
-                    </p>
+                    <p>Tarikh: {date(selected.created_at)}</p>
 
                     {selected.status === 'OPEN' && (
                         <>
                             <h3>Hantar Sebut Harga</h3>
 
-                            <form onSubmit={submitQuotation}>
+                            <form
+                                className="runner-dashboard__quotation-form"
+                                onSubmit={submitQuotation}
+                            >
                                 <label htmlFor="custom-quotation-amount">
                                     Nilai sebut harga (RM)
+                                    <input
+                                        id="custom-quotation-amount"
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        required
+                                        value={quotationAmount}
+                                        onChange={(event) =>
+                                            setQuotationAmount(event.target.value)
+                                        }
+                                        placeholder="Contoh: 10.00"
+                                    />
                                 </label>
-
-                                <input
-                                    id="custom-quotation-amount"
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    required
-                                    value={quotationAmount}
-                                    onChange={(event) =>
-                                        setQuotationAmount(event.target.value)
-                                    }
-                                    placeholder="Contoh: 10.00"
-                                />
 
                                 <label htmlFor="custom-quotation-message">
                                     Catatan (pilihan)
+                                    <textarea
+                                        id="custom-quotation-message"
+                                        value={quotationMessage}
+                                        onChange={(event) =>
+                                            setQuotationMessage(event.target.value)
+                                        }
+                                        rows={3}
+                                        placeholder="Catatan kepada pelanggan"
+                                    />
                                 </label>
-
-                                <textarea
-                                    id="custom-quotation-message"
-                                    value={quotationMessage}
-                                    onChange={(event) =>
-                                        setQuotationMessage(event.target.value)
-                                    }
-                                    rows={3}
-                                    placeholder="Catatan kepada pelanggan"
-                                />
 
                                 <button
                                     type="submit"
@@ -349,9 +450,117 @@ export default function RequestsPage() {
                         </>
                     )}
 
+                    {selected.status === 'AWARDED'
+                        || selected.status === 'ASSIGNED' ? (
+                        <button
+                            type="button"
+                            className="runner-dashboard__primary-action"
+                            disabled={module.actionLoading}
+                            onClick={() => void runAction(
+                                () => module.startDelivery(
+                                    selected.custom_delivery_id,
+                                ),
+                                'Tugasan dimulakan. Sila bergerak ke Pickup.',
+                            )}
+                        >
+                            {module.actionLoading
+                                ? 'MEMPROSES...'
+                                : 'MULA TUGASAN'}
+                        </button>
+                    ) : null}
+
+                    {selected.status === 'TO_PICKUP' && (
+                        <button
+                            type="button"
+                            className="runner-dashboard__primary-action"
+                            disabled={module.actionLoading || locationLoading}
+                            onClick={() => void handleArrival('PICKUP')}
+                        >
+                            {locationLoading
+                                ? 'MENDAPATKAN GPS...'
+                                : 'SAYA TIBA DI PICKUP'}
+                        </button>
+                    )}
+
+                    {selected.status === 'ARRIVED_PICKUP' && (
+                        <button
+                            type="button"
+                            className="runner-dashboard__primary-action"
+                            disabled={module.actionLoading}
+                            onClick={() => void runAction(
+                                () => module.confirmPickup(
+                                    selected.custom_delivery_id,
+                                ),
+                                'Barang telah diambil. Sila bergerak ke Drop.',
+                            )}
+                        >
+                            {module.actionLoading
+                                ? 'MEMPROSES...'
+                                : 'SAHKAN BARANG TELAH DIAMBIL'}
+                        </button>
+                    )}
+
+                    {selected.status === 'TO_DROP' && (
+                        <button
+                            type="button"
+                            className="runner-dashboard__primary-action"
+                            disabled={module.actionLoading || locationLoading}
+                            onClick={() => void handleArrival('DROP')}
+                        >
+                            {locationLoading
+                                ? 'MENDAPATKAN GPS...'
+                                : 'SAYA TIBA DI DROP'}
+                        </button>
+                    )}
+
+                    {selected.status === 'ARRIVED_DROP' && (
+                        <div className="runner-dashboard__quotation-form">
+                            <h3>Bukti Penghantaran</h3>
+                            <label htmlFor="custom-delivery-proof">
+                                Pilih gambar bukti (JPG, PNG atau WebP)
+                                <input
+                                    id="custom-delivery-proof"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(event) =>
+                                        setProofFile(
+                                            event.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                />
+                            </label>
+
+                            {proofFile && (
+                                <p>
+                                    Fail dipilih: {proofFile.name}
+                                </p>
+                            )}
+
+                            <button
+                                type="button"
+                                className="runner-dashboard__primary-action"
+                                disabled={
+                                    module.actionLoading
+                                    || !proofFile
+                                }
+                                onClick={() => void handleComplete()}
+                            >
+                                {module.actionLoading
+                                    ? 'MENGHANTAR...'
+                                    : 'SELESAIKAN TUGASAN'}
+                            </button>
+                        </div>
+                    )}
+
+                    {selected.status === 'COMPLETED' && (
+                        <p role="status">
+                            Tugasan ini telah selesai pada {date(selected.completed_at)}.
+                        </p>
+                    )}
+
                     <h3>Sebut Harga Anda</h3>
 
-                    <QuotationList quotations={detail?.quotations ?? []} />
+                    <QuotationList quotations={detail.quotations ?? []} />
 
                     {detail.quotations
                         .filter((quotation) =>
