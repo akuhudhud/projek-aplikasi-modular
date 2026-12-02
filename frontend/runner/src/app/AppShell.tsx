@@ -104,7 +104,7 @@ export default function AppShell({
                         aria-pressed={activeTab === 'REQUESTS'}
                         onClick={() => onTabChange('REQUESTS')}
                     >
-                        OPEN REQUEST
+                        CUSTOM DELIVERY
                     </button>
 
                     <button
