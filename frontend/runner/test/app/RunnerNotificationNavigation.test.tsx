@@ -22,31 +22,19 @@ import type {
 } from '../../src/api';
 
 import {
-    useRunnerTasks,
-} from '../../src/features/tasks/useRunnerTasks';
-
-import {
-    useRunnerMarketplace,
-} from '../../src/features/marketplace/useRunnerMarketplace';
+    useRunnerCustomDeliveries,
+} from '../../src/features/custom-delivery/useRunnerCustomDeliveries';
 
 import {
     useRunnerNotifications,
 } from '../../src/features/notifications/useRunnerNotifications';
 
-vi.mock('../../src/features/tasks/useRunnerTasks', () => ({
-    useRunnerTasks: vi.fn(),
-}));
-
-vi.mock('../../src/features/marketplace/useRunnerMarketplace', () => ({
-    useRunnerMarketplace: vi.fn(),
+vi.mock('../../src/features/custom-delivery/useRunnerCustomDeliveries', () => ({
+    useRunnerCustomDeliveries: vi.fn(),
 }));
 
 vi.mock('../../src/features/notifications/useRunnerNotifications', () => ({
     useRunnerNotifications: vi.fn(),
-}));
-
-vi.mock('../../src/pages/TasksPage', () => ({
-    default: () => null,
 }));
 
 vi.mock('../../src/pages/HistoryPage', () => ({
@@ -54,29 +42,33 @@ vi.mock('../../src/pages/HistoryPage', () => ({
 }));
 
 vi.mock('../../src/pages/RequestsPage', () => ({
+    default: () => null,
+}));
+
+vi.mock('../../src/pages/NotificationsPage', () => ({
     default: ({
-        notificationRequest,
-        notificationRequestLoading,
-        notificationRequestError,
+        notifications,
+        onMarkRead,
     }: {
-        notificationRequest: {
-            description: string;
-        } | null;
-        notificationRequestLoading: boolean;
-        notificationRequestError: string;
+        notifications: RunnerNotification[];
+        onMarkRead: (notification: RunnerNotification) => void;
     }) => (
-        <section data-testid="requests-page">
-            {notificationRequestLoading && (
-                <p>Membuka permintaan...</p>
-            )}
+        <section data-testid="notifications-page">
+            {notifications.map((notification) => (
+                <article key={notification.id}>
+                    <strong>{notification.data.title}</strong>
+                    <p>{notification.data.message}</p>
 
-            {notificationRequestError && (
-                <p role="alert">{notificationRequestError}</p>
-            )}
-
-            {notificationRequest && (
-                <p>{notificationRequest.description}</p>
-            )}
+                    {!notification.read_at && (
+                        <button
+                            type="button"
+                            onClick={() => onMarkRead(notification)}
+                        >
+                            TANDA SUDAH DIBACA
+                        </button>
+                    )}
+                </article>
+            ))}
         </section>
     ),
 }));
@@ -97,29 +89,29 @@ const mockAccount: RunnerAccount = {
     identity_verification_status: 'VERIFIED',
 };
 
-const mockPagination: RunnerPagination = {
+const pagination: RunnerPagination = {
     current_page: 1,
-    per_page: 15,
+    per_page: 25,
     total: 1,
     last_page: 1,
 };
 
-const notificationWithRequest: RunnerNotification = {
+const customDeliveryNotification: RunnerNotification = {
     id: 'notification-001',
-    type: 'App\\Notifications\\MarketplaceEventNotification',
+    type: 'App\\Notifications\\CustomDeliveryNotification',
     data: {
-        event: 'marketplace.request_created',
-        title: 'Permintaan pelanggan baharu',
-        message: 'Pelanggan telah membuat permintaan.',
-        request_id: 'request-12345678',
+        event: 'custom_delivery.awarded',
+        title: 'Custom Delivery baharu',
+        message: 'Anda telah menerima tugasan penghantaran.',
+        custom_delivery_id: 'cd-12345678',
     },
     read_at: null,
     created_at: '2026-11-20T10:00:00Z',
 };
 
-const notificationWithoutRequest: RunnerNotification = {
+const accountNotification: RunnerNotification = {
     id: 'notification-002',
-    type: 'App\\Notifications\\MarketplaceEventNotification',
+    type: 'App\\Notifications\\AccountNotification',
     data: {
         event: 'account.updated',
         title: 'Maklumat akaun dikemas kini',
@@ -129,62 +121,50 @@ const notificationWithoutRequest: RunnerNotification = {
     created_at: '2026-11-20T10:05:00Z',
 };
 
+const loadAvailable = vi.fn().mockResolvedValue(undefined);
+const loadAssigned = vi.fn().mockResolvedValue(undefined);
 const loadHistory = vi.fn().mockResolvedValue(undefined);
-const loadRequests = vi.fn().mockResolvedValue(undefined);
+
 const loadNotifications = vi.fn().mockResolvedValue(undefined);
 const markNotificationRead = vi.fn().mockResolvedValue(undefined);
-const openNotificationRequest = vi.fn().mockResolvedValue(undefined);
 
-const tasksModule = {
-    tasks: [],
-    history: [],
-    tasksPagination: mockPagination,
-    historyPagination: mockPagination,
-    completedTaskCount: 0,
-    tasksLoading: false,
+const customDeliveryModule = {
+    availableDeliveries: [],
+    availablePagination: pagination,
+    availableLoading: false,
+
+    assignedDeliveries: [],
+    assignedPagination: pagination,
+    assignedLoading: false,
+
+    historyDeliveries: [],
+    historyPagination: pagination,
     historyLoading: false,
-    tasksError: '',
-    historyError: '',
-    actionLoading: '',
-    actionError: '',
-    actionSuccess: '',
-    activeTasks: [],
-    completedTasks: [],
-    loadTasks: vi.fn().mockResolvedValue(undefined),
-    loadHistory,
-    startTask: vi.fn().mockResolvedValue(undefined),
-    arriveTask: vi.fn().mockResolvedValue(undefined),
-    completeTask: vi.fn().mockResolvedValue(undefined),
-    clearActionMessages: vi.fn(),
-} as unknown as ReturnType<typeof useRunnerTasks>;
 
-const marketplaceModule = {
-    requests: [],
-    requestsPagination: mockPagination,
-    requestsLoading: false,
-    requestsError: '',
-    quotationRequestId: null,
-    quotationAmount: '',
-    quotationMessage: '',
-    quotationLoading: false,
-    quotationDetailLoading: '',
-    existingQuotation: null,
-    notificationRequest: null,
-    notificationRequestLoading: false,
-    notificationRequestError: '',
-    loadRequests,
-    openQuotation: vi.fn().mockResolvedValue(undefined),
-    closeQuotation: vi.fn(),
-    openNotificationRequest,
-    closeNotificationRequest: vi.fn(),
-    setQuotationAmount: vi.fn(),
-    setQuotationMessage: vi.fn(),
-    submitQuotation: vi.fn().mockResolvedValue(false),
-} as unknown as ReturnType<typeof useRunnerMarketplace>;
+    selectedDelivery: null,
+    detailLoading: false,
+    actionLoading: false,
+    error: '',
+
+    loadAvailable,
+    loadAssigned,
+    loadHistory,
+    loadDetail: vi.fn(),
+    clearDetail: vi.fn(),
+
+    submitQuotation: vi.fn(),
+    withdrawQuotation: vi.fn(),
+    startDelivery: vi.fn(),
+    arrivePickup: vi.fn(),
+    confirmPickup: vi.fn(),
+    arriveDrop: vi.fn(),
+    completeDelivery: vi.fn(),
+    refresh: vi.fn(),
+} as unknown as ReturnType<typeof useRunnerCustomDeliveries>;
 
 const notificationsModule = {
-    notifications: [notificationWithRequest],
-    notificationsPagination: mockPagination,
+    notifications: [customDeliveryNotification],
+    notificationsPagination: pagination,
     unreadTotal: 1,
     notificationsLoading: false,
     notificationsError: '',
@@ -194,19 +174,17 @@ const notificationsModule = {
 
 function renderWorkspace(
     notifications: RunnerNotification[] = [
-        notificationWithRequest,
+        customDeliveryNotification,
     ],
 ) {
-    vi.mocked(useRunnerTasks).mockReturnValue(tasksModule);
+    vi.mocked(useRunnerCustomDeliveries)
+        .mockReturnValue(customDeliveryModule);
 
-    vi.mocked(useRunnerMarketplace).mockReturnValue(
-        marketplaceModule,
-    );
-
-    vi.mocked(useRunnerNotifications).mockReturnValue({
-        ...notificationsModule,
-        notifications,
-    });
+    vi.mocked(useRunnerNotifications)
+        .mockReturnValue({
+            ...notificationsModule,
+            notifications,
+        });
 
     return render(
         <RunnerWorkspace
@@ -229,45 +207,62 @@ function openNotificationsTab() {
 describe('Runner notification navigation', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-
-        marketplaceModule.notificationRequest = null;
-        marketplaceModule.notificationRequestLoading = false;
-        marketplaceModule.notificationRequestError = '';
     });
 
-    it('opens the Open Request tab and loads the related request', () => {
+    it('displays Custom Delivery notification', () => {
+        renderWorkspace();
+
+        openNotificationsTab();
+
+        expect(
+            screen.getByText('Custom Delivery baharu'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'Anda telah menerima tugasan penghantaran.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('marks an unread Custom Delivery notification as read', () => {
         renderWorkspace();
 
         openNotificationsTab();
 
         fireEvent.click(
             screen.getByRole('button', {
-                name: 'LIHAT PERMINTAAN',
+                name: 'TANDA SUDAH DIBACA',
             }),
         );
 
         expect(markNotificationRead).toHaveBeenCalledWith(
-            notificationWithRequest,
+            customDeliveryNotification,
         );
-
-        expect(openNotificationRequest).toHaveBeenCalledWith(
-            'request-12345678',
-        );
-
-        expect(
-            screen.getByRole('button', {
-                name: 'OPEN REQUEST',
-            }),
-        ).toHaveClass('is-active');
-
-        expect(
-            screen.getByTestId('requests-page'),
-        ).toBeInTheDocument();
     });
 
-    it('does not mark an already-read notification as read again', () => {
+    it('does not display the removed Open Request navigation', () => {
+        renderWorkspace([
+            customDeliveryNotification,
+            accountNotification,
+        ]);
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'OPEN REQUEST',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'LIHAT PERMINTAAN',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('does not mark an already-read notification as unread', () => {
         const readNotification: RunnerNotification = {
-            ...notificationWithRequest,
+            ...customDeliveryNotification,
             read_at: '2026-11-20T10:10:00Z',
         };
 
@@ -275,38 +270,12 @@ describe('Runner notification navigation', () => {
 
         openNotificationsTab();
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'LIHAT PERMINTAAN',
-            }),
-        );
-
-        expect(markNotificationRead).not.toHaveBeenCalled();
-
-        expect(openNotificationRequest).toHaveBeenCalledWith(
-            'request-12345678',
-        );
-
-        expect(
-            screen.getByTestId('requests-page'),
-        ).toBeInTheDocument();
-    });
-
-    it('does not show the Open Request action when request_id is absent', () => {
-        renderWorkspace([notificationWithoutRequest]);
-
-        openNotificationsTab();
-
-        expect(
-            screen.getByText('Maklumat akaun dikemas kini'),
-        ).toBeInTheDocument();
-
         expect(
             screen.queryByRole('button', {
-                name: 'LIHAT PERMINTAAN',
+                name: 'TANDA SUDAH DIBACA',
             }),
         ).not.toBeInTheDocument();
 
-        expect(openNotificationRequest).not.toHaveBeenCalled();
+        expect(markNotificationRead).not.toHaveBeenCalled();
     });
 });
