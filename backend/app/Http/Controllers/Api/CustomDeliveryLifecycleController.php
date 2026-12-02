@@ -3,28 +3,32 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Account;
+use App\Models\CustomDelivery;
 use App\Services\CustomDeliveryLifecycleService;
+use App\Services\CustomDeliveryService;
 use DomainException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class CustomDeliveryLifecycleController extends Controller
 {
     public function __construct(
-        private readonly CustomDeliveryLifecycleService $lifecycleService
+        private readonly CustomDeliveryLifecycleService $lifecycleService,
+        private readonly CustomDeliveryService $customDeliveryService
     ) {
     }
 
-    /**
-     * POST /custom-deliveries/{customDeliveryId}/start
-     */
     public function start(
         Request $request,
         string $customDeliveryId
     ): JsonResponse {
-        $account = $request->attributes->get('account');
+        $account = $this->account($request);
 
         if (!$account) {
             return $this->error('Unauthorized.', 401);
@@ -52,14 +56,11 @@ class CustomDeliveryLifecycleController extends Controller
         }
     }
 
-    /**
-     * POST /custom-deliveries/{customDeliveryId}/arrive-pickup
-     */
     public function arrivePickup(
         Request $request,
         string $customDeliveryId
     ): JsonResponse {
-        $account = $request->attributes->get('account');
+        $account = $this->account($request);
 
         if (!$account) {
             return $this->error('Unauthorized.', 401);
@@ -67,16 +68,8 @@ class CustomDeliveryLifecycleController extends Controller
 
         try {
             $validated = $request->validate([
-                'latitude' => [
-                    'required',
-                    'numeric',
-                    'between:-90,90',
-                ],
-                'longitude' => [
-                    'required',
-                    'numeric',
-                    'between:-180,180',
-                ],
+                'latitude' => ['required', 'numeric', 'between:-90,90'],
+                'longitude' => ['required', 'numeric', 'between:-180,180'],
             ]);
 
             $delivery = $this->lifecycleService->arrivePickup(
@@ -104,14 +97,11 @@ class CustomDeliveryLifecycleController extends Controller
         }
     }
 
-    /**
-     * POST /custom-deliveries/{customDeliveryId}/confirm-pickup
-     */
     public function confirmPickup(
         Request $request,
         string $customDeliveryId
     ): JsonResponse {
-        $account = $request->attributes->get('account');
+        $account = $this->account($request);
 
         if (!$account) {
             return $this->error('Unauthorized.', 401);
@@ -139,14 +129,11 @@ class CustomDeliveryLifecycleController extends Controller
         }
     }
 
-    /**
-     * POST /custom-deliveries/{customDeliveryId}/arrive-drop
-     */
     public function arriveDrop(
         Request $request,
         string $customDeliveryId
     ): JsonResponse {
-        $account = $request->attributes->get('account');
+        $account = $this->account($request);
 
         if (!$account) {
             return $this->error('Unauthorized.', 401);
@@ -154,16 +141,8 @@ class CustomDeliveryLifecycleController extends Controller
 
         try {
             $validated = $request->validate([
-                'latitude' => [
-                    'required',
-                    'numeric',
-                    'between:-90,90',
-                ],
-                'longitude' => [
-                    'required',
-                    'numeric',
-                    'between:-180,180',
-                ],
+                'latitude' => ['required', 'numeric', 'between:-90,90'],
+                'longitude' => ['required', 'numeric', 'between:-180,180'],
             ]);
 
             $delivery = $this->lifecycleService->arriveDrop(
@@ -191,43 +170,55 @@ class CustomDeliveryLifecycleController extends Controller
         }
     }
 
-    /**
-     * POST /custom-deliveries/{customDeliveryId}/complete
-     */
     public function complete(
         Request $request,
         string $customDeliveryId
     ): JsonResponse {
-        $account = $request->attributes->get('account');
+        $account = $this->account($request);
 
         if (!$account) {
             return $this->error('Unauthorized.', 401);
         }
 
-        try {
-            $validated = $request->validate([
-                'completion_proof_path' => [
-                    'required',
-                    'string',
-                    'max:512',
-                ],
-            ]);
+        $validated = $request->validate([
+            'completion_proof' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+            ],
+        ]);
 
+        $proofPath = $request->file('completion_proof')
+            ->store('custom-delivery-proofs', 'local');
+
+        if (!$proofPath) {
+            return $this->error(
+                'Gambar bukti gagal disimpan.',
+                500
+            );
+        }
+
+        try {
             $delivery = $this->lifecycleService->complete(
                 $account,
                 $customDeliveryId,
-                $validated['completion_proof_path']
+                $proofPath
             );
 
             return $this->success(
                 'Tugasan selesai. Platform Fee telah diproses.',
                 $delivery
             );
-        } catch (ValidationException $exception) {
-            throw $exception;
         } catch (DomainException $exception) {
-            return $this->error($exception->getMessage(), 422);
+            Storage::disk('local')->delete($proofPath);
+
+            return $this->error(
+                $exception->getMessage(),
+                422
+            );
         } catch (Throwable $exception) {
+            Storage::disk('local')->delete($proofPath);
             report($exception);
 
             return $this->error(
@@ -237,9 +228,110 @@ class CustomDeliveryLifecycleController extends Controller
         }
     }
 
+    /**
+     * Paparan bukti gambar hanya untuk Customer atau Runner
+     * yang ditugaskan. Fail tidak diberikan sebagai URL awam.
+     */
+    public function showCompletionProof(
+        Request $request,
+        string $customDeliveryId
+    ): Response|JsonResponse {
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        try {
+            $delivery = $this->customDeliveryService
+                ->findForParticipant($account, $customDeliveryId);
+
+            $isCustomer = $delivery->customer_account_id === $account->id;
+            $isAssignedRunner =
+                $delivery->assigned_runner_account_id === $account->id;
+
+            if (!$isCustomer && !$isAssignedRunner) {
+                return $this->error(
+                    'Anda tidak dibenarkan melihat bukti tugasan ini.',
+                    403
+                );
+            }
+
+            if (
+                $delivery->status !== CustomDelivery::STATUS_COMPLETED
+                || !$delivery->completion_proof_path
+            ) {
+                return $this->error(
+                    'Bukti gambar belum tersedia.',
+                    404
+                );
+            }
+
+            $disk = Storage::disk('local');
+            $path = $delivery->completion_proof_path;
+
+            if (!$disk->exists($path)) {
+                return $this->error(
+                    'Fail bukti gambar tidak dijumpai.',
+                    404
+                );
+            }
+
+            $contents = $disk->get($path);
+
+            if (!is_string($contents)) {
+                return $this->error(
+                    'Bukti gambar tidak dapat dipaparkan.',
+                    500
+                );
+            }
+
+            $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
+
+            if (!in_array($mimeType, [
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+            ], true)) {
+                return $this->error(
+                    'Format bukti gambar tidak disokong.',
+                    415
+                );
+            }
+
+            return response($contents, 200, [
+                'Content-Type' => $mimeType,
+                'Content-Disposition' => 'inline',
+                'Content-Length' => (string) strlen($contents),
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (ModelNotFoundException) {
+            return $this->error(
+                'Custom Delivery tidak dijumpai.',
+                404
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error(
+                'Tidak berjaya mendapatkan bukti gambar.',
+                500
+            );
+        }
+    }
+
+    private function account(Request $request): ?Account
+    {
+        $account = $request->attributes->get('account');
+
+        return $account instanceof Account ? $account : null;
+    }
+
     private function success(
         string $message,
-        $delivery
+        CustomDelivery $delivery
     ): JsonResponse {
         return response()->json([
             'success' => true,
@@ -257,7 +349,6 @@ class CustomDeliveryLifecycleController extends Controller
                     'drop_latitude',
                     'drop_longitude',
                     'completed_at',
-                    'completion_proof_path',
                     'fee_debit_status',
                     'fee_debited_at',
                 ]),
