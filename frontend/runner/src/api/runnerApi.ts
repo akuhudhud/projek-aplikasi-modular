@@ -82,10 +82,6 @@ interface NotificationsData {
     pagination: RunnerPagination;
 }
 
-interface CustomDeliveryData {
-    custom_delivery: RunnerCustomDelivery;
-}
-
 interface CustomDeliveryQuotationData {
     quotation: RunnerCustomDeliveryQuotation;
 }
