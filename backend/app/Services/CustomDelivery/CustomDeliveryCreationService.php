@@ -18,6 +18,15 @@ class CustomDeliveryCreationService
         Account $customer,
         array $data
     ): CustomDelivery {
+        if (
+            $customer->status !== 'ACTIVE'
+            || $customer->role !== 'USER'
+        ) {
+            throw new DomainException(
+                'Only active user accounts may create Custom Delivery requests.'
+            );
+        }
+
         $description = trim(
             (string) ($data['description'] ?? '')
         );
