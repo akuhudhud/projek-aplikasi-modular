@@ -11,6 +11,12 @@ import type {
     RunnerPublicProfile,
     RunnerProfileAnalytics,
     RunnerNotification,
+    RunnerCustomDelivery,
+    RunnerCustomDeliveryQuotation,
+    RunnerCustomDeliveryListResult,
+    RunnerCustomDeliveryDetailResult,
+    RunnerCustomDeliveryQuotationPayload,
+    RunnerCustomDeliveryCoordinates,
 } from './types';
 
 export const RUNNER_SESSION_EXPIRED_EVENT =
@@ -76,6 +82,18 @@ interface NotificationsData {
     pagination: RunnerPagination;
 }
 
+interface CustomDeliveryData {
+    custom_delivery: RunnerCustomDelivery;
+}
+
+interface CustomDeliveryQuotationData {
+    quotation: RunnerCustomDeliveryQuotation;
+}
+
+interface CustomDeliveryLifecycleData {
+    custom_delivery: Partial<RunnerCustomDelivery>;
+}
+
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL ?? '/',
     withCredentials: true,
@@ -97,6 +115,7 @@ function isProtectedSessionEndpoint(url?: string): boolean {
         pathname === '/web/auth/me'
         || pathname === '/web/auth/logout'
         || pathname.startsWith('/web/runner/')
+        || pathname.startsWith('/api/custom-deliveries')
     );
 }
 
@@ -117,6 +136,10 @@ api.interceptors.response.use(
         return Promise.reject(error);
     },
 );
+
+function customDeliveryUrl(customDeliveryId: string): string {
+    return `/api/custom-deliveries/${encodeURIComponent(customDeliveryId)}`;
+}
 
 export const runnerApi = {
     async login(payload: LoginPayload): Promise<RunnerAccount> {
@@ -144,9 +167,7 @@ export const runnerApi = {
         const response = await api.get<ApiResponse<TasksData>>(
             '/web/runner/tasks',
             {
-                params: {
-                    page,
-                },
+                params: { page },
             },
         );
 
@@ -157,9 +178,7 @@ export const runnerApi = {
         const response = await api.get<ApiResponse<TasksData>>(
             '/web/runner/tasks/history',
             {
-                params: {
-                    page,
-                },
+                params: { page },
             },
         );
 
@@ -204,11 +223,6 @@ export const runnerApi = {
         const response = await api.post<ApiResponse<TaskData>>(
             `/web/runner/tasks/${encodeURIComponent(taskId)}/complete`,
             formData,
-            {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-            },
         );
 
         return response.data.data.task;
@@ -218,9 +232,7 @@ export const runnerApi = {
         const response = await api.get<ApiResponse<NotificationsData>>(
             '/web/runner/notifications',
             {
-                params: {
-                    page,
-                },
+                params: { page },
             },
         );
 
@@ -234,6 +246,8 @@ export const runnerApi = {
             `/web/runner/notifications/${encodeURIComponent(notificationId)}/read`,
         );
     },
+
+    /* Legacy Marketplace API - dikekalkan sementara migrasi UI */
 
     async getAvailableRequests(
         page = 1,
@@ -276,6 +290,183 @@ export const runnerApi = {
 
         return response.data.data.quotation;
     },
+
+    /* Custom Delivery - Listing */
+
+    async getAvailableCustomDeliveries(
+        page = 1,
+        perPage = 25,
+    ): Promise<RunnerCustomDeliveryListResult> {
+        const response = await api.get<
+            ApiResponse<RunnerCustomDeliveryListResult>
+        >(
+            '/api/custom-deliveries',
+            {
+                params: {
+                    view: 'available',
+                    page,
+                    per_page: perPage,
+                },
+            },
+        );
+
+        return response.data.data;
+    },
+
+    async getAssignedCustomDeliveries(
+        page = 1,
+        perPage = 25,
+    ): Promise<RunnerCustomDeliveryListResult> {
+        const response = await api.get<
+            ApiResponse<RunnerCustomDeliveryListResult>
+        >(
+            '/api/custom-deliveries',
+            {
+                params: {
+                    view: 'assigned',
+                    page,
+                    per_page: perPage,
+                },
+            },
+        );
+
+        return response.data.data;
+    },
+
+    async getCustomDelivery(
+        customDeliveryId: string,
+    ): Promise<RunnerCustomDeliveryDetailResult> {
+        const response = await api.get<
+            ApiResponse<RunnerCustomDeliveryDetailResult>
+        >(
+            customDeliveryUrl(customDeliveryId),
+        );
+
+        return response.data.data;
+    },
+
+    /* Custom Delivery - Quotation */
+
+    async submitCustomDeliveryQuotation(
+        customDeliveryId: string,
+        payload: RunnerCustomDeliveryQuotationPayload,
+    ): Promise<RunnerCustomDeliveryQuotation> {
+        const response = await api.post<
+            ApiResponse<CustomDeliveryQuotationData>
+        >(
+            `${customDeliveryUrl(customDeliveryId)}/quotations`,
+            payload,
+        );
+
+        return response.data.data.quotation;
+    },
+
+    async withdrawCustomDeliveryQuotation(
+        customDeliveryId: string,
+        quotationId: string,
+    ): Promise<RunnerCustomDeliveryQuotation> {
+        const response = await api.delete<
+            ApiResponse<CustomDeliveryQuotationData>
+        >(
+            `${customDeliveryUrl(customDeliveryId)}/quotations/${encodeURIComponent(quotationId)}`,
+        );
+
+        return response.data.data.quotation;
+    },
+
+    /* Custom Delivery - Lifecycle */
+
+    async startCustomDelivery(
+        customDeliveryId: string,
+    ): Promise<Partial<RunnerCustomDelivery>> {
+        const response = await api.post<
+            ApiResponse<CustomDeliveryLifecycleData>
+        >(
+            `${customDeliveryUrl(customDeliveryId)}/start`,
+        );
+
+        return response.data.data.custom_delivery;
+    },
+
+    async arriveCustomDeliveryPickup(
+        customDeliveryId: string,
+        coordinates: RunnerCustomDeliveryCoordinates,
+    ): Promise<Partial<RunnerCustomDelivery>> {
+        const response = await api.post<
+            ApiResponse<CustomDeliveryLifecycleData>
+        >(
+            `${customDeliveryUrl(customDeliveryId)}/arrive-pickup`,
+            coordinates,
+        );
+
+        return response.data.data.custom_delivery;
+    },
+
+    async confirmCustomDeliveryPickup(
+        customDeliveryId: string,
+    ): Promise<Partial<RunnerCustomDelivery>> {
+        const response = await api.post<
+            ApiResponse<CustomDeliveryLifecycleData>
+        >(
+            `${customDeliveryUrl(customDeliveryId)}/confirm-pickup`,
+        );
+
+        return response.data.data.custom_delivery;
+    },
+
+    async arriveCustomDeliveryDrop(
+        customDeliveryId: string,
+        coordinates: RunnerCustomDeliveryCoordinates,
+    ): Promise<Partial<RunnerCustomDelivery>> {
+        const response = await api.post<
+            ApiResponse<CustomDeliveryLifecycleData>
+        >(
+            `${customDeliveryUrl(customDeliveryId)}/arrive-drop`,
+            coordinates,
+        );
+
+        return response.data.data.custom_delivery;
+    },
+
+    async completeCustomDelivery(
+        customDeliveryId: string,
+        completionProof: File,
+    ): Promise<Partial<RunnerCustomDelivery>> {
+        const formData = new FormData();
+
+        formData.append(
+            'completion_proof',
+            completionProof,
+            completionProof.name,
+        );
+
+        const response = await api.post<
+            ApiResponse<CustomDeliveryLifecycleData>
+        >(
+            `${customDeliveryUrl(customDeliveryId)}/complete`,
+            formData,
+        );
+
+        return response.data.data.custom_delivery;
+    },
+
+    async getCustomDeliveryCompletionProof(
+        customDeliveryId: string,
+    ): Promise<Blob> {
+        const response = await api.get<Blob>(
+            `${customDeliveryUrl(customDeliveryId)}/completion-proof`,
+            {
+                responseType: 'blob',
+                headers: {
+                    Accept: 'image/*',
+                },
+            },
+        );
+
+        return response.data;
+    },
+
+    /* Runner Public Profile */
 
     async getProfile(): Promise<RunnerPublicProfile | null> {
         const response = await api.get<ApiResponse<ProfileData>>(
