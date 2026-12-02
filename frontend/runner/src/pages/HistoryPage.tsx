@@ -1,16 +1,37 @@
 
-import type { RunnerPagination, RunnerTask } from '../api';
-import RunnerTaskCard from '../components/tasks/RunnerTaskCard';
+import type {
+    RunnerCustomDelivery,
+    RunnerPagination,
+} from '../api';
+
 import PaginationControls from '../components/shared/PaginationControls';
 
 interface HistoryPageProps {
-    history: RunnerTask[];
+    history: RunnerCustomDelivery[];
     pagination: RunnerPagination;
     loading: boolean;
     error: string;
-    actionLoading: string;
     onRefresh: () => void;
     onPageChange: (page: number) => void;
+}
+
+function date(value: string | null): string {
+    if (!value) return '-';
+
+    return new Date(value).toLocaleString('ms-MY', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
+}
+
+function statusLabel(status: string): string {
+    const labels: Record<string, string> = {
+        COMPLETED: 'Selesai',
+        CANCELLED: 'Dibatalkan',
+        EXPIRED: 'Tamat Tempoh',
+    };
+
+    return labels[status] ?? status;
 }
 
 export default function HistoryPage({
@@ -18,7 +39,6 @@ export default function HistoryPage({
     pagination,
     loading,
     error,
-    actionLoading,
     onRefresh,
     onPageChange,
 }: HistoryPageProps) {
@@ -28,7 +48,8 @@ export default function HistoryPage({
                 <div>
                     <h2>Sejarah Tugasan</h2>
                     <p>
-                        Rekod tugasan yang telah selesai atau dibatalkan.
+                        Rekod Custom Delivery yang telah selesai,
+                        dibatalkan atau tamat tempoh.
                     </p>
                 </div>
 
@@ -61,22 +82,71 @@ export default function HistoryPage({
                 <div className="runner-dashboard__empty">
                     <h3>Belum Ada Sejarah</h3>
                     <p>
-                        Tugasan yang selesai atau dibatalkan
-                        akan dipaparkan di sini.
+                        Rekod tugasan yang selesai, dibatalkan
+                        atau tamat tempoh akan dipaparkan di sini.
                     </p>
                 </div>
             )}
 
             <div className="runner-dashboard__list">
-                {history.map((task) => (
-                    <RunnerTaskCard
-                        key={task.task_id}
-                        task={task}
-                        actionLoading={actionLoading}
-                        onStart={() => undefined}
-                        onArrive={() => undefined}
-                        onComplete={() => undefined}
-                    />
+                {history.map((delivery) => (
+                    <article
+                        className="runner-dashboard__item"
+                        key={delivery.custom_delivery_id}
+                    >
+                        <div className="runner-dashboard__item-top">
+                            <strong>Custom Delivery</strong>
+                            <span className="runner-dashboard__status">
+                                {statusLabel(delivery.status)}
+                            </span>
+                        </div>
+
+                        <p>{delivery.description}</p>
+
+                        <div className="runner-dashboard__request-location">
+                            <strong>Pickup</strong>
+                            <span>
+                                {delivery.pickup_location_snapshot.address}
+                            </span>
+                        </div>
+
+                        <div className="runner-dashboard__request-location">
+                            <strong>Drop</strong>
+                            <span>
+                                {delivery.delivery_location_snapshot.address}
+                            </span>
+                        </div>
+
+                        <p>
+                            <small>
+                                Tarikh tugasan: {date(delivery.created_at)}
+                            </small>
+                        </p>
+
+                        {delivery.status === 'COMPLETED' && (
+                            <p>
+                                <small>
+                                    Selesai pada: {date(delivery.completed_at)}
+                                </small>
+                            </p>
+                        )}
+
+                        {delivery.status === 'CANCELLED' && (
+                            <p>
+                                <small>
+                                    Dikemas kini: {date(delivery.updated_at)}
+                                </small>
+                            </p>
+                        )}
+
+                        {delivery.status === 'EXPIRED' && (
+                            <p>
+                                <small>
+                                    Tamat tempoh: {date(delivery.expires_at)}
+                                </small>
+                            </p>
+                        )}
+                    </article>
                 ))}
             </div>
 
