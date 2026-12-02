@@ -31,4 +31,9 @@ Route::middleware(AuthenticateSession::class)
             CustomDeliveryLifecycleController::class,
             'complete',
         ]);
+
+        Route::get('/completion-proof', [
+            CustomDeliveryLifecycleController::class,
+            'showCompletionProof',
+        ]);
     });
