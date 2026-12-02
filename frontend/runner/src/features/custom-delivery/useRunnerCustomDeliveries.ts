@@ -29,39 +29,97 @@ interface UseRunnerCustomDeliveriesResult {
     availableDeliveries: RunnerCustomDelivery[];
     availablePagination: RunnerPagination;
     availableLoading: boolean;
+
     assignedDeliveries: RunnerCustomDelivery[];
     assignedPagination: RunnerPagination;
     assignedLoading: boolean;
+
+    historyDeliveries: RunnerCustomDelivery[];
+    historyPagination: RunnerPagination;
+    historyLoading: boolean;
+
     selectedDelivery: RunnerCustomDeliveryDetailResult | null;
     detailLoading: boolean;
     actionLoading: boolean;
     error: string;
+
     loadAvailable: (page?: number) => Promise<void>;
     loadAssigned: (page?: number) => Promise<void>;
+    loadHistory: (page?: number) => Promise<void>;
+
     loadDetail: (deliveryId: string) => Promise<void>;
     clearDetail: () => void;
-    submitQuotation: (deliveryId: string, amount: string, message?: string) => Promise<boolean>;
-    withdrawQuotation: (deliveryId: string, quotationId: string) => Promise<boolean>;
+
+    submitQuotation: (
+        deliveryId: string,
+        amount: string,
+        message?: string,
+    ) => Promise<boolean>;
+
+    withdrawQuotation: (
+        deliveryId: string,
+        quotationId: string,
+    ) => Promise<boolean>;
+
     startDelivery: (deliveryId: string) => Promise<boolean>;
-    arrivePickup: (deliveryId: string, coordinates: RunnerCustomDeliveryCoordinates) => Promise<boolean>;
+
+    arrivePickup: (
+        deliveryId: string,
+        coordinates: RunnerCustomDeliveryCoordinates,
+    ) => Promise<boolean>;
+
     confirmPickup: (deliveryId: string) => Promise<boolean>;
-    arriveDrop: (deliveryId: string, coordinates: RunnerCustomDeliveryCoordinates) => Promise<boolean>;
-    completeDelivery: (deliveryId: string, proof: File) => Promise<boolean>;
+
+    arriveDrop: (
+        deliveryId: string,
+        coordinates: RunnerCustomDeliveryCoordinates,
+    ) => Promise<boolean>;
+
+    completeDelivery: (
+        deliveryId: string,
+        proof: File,
+    ) => Promise<boolean>;
+
     refresh: () => Promise<void>;
 }
 
 export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
-    const [availableDeliveries, setAvailableDeliveries] = useState<RunnerCustomDelivery[]>([]);
-    const [availablePagination, setAvailablePagination] = useState<RunnerPagination>(EMPTY_PAGINATION);
-    const [availableLoading, setAvailableLoading] = useState(false);
+    const [availableDeliveries, setAvailableDeliveries] =
+        useState<RunnerCustomDelivery[]>([]);
 
-    const [assignedDeliveries, setAssignedDeliveries] = useState<RunnerCustomDelivery[]>([]);
-    const [assignedPagination, setAssignedPagination] = useState<RunnerPagination>(EMPTY_PAGINATION);
-    const [assignedLoading, setAssignedLoading] = useState(false);
+    const [availablePagination, setAvailablePagination] =
+        useState<RunnerPagination>(EMPTY_PAGINATION);
 
-    const [selectedDelivery, setSelectedDelivery] = useState<RunnerCustomDeliveryDetailResult | null>(null);
-    const [detailLoading, setDetailLoading] = useState(false);
-    const [actionLoading, setActionLoading] = useState(false);
+    const [availableLoading, setAvailableLoading] =
+        useState(false);
+
+    const [assignedDeliveries, setAssignedDeliveries] =
+        useState<RunnerCustomDelivery[]>([]);
+
+    const [assignedPagination, setAssignedPagination] =
+        useState<RunnerPagination>(EMPTY_PAGINATION);
+
+    const [assignedLoading, setAssignedLoading] =
+        useState(false);
+
+    const [historyDeliveries, setHistoryDeliveries] =
+        useState<RunnerCustomDelivery[]>([]);
+
+    const [historyPagination, setHistoryPagination] =
+        useState<RunnerPagination>(EMPTY_PAGINATION);
+
+    const [historyLoading, setHistoryLoading] =
+        useState(false);
+
+    const [selectedDelivery, setSelectedDelivery] =
+        useState<RunnerCustomDeliveryDetailResult | null>(null);
+
+    const [detailLoading, setDetailLoading] =
+        useState(false);
+
+    const [actionLoading, setActionLoading] =
+        useState(false);
+
     const [error, setError] = useState('');
 
     const loadAvailable = useCallback(async (
@@ -71,11 +129,15 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         setError('');
 
         try {
-            const result = await runnerApi.getAvailableCustomDeliveries(page);
+            const result =
+                await runnerApi.getAvailableCustomDeliveries(page);
+
             setAvailableDeliveries(result.custom_deliveries);
             setAvailablePagination(result.pagination);
         } catch {
-            setError('Tidak berjaya mendapatkan senarai Custom Delivery.');
+            setError(
+                'Tidak berjaya mendapatkan senarai Custom Delivery.',
+            );
         } finally {
             setAvailableLoading(false);
         }
@@ -88,26 +150,57 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         setError('');
 
         try {
-            const result = await runnerApi.getAssignedCustomDeliveries(page);
+            const result =
+                await runnerApi.getAssignedCustomDeliveries(page);
+
             setAssignedDeliveries(result.custom_deliveries);
             setAssignedPagination(result.pagination);
         } catch {
-            setError('Tidak berjaya mendapatkan tugasan yang diberikan.');
+            setError(
+                'Tidak berjaya mendapatkan tugasan yang diberikan.',
+            );
         } finally {
             setAssignedLoading(false);
         }
     }, [assignedPagination.current_page]);
 
-    const loadDetail = useCallback(async (deliveryId: string): Promise<void> => {
+    const loadHistory = useCallback(async (
+        page = historyPagination.current_page,
+    ): Promise<void> => {
+        setHistoryLoading(true);
+        setError('');
+
+        try {
+            const result =
+                await runnerApi.getRunnerCustomDeliveryHistory(page);
+
+            setHistoryDeliveries(result.custom_deliveries);
+            setHistoryPagination(result.pagination);
+        } catch {
+            setError(
+                'Tidak berjaya mendapatkan sejarah Custom Delivery.',
+            );
+        } finally {
+            setHistoryLoading(false);
+        }
+    }, [historyPagination.current_page]);
+
+    const loadDetail = useCallback(async (
+        deliveryId: string,
+    ): Promise<void> => {
         setDetailLoading(true);
         setError('');
 
         try {
-            const result = await runnerApi.getCustomDelivery(deliveryId);
+            const result =
+                await runnerApi.getCustomDelivery(deliveryId);
+
             setSelectedDelivery(result);
         } catch {
             setSelectedDelivery(null);
-            setError('Butiran Custom Delivery tidak dapat dibuka.');
+            setError(
+                'Butiran Custom Delivery tidak dapat dibuka.',
+            );
         } finally {
             setDetailLoading(false);
         }
@@ -131,7 +224,9 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         }
 
         if (Number(normalizedAmount) <= 0) {
-            setError('Nilai sebut harga mesti lebih daripada sifar.');
+            setError(
+                'Nilai sebut harga mesti lebih daripada sifar.',
+            );
             return false;
         }
 
@@ -139,16 +234,23 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         setError('');
 
         try {
-            await runnerApi.submitCustomDeliveryQuotation(deliveryId, {
-                amount: normalizedAmount,
-                message: message.trim() || null,
-            });
+            await runnerApi.submitCustomDeliveryQuotation(
+                deliveryId,
+                {
+                    amount: normalizedAmount,
+                    message: message.trim() || null,
+                },
+            );
 
             await loadDetail(deliveryId);
             await loadAvailable();
+
             return true;
         } catch {
-            setError('Sebut harga gagal dihantar. Semak baki Credit dan status tugasan.');
+            setError(
+                'Sebut harga gagal dihantar. Semak baki Credit dan status tugasan.',
+            );
+
             return false;
         } finally {
             setActionLoading(false);
@@ -163,9 +265,14 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         setError('');
 
         try {
-            await runnerApi.withdrawCustomDeliveryQuotation(deliveryId, quotationId);
+            await runnerApi.withdrawCustomDeliveryQuotation(
+                deliveryId,
+                quotationId,
+            );
+
             await loadDetail(deliveryId);
             await loadAvailable();
+
             return true;
         } catch {
             setError('Sebut harga gagal ditarik balik.');
@@ -178,7 +285,6 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
     const runLifecycleAction = useCallback(async (
         action: () => Promise<unknown>,
         deliveryId: string,
-        successRefresh = true,
     ): Promise<boolean> => {
         setActionLoading(true);
         setError('');
@@ -186,21 +292,27 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         try {
             await action();
 
-            if (successRefresh) {
-                await loadDetail(deliveryId);
-                await loadAssigned();
-            }
+            await Promise.all([
+                loadDetail(deliveryId),
+                loadAssigned(),
+                loadHistory(),
+            ]);
 
             return true;
         } catch {
-            setError('Tindakan tidak berjaya. Sila semak status tugasan dan cuba semula.');
+            setError(
+                'Tindakan tidak berjaya. Sila semak status tugasan dan cuba semula.',
+            );
+
             return false;
         } finally {
             setActionLoading(false);
         }
-    }, [loadAssigned, loadDetail]);
+    }, [loadAssigned, loadDetail, loadHistory]);
 
-    const startDelivery = useCallback((deliveryId: string) => (
+    const startDelivery = useCallback((
+        deliveryId: string,
+    ) => (
         runLifecycleAction(
             () => runnerApi.startCustomDelivery(deliveryId),
             deliveryId,
@@ -212,12 +324,17 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         coordinates: RunnerCustomDeliveryCoordinates,
     ) => (
         runLifecycleAction(
-            () => runnerApi.arriveCustomDeliveryPickup(deliveryId, coordinates),
+            () => runnerApi.arriveCustomDeliveryPickup(
+                deliveryId,
+                coordinates,
+            ),
             deliveryId,
         )
     ), [runLifecycleAction]);
 
-    const confirmPickup = useCallback((deliveryId: string) => (
+    const confirmPickup = useCallback((
+        deliveryId: string,
+    ) => (
         runLifecycleAction(
             () => runnerApi.confirmCustomDeliveryPickup(deliveryId),
             deliveryId,
@@ -229,7 +346,10 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         coordinates: RunnerCustomDeliveryCoordinates,
     ) => (
         runLifecycleAction(
-            () => runnerApi.arriveCustomDeliveryDrop(deliveryId, coordinates),
+            () => runnerApi.arriveCustomDeliveryDrop(
+                deliveryId,
+                coordinates,
+            ),
             deliveryId,
         )
     ), [runLifecycleAction]);
@@ -244,12 +364,18 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         }
 
         if (proof.size > 5 * 1024 * 1024) {
-            setError('Saiz gambar bukti tidak boleh melebihi 5 MB.');
+            setError(
+                'Saiz gambar bukti tidak boleh melebihi 5 MB.',
+            );
+
             return false;
         }
 
         return runLifecycleAction(
-            () => runnerApi.completeCustomDelivery(deliveryId, proof),
+            () => runnerApi.completeCustomDelivery(
+                deliveryId,
+                proof,
+            ),
             deliveryId,
         );
     }, [runLifecycleAction]);
@@ -258,31 +384,44 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         await Promise.all([
             loadAvailable(1),
             loadAssigned(1),
+            loadHistory(1),
         ]);
-    }, [loadAvailable, loadAssigned]);
+    }, [loadAvailable, loadAssigned, loadHistory]);
 
     return {
         availableDeliveries,
         availablePagination,
         availableLoading,
+
         assignedDeliveries,
         assignedPagination,
         assignedLoading,
+
+        historyDeliveries,
+        historyPagination,
+        historyLoading,
+
         selectedDelivery,
         detailLoading,
         actionLoading,
         error,
+
         loadAvailable,
         loadAssigned,
+        loadHistory,
+
         loadDetail,
         clearDetail,
+
         submitQuotation,
         withdrawQuotation,
+
         startDelivery,
         arrivePickup,
         confirmPickup,
         arriveDrop,
         completeDelivery,
+
         refresh,
     };
 }
