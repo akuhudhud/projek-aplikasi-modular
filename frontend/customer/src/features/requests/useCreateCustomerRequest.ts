@@ -1,3 +1,4 @@
+
 import {
     useCallback,
     useState,
@@ -37,6 +38,22 @@ function getDefaultExpiry(): string {
         .slice(0, 16);
 }
 
+function isValidCoordinates(
+    latitude: number | null,
+    longitude: number | null,
+): boolean {
+    return (
+        latitude !== null &&
+        longitude !== null &&
+        Number.isFinite(latitude) &&
+        Number.isFinite(longitude) &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180
+    );
+}
+
 export function useCreateCustomerRequest({
     runnerSlug,
     hasInvalidRunnerSlug,
@@ -48,10 +65,18 @@ export function useCreateCustomerRequest({
     const [description, setDescription] = useState('');
 
     const [pickupAddress, setPickupAddress] = useState('');
+    const [pickupLatitude, setPickupLatitude] =
+        useState<number | null>(null);
+    const [pickupLongitude, setPickupLongitude] =
+        useState<number | null>(null);
     const [pickupContact, setPickupContact] = useState('');
     const [pickupPhone, setPickupPhone] = useState('');
 
     const [deliveryAddress, setDeliveryAddress] = useState('');
+    const [deliveryLatitude, setDeliveryLatitude] =
+        useState<number | null>(null);
+    const [deliveryLongitude, setDeliveryLongitude] =
+        useState<number | null>(null);
     const [deliveryContact, setDeliveryContact] = useState('');
     const [deliveryPhone, setDeliveryPhone] = useState('');
 
@@ -75,10 +100,14 @@ export function useCreateCustomerRequest({
         setDescription('');
 
         setPickupAddress('');
+        setPickupLatitude(null);
+        setPickupLongitude(null);
         setPickupContact('');
         setPickupPhone('');
 
         setDeliveryAddress('');
+        setDeliveryLatitude(null);
+        setDeliveryLongitude(null);
         setDeliveryContact('');
         setDeliveryPhone('');
 
@@ -116,6 +145,32 @@ export function useCreateCustomerRequest({
                 return;
             }
 
+            if (taskClass === 'PICKUP_DELIVERY') {
+                if (
+                    !isValidCoordinates(
+                        pickupLatitude,
+                        pickupLongitude,
+                    )
+                ) {
+                    setError(
+                        'Sila pilih lokasi Pickup pada peta.',
+                    );
+                    return;
+                }
+
+                if (
+                    !isValidCoordinates(
+                        deliveryLatitude,
+                        deliveryLongitude,
+                    )
+                ) {
+                    setError(
+                        'Sila pilih lokasi Drop pada peta.',
+                    );
+                    return;
+                }
+            }
+
             const payload: CustomerRequestPayload = {
                 source_type: runnerSlug
                     ? 'runner_profile_link'
@@ -133,6 +188,8 @@ export function useCreateCustomerRequest({
                     ? {
                         pickup_location_snapshot: {
                             address: pickupAddress.trim(),
+                            latitude: pickupLatitude,
+                            longitude: pickupLongitude,
                             contact_name:
                                 pickupContact.trim() || null,
                             phone: pickupPhone.trim() || null,
@@ -140,6 +197,8 @@ export function useCreateCustomerRequest({
 
                         delivery_location_snapshot: {
                             address: deliveryAddress.trim(),
+                            latitude: deliveryLatitude,
+                            longitude: deliveryLongitude,
                             contact_name:
                                 deliveryContact.trim() || null,
                             phone: deliveryPhone.trim() || null,
@@ -196,9 +255,13 @@ export function useCreateCustomerRequest({
             taskClass,
             description,
             pickupAddress,
+            pickupLatitude,
+            pickupLongitude,
             pickupContact,
             pickupPhone,
             deliveryAddress,
+            deliveryLatitude,
+            deliveryLongitude,
             deliveryContact,
             deliveryPhone,
             taskAddress,
@@ -217,6 +280,10 @@ export function useCreateCustomerRequest({
 
         pickupAddress,
         setPickupAddress,
+        pickupLatitude,
+        setPickupLatitude,
+        pickupLongitude,
+        setPickupLongitude,
         pickupContact,
         setPickupContact,
         pickupPhone,
@@ -224,6 +291,10 @@ export function useCreateCustomerRequest({
 
         deliveryAddress,
         setDeliveryAddress,
+        deliveryLatitude,
+        setDeliveryLatitude,
+        deliveryLongitude,
+        setDeliveryLongitude,
         deliveryContact,
         setDeliveryContact,
         deliveryPhone,
