@@ -7,7 +7,6 @@ import {
 
 import type {
     RunnerAccount,
-    RunnerNotification,
 } from '../api';
 
 import AppShell, {
@@ -66,18 +65,6 @@ export default function RunnerWorkspace({
             void loadNotificationsRef.current();
         }
     }, [activeTab]);
-
-    function handleOpenCustomDelivery(
-        notification: RunnerNotification,
-    ) {
-        if (!notification.read_at) {
-            void notificationsModule.markNotificationRead(
-                notification,
-            );
-        }
-
-        setActiveTab('REQUESTS');
-    }
 
     const activeTaskCount = tasksModule.tasksLoading
         ? null
@@ -158,7 +145,6 @@ export default function RunnerWorkspace({
                     }
                     onPageChange={notificationsModule.loadNotifications}
                     onMarkRead={notificationsModule.markNotificationRead}
-                    onOpenRequest={handleOpenCustomDelivery}
                 />
             )}
 
