@@ -17,7 +17,8 @@ class CustomDeliveryService
         private readonly CustomDeliveryQueryService $queryService,
         private readonly CustomDeliveryQuotationService $quotationService,
         private readonly CustomDeliveryAwardService $awardService,
-    ) {}
+    ) {
+    }
 
     public function create(
         Account $customer,
@@ -33,6 +34,16 @@ class CustomDeliveryService
         return $this->queryService->availableForRunner(
             $runner,
             $perPage
+        );
+    }
+
+    public function findAvailableForRunner(
+        Account $runner,
+        string $customDeliveryId
+    ): CustomDelivery {
+        return $this->queryService->findAvailableForRunner(
+            $runner,
+            $customDeliveryId
         );
     }
 
