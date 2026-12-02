@@ -84,10 +84,7 @@ class CustomDeliveryController extends Controller
                 ],
             ]);
         } catch (DomainException $exception) {
-            return $this->error(
-                $exception->getMessage(),
-                422
-            );
+            return $this->error($exception->getMessage(), 422);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -117,64 +114,54 @@ class CustomDeliveryController extends Controller
                 'string',
                 'max:10000',
             ],
-
             'pickup_location_snapshot' => [
                 'required',
                 'array',
             ],
-
             'pickup_location_snapshot.address' => [
                 'required',
                 'string',
                 'max:2000',
             ],
-
             'pickup_location_snapshot.contact_name' => [
                 'sometimes',
                 'nullable',
                 'string',
                 'max:150',
             ],
-
             'pickup_location_snapshot.phone' => [
                 'sometimes',
                 'nullable',
                 'string',
                 'max:30',
             ],
-
             'delivery_location_snapshot' => [
                 'required',
                 'array',
             ],
-
             'delivery_location_snapshot.address' => [
                 'required',
                 'string',
                 'max:2000',
             ],
-
             'delivery_location_snapshot.contact_name' => [
                 'sometimes',
                 'nullable',
                 'string',
                 'max:150',
             ],
-
             'delivery_location_snapshot.phone' => [
                 'sometimes',
                 'nullable',
                 'string',
                 'max:30',
             ],
-
             'target_runner_slug' => [
                 'sometimes',
                 'nullable',
                 'string',
                 'max:100',
             ],
-
             'expires_at' => [
                 'sometimes',
                 'nullable',
@@ -192,16 +179,11 @@ class CustomDeliveryController extends Controller
                 'success' => true,
                 'message' => 'Custom Delivery created successfully.',
                 'data' => [
-                    'custom_delivery' => $this->deliveryPayload(
-                        $delivery
-                    ),
+                    'custom_delivery' => $this->deliveryPayload($delivery),
                 ],
             ], 201);
         } catch (DomainException $exception) {
-            return $this->error(
-                $exception->getMessage(),
-                422
-            );
+            return $this->error($exception->getMessage(), 422);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -214,6 +196,9 @@ class CustomDeliveryController extends Controller
 
     /**
      * GET /custom-deliveries/{customDeliveryId}
+     *
+     * Customer, target Runner, assigned Runner,
+     * or eligible Runner viewing an available request.
      */
     public function show(
         Request $request,
@@ -226,11 +211,19 @@ class CustomDeliveryController extends Controller
         }
 
         try {
-            $delivery = $this->customDeliveryService
-                ->findForParticipant(
-                    $account,
-                    $customDeliveryId
-                );
+            try {
+                $delivery = $this->customDeliveryService
+                    ->findForParticipant(
+                        $account,
+                        $customDeliveryId
+                    );
+            } catch (ModelNotFoundException) {
+                $delivery = $this->customDeliveryService
+                    ->findAvailableForRunner(
+                        $account,
+                        $customDeliveryId
+                    );
+            }
 
             $quotations = $delivery->quotations
                 ->map(fn (CustomDeliveryQuotation $quotation) => [
@@ -255,9 +248,7 @@ class CustomDeliveryController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => [
-                    'custom_delivery' => $this->deliveryPayload(
-                        $delivery
-                    ),
+                    'custom_delivery' => $this->deliveryPayload($delivery),
                     'quotations' => $quotations,
                 ],
             ]);
@@ -266,6 +257,8 @@ class CustomDeliveryController extends Controller
                 'Custom Delivery not found.',
                 404
             );
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -318,9 +311,7 @@ class CustomDeliveryController extends Controller
                 'success' => true,
                 'message' => 'Quotation submitted successfully.',
                 'data' => [
-                    'quotation' => $this->quotationPayload(
-                        $quotation
-                    ),
+                    'quotation' => $this->quotationPayload($quotation),
                 ],
             ], 201);
         } catch (ModelNotFoundException) {
@@ -329,10 +320,7 @@ class CustomDeliveryController extends Controller
                 404
             );
         } catch (DomainException $exception) {
-            return $this->error(
-                $exception->getMessage(),
-                422
-            );
+            return $this->error($exception->getMessage(), 422);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -371,9 +359,7 @@ class CustomDeliveryController extends Controller
                 'success' => true,
                 'message' => 'Quotation withdrawn successfully.',
                 'data' => [
-                    'quotation' => $this->quotationPayload(
-                        $quotation
-                    ),
+                    'quotation' => $this->quotationPayload($quotation),
                 ],
             ]);
         } catch (ModelNotFoundException) {
@@ -382,10 +368,7 @@ class CustomDeliveryController extends Controller
                 404
             );
         } catch (DomainException $exception) {
-            return $this->error(
-                $exception->getMessage(),
-                422
-            );
+            return $this->error($exception->getMessage(), 422);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -444,10 +427,7 @@ class CustomDeliveryController extends Controller
                 404
             );
         } catch (DomainException $exception) {
-            return $this->error(
-                $exception->getMessage(),
-                422
-            );
+            return $this->error($exception->getMessage(), 422);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -495,9 +475,7 @@ class CustomDeliveryController extends Controller
                 'success' => true,
                 'message' => 'Quotation awarded successfully.',
                 'data' => [
-                    'custom_delivery' => $this->deliveryPayload(
-                        $delivery
-                    ),
+                    'custom_delivery' => $this->deliveryPayload($delivery),
                 ],
             ]);
         } catch (ModelNotFoundException) {
@@ -506,10 +484,7 @@ class CustomDeliveryController extends Controller
                 404
             );
         } catch (DomainException $exception) {
-            return $this->error(
-                $exception->getMessage(),
-                422
-            );
+            return $this->error($exception->getMessage(), 422);
         } catch (Throwable $exception) {
             report($exception);
 
