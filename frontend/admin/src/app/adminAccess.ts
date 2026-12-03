@@ -6,8 +6,6 @@ const PAGE_PERMISSIONS: Partial<Record<AdminPage, string>> = {
   'runner-applications': 'runner_applications.view',
   'identity-verifications': 'identity_verifications.review',
   'audit-logs': 'audit_logs.view',
-  'marketplace-requests': 'marketplace_requests.view',
-  'marketplace-tasks': 'marketplace_tasks.view',
   'custom-deliveries': 'custom_deliveries.view'
 };
 
@@ -63,8 +61,6 @@ export function getAccessiblePages(
     'identity-verifications',
     'audit-logs',
     'driving-license-catalog',
-    'marketplace-requests',
-    'marketplace-tasks',
     'custom-deliveries'
   ];
 
