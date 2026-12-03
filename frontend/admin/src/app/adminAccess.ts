@@ -1,3 +1,4 @@
+
 import type { AdminPage, AdminProfile } from '../types/admin';
 
 const PAGE_PERMISSIONS: Partial<Record<AdminPage, string>> = {
@@ -6,7 +7,8 @@ const PAGE_PERMISSIONS: Partial<Record<AdminPage, string>> = {
   'identity-verifications': 'identity_verifications.review',
   'audit-logs': 'audit_logs.view',
   'marketplace-requests': 'marketplace_requests.view',
-  'marketplace-tasks': 'marketplace_tasks.view'
+  'marketplace-tasks': 'marketplace_tasks.view',
+  'custom-deliveries': 'custom_deliveries.view'
 };
 
 const DRIVING_LICENSE_PERMISSIONS = [
@@ -62,7 +64,8 @@ export function getAccessiblePages(
     'audit-logs',
     'driving-license-catalog',
     'marketplace-requests',
-    'marketplace-tasks'
+    'marketplace-tasks',
+    'custom-deliveries'
   ];
 
   return pages.filter((page) => canAccessPage(account, page));
