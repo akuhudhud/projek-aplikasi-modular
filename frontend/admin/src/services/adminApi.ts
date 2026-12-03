@@ -68,6 +68,24 @@ export {
 } from './adminDrivingLicenseApi';
 
 export {
+  getCustomDeliveries,
+  getCustomDeliveryDetail
+} from './adminCustomDeliveryApi';
+
+export type {
+  CustomDeliveryStatus,
+  FeeDebitStatus,
+  CustomDeliveryFilters,
+  CustomDeliveryPerson,
+  CustomDeliverySummary,
+  CustomDeliveryPagination,
+  CustomDeliveryListResult,
+  CustomDeliveryQuotation,
+  CustomDeliveryDetail
+} from './adminCustomDeliveryApi';
+
+// Modul lama dikekalkan sementara sehingga migrasi Admin Panel selesai.
+export {
   getMarketplaceRequests,
   getMarketplaceRequestDetail
 } from './adminMarketplaceRequestApi';
