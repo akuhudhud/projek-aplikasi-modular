@@ -7,6 +7,7 @@ use App\Models\CustomDelivery;
 use App\Models\CustomDeliveryQuotation;
 use App\Services\CreditWalletService;
 use App\Services\PlatformFeeService;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -300,10 +301,12 @@ class CustomDeliveryQuotationService
      */
     private function expireIfDue(CustomDelivery $item): bool
     {
+        $expiresAt = $item->getRawOriginal('expires_at');
+
         if (
             $item->status !== CustomDelivery::STATUS_OPEN
-            || $item->expires_at === null
-            || $item->expires_at->isFuture()
+            || $expiresAt === null
+            || Carbon::parse((string) $expiresAt)->isFuture()
         ) {
             return false;
         }
