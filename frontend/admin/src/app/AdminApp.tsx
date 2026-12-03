@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 
 import AdminLayout from './AdminLayout';
@@ -9,8 +8,7 @@ import RunnerApplicationsPage from '../features/runner-applications/RunnerApplic
 import AuditLogsPage from '../features/audit-logs/AuditLogsPage';
 import IdentityVerificationsPage from '../features/verification/IdentityVerificationsPage';
 import DrivingLicenseCatalogPage from '../features/driving-license-catalog/DrivingLicenseCatalogPage';
-import MarketplaceRequestsPage from '../features/marketplace-requests/MarketplaceRequestsPage';
-import MarketplaceTasksPage from '../features/marketplace-tasks/MarketplaceTasksPage';
+import CustomDeliveriesPage from '../features/custom-deliveries/CustomDeliveriesPage';
 
 import {
   clearSession,
@@ -41,8 +39,7 @@ const ADMIN_PAGES: AdminPage[] = [
   'identity-verifications',
   'audit-logs',
   'driving-license-catalog',
-  'marketplace-requests',
-  'marketplace-tasks'
+  'custom-deliveries'
 ];
 
 const NOTIFICATION_QUERY_PARAM = 'admin_notification_page';
@@ -294,11 +291,8 @@ export default function AdminApp() {
           <DrivingLicenseCatalogPage account={authenticatedAccount} />
         );
 
-      case 'marketplace-requests':
-        return <MarketplaceRequestsPage />;
-
-      case 'marketplace-tasks':
-        return <MarketplaceTasksPage />;
+      case 'custom-deliveries':
+        return <CustomDeliveriesPage />;
 
       default:
         return <DashboardPage />;
