@@ -38,9 +38,8 @@ class CustomDeliveryQueryService
                     ->orWhere('expires_at', '>', now());
             })
             ->withCount([
-                'quotations as quotations_count' => function (
-                    Builder $query
-                ): void {
+                'quotations as quotations_count' => function ($query): void {
+                    /** @var Builder<CustomDeliveryQuotation> $query */
                     $query->where(
                         'status',
                         CustomDeliveryQuotation::STATUS_SUBMITTED
@@ -63,9 +62,8 @@ class CustomDeliveryQueryService
 
         $delivery = CustomDelivery::query()
             ->with([
-                'quotations' => function (
-                    Builder $query
-                ) use ($runner): void {
+                'quotations' => function ($query) use ($runner): void {
+                    /** @var Builder<CustomDeliveryQuotation> $query */
                     $query
                         ->where('runner_account_id', $runner->id)
                         ->with('runner:id,profile_name');
@@ -194,9 +192,11 @@ class CustomDeliveryQueryService
 
         $item->load([
             'winningQuotation',
-            'quotations' => function (
-                Builder $query
-            ) use ($account, $isCustomer): void {
+            'quotations' => function ($query) use (
+                $account,
+                $isCustomer
+            ): void {
+                /** @var Builder<CustomDeliveryQuotation> $query */
                 if (!$isCustomer) {
                     $query->where(
                         'runner_account_id',
