@@ -1,3 +1,4 @@
+
 <?php
 
 return [
@@ -6,16 +7,8 @@ return [
     | Core-Owned Task Types
     |--------------------------------------------------------------------------
     |
-    | These task types are owned by platform-level engines and must not
-    | depend on an optional business module being enabled.
+    | Tiada modul Core Task digunakan dalam skop operasi fasa pertama.
     |
     */
 
-    'Marketplace' => [
-        'enabled' => true,
-
-        'task_types' => [
-            'MARKETPLACE_SERVICE_REQUEST',
-        ],
-    ],
 ];
