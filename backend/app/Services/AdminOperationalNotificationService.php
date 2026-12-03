@@ -17,8 +17,8 @@ class AdminOperationalNotificationService
     }
 
     private const CATEGORY_PERMISSIONS = [
-        AdminOperationalNotification::CATEGORY_REQUEST => 'marketplace_requests.view',
-        AdminOperationalNotification::CATEGORY_TASK => 'marketplace_tasks.view',
+        AdminOperationalNotification::CATEGORY_REQUEST => 'custom_deliveries.view',
+        AdminOperationalNotification::CATEGORY_TASK => 'custom_deliveries.view',
         AdminOperationalNotification::CATEGORY_RUNNER_APPLICATION => 'runner_applications.view',
         AdminOperationalNotification::CATEGORY_IDENTITY_VERIFICATION => 'identity_verifications.review',
     ];
@@ -83,12 +83,10 @@ class AdminOperationalNotificationService
                     return;
                 }
 
-                // Simpan notifikasi dalam database terlebih dahulu.
                 $account->notify($notification);
 
                 $sent++;
 
-                // Hantar Web Push jika servis tersedia.
                 if ($this->webPushService === null) {
                     return;
                 }
@@ -99,8 +97,6 @@ class AdminOperationalNotificationService
                         $notification->toArray($account)
                     );
                 } catch (Throwable $exception) {
-                    // Kegagalan Web Push tidak boleh menggagalkan
-                    // penyimpanan notifikasi database.
                     Log::error(
                         'Admin Web Push dispatch failed.',
                         [
