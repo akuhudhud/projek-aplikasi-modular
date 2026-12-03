@@ -167,4 +167,3 @@ Route::prefix('web/customer')
             'destroyAll',
         ])->name('notifications.destroy-all');
     });
-});
