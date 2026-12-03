@@ -1,8 +1,8 @@
+
 const ADMIN_NOTIFICATION_PAGES = {
   '/runner-applications': 'runner-applications',
   '/identity-verifications': 'identity-verifications',
-  '/marketplace-requests': 'marketplace-requests',
-  '/marketplace-tasks': 'marketplace-tasks',
+  '/custom-deliveries': 'custom-deliveries',
 };
 
 self.addEventListener('install', (event) => {
@@ -54,7 +54,7 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(title, options)
+    self.registration.showNotification(title, options),
   );
 });
 
@@ -89,6 +89,6 @@ self.addEventListener('notificationclick', (event) => {
       }
 
       await self.clients.openWindow(targetUrl.href);
-    })()
+    })(),
   );
 });
