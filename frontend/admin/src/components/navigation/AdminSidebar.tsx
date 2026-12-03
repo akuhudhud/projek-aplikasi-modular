@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 
 import type { AdminPage, AdminProfile } from '../../types/admin';
@@ -26,13 +25,9 @@ export default function AdminSidebar({
     account,
     'driving-license-catalog'
   );
-  const canViewMarketplaceRequests = canAccessPage(
+  const canViewCustomDeliveries = canAccessPage(
     account,
-    'marketplace-requests'
-  );
-  const canViewMarketplaceTasks = canAccessPage(
-    account,
-    'marketplace-tasks'
+    'custom-deliveries'
   );
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
@@ -217,41 +212,22 @@ export default function AdminSidebar({
           </button>
         )}
 
-        {canViewMarketplaceRequests && (
+        {canViewCustomDeliveries && (
           <button
             type="button"
             className={[
               'admin-sidebar__item',
-              activePage === 'marketplace-requests'
+              activePage === 'custom-deliveries'
                 ? 'admin-sidebar__item--active'
                 : ''
             ].join(' ')}
             aria-current={
-              activePage === 'marketplace-requests' ? 'page' : undefined
+              activePage === 'custom-deliveries' ? 'page' : undefined
             }
-            onClick={() => navigate('marketplace-requests')}
+            onClick={() => navigate('custom-deliveries')}
             style={menuItemStyle}
           >
-            <span>Marketplace Requests</span>
-          </button>
-        )}
-
-        {canViewMarketplaceTasks && (
-          <button
-            type="button"
-            className={[
-              'admin-sidebar__item',
-              activePage === 'marketplace-tasks'
-                ? 'admin-sidebar__item--active'
-                : ''
-            ].join(' ')}
-            aria-current={
-              activePage === 'marketplace-tasks' ? 'page' : undefined
-            }
-            onClick={() => navigate('marketplace-tasks')}
-            style={menuItemStyle}
-          >
-            <span>Marketplace Tasks</span>
+            <span>Custom Delivery</span>
           </button>
         )}
 
