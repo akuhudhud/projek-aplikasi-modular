@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -6,17 +7,14 @@ import {
   markAllAdminNotificationsAsRead,
 } from './adminNotificationService';
 
-import type {
-  AdminNotification,
-} from './adminNotificationService';
+import type { AdminNotification } from './adminNotificationService';
 
 import AdminPushToggle from './AdminPushToggle';
 
 const NOTIFICATION_ACTION_PAGES: Record<string, string> = {
   '/runner-applications': 'runner-applications',
   '/identity-verifications': 'identity-verifications',
-  '/marketplace-requests': 'marketplace-requests',
-  '/marketplace-tasks': 'marketplace-tasks',
+  '/custom-deliveries': 'custom-deliveries',
 };
 
 function getSafeNotificationPage(actionPath?: string): string | null {
@@ -24,8 +22,6 @@ function getSafeNotificationPage(actionPath?: string): string | null {
     return null;
   }
 
-  // Only exact, explicitly approved internal paths are accepted.
-  // External URLs, query strings, fragments and unknown paths are rejected.
   return NOTIFICATION_ACTION_PAGES[actionPath] ?? null;
 }
 
@@ -41,7 +37,6 @@ export default function AdminNotificationBell() {
 
     try {
       const result = await getAdminNotifications();
-
       setNotifications(result.notifications);
       setUnreadCount(result.unread_count);
       setError('');
@@ -72,9 +67,7 @@ export default function AdminNotificationBell() {
   }, [loadNotifications]);
 
   async function handleNotificationClick(notification: AdminNotification) {
-    const targetPage = getSafeNotificationPage(
-      notification.data.action_path
-    );
+    const targetPage = getSafeNotificationPage(notification.data.action_path);
 
     if (!notification.read_at) {
       try {
@@ -99,7 +92,7 @@ export default function AdminNotificationBell() {
       window.dispatchEvent(
         new CustomEvent('admin:notification-navigate', {
           detail: targetPage,
-        })
+        }),
       );
 
       setIsOpen(false);
@@ -142,10 +135,7 @@ export default function AdminNotificationBell() {
   }
 
   return (
-    <div
-      className="admin-notification"
-      style={{ position: 'relative' }}
-    >
+    <div className="admin-notification" style={{ position: 'relative' }}>
       <button
         type="button"
         aria-label={`Notifikasi, ${unreadCount} belum dibaca`}
@@ -282,7 +272,7 @@ export default function AdminNotificationBell() {
             const data = notification.data;
             const isUnread = notification.read_at === null;
             const hasAction = Boolean(
-              getSafeNotificationPage(data.action_path)
+              getSafeNotificationPage(data.action_path),
             );
 
             return (
@@ -346,12 +336,7 @@ export default function AdminNotificationBell() {
                   {data.message || 'Maklumat operasi baharu.'}
                 </p>
 
-                <span
-                  style={{
-                    fontSize: 11,
-                    opacity: 0.6,
-                  }}
-                >
+                <span style={{ fontSize: 11, opacity: 0.6 }}>
                   {formatDate(notification.created_at)}
                 </span>
 
