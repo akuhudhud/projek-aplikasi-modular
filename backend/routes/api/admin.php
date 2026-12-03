@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\AdminRunnerDirectoryController;
 use App\Http\Controllers\Api\AdminSuperAdminAppointmentController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CreditController;
 use App\Http\Controllers\Api\RunnerController;
 use App\Http\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
@@ -200,4 +201,42 @@ Route::post('/admin/runners/{accountId}/restore', [
 ])->middleware([
     AuthenticateSession::class,
     'admin.permission:runners.restore',
+]);
+
+/*
+|--------------------------------------------------------------------------
+| Credit Top Up Management
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/admin/credit/top-ups', [
+    CreditController::class,
+    'adminTopUps',
+])->middleware([
+    AuthenticateSession::class,
+    'admin.permission:credit.topups.review',
+]);
+
+Route::get('/admin/credit/top-ups/{topUpId}/proof', [
+    CreditController::class,
+    'showProof',
+])->middleware([
+    AuthenticateSession::class,
+    'admin.permission:credit.topups.review',
+]);
+
+Route::post('/admin/credit/top-ups/{topUpId}/approve', [
+    CreditController::class,
+    'approveTopUp',
+])->middleware([
+    AuthenticateSession::class,
+    'admin.permission:credit.topups.review',
+]);
+
+Route::post('/admin/credit/top-ups/{topUpId}/reject', [
+    CreditController::class,
+    'rejectTopUp',
+])->middleware([
+    AuthenticateSession::class,
+    'admin.permission:credit.topups.review',
 ]);
