@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminCustomDeliveryController;
 use App\Http\Controllers\Api\CustomDeliveryController;
 use App\Http\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
@@ -43,3 +44,24 @@ Route::middleware(AuthenticateSession::class)
             [CustomDeliveryController::class, 'awardQuotation']
         );
     });
+
+/*
+|--------------------------------------------------------------------------
+| Admin Custom Delivery Monitoring
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware([
+    AuthenticateSession::class,
+    'admin.permission:custom_deliveries.view',
+])->prefix('admin/custom-deliveries')->group(function () {
+    Route::get('/', [
+        AdminCustomDeliveryController::class,
+        'index',
+    ]);
+
+    Route::get('/{customDeliveryId}', [
+        AdminCustomDeliveryController::class,
+        'show',
+    ]);
+});
