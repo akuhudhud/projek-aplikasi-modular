@@ -1,15 +1,14 @@
+
 import type { FormEvent } from 'react';
 
 import type {
     RunnerAccount,
-    RunnerProfileAnalytics,
     RunnerPublicProfile,
 } from '../../api';
 
 interface RunnerProfileFormProps {
     account: RunnerAccount;
     profile: RunnerPublicProfile | null;
-    analytics: RunnerProfileAnalytics;
     profileLoadFailed: boolean;
     saving: boolean;
     publicSlug: string;
@@ -30,7 +29,6 @@ interface RunnerProfileFormProps {
 export default function RunnerProfileForm({
     account,
     profile,
-    analytics,
     profileLoadFailed,
     saving,
     publicSlug,
@@ -49,32 +47,6 @@ export default function RunnerProfileForm({
 }: RunnerProfileFormProps) {
     return (
         <>
-            <div className="runner-profile__analytics">
-                <article className="runner-dashboard__summary-card">
-                    <span>JUMLAH TONTONAN</span>
-                    <strong>{analytics.profile_views}</strong>
-                </article>
-
-                <article className="runner-dashboard__summary-card">
-                    <span>PERMINTAAN PROFIL</span>
-                    <strong>{analytics.requests_from_profile}</strong>
-                </article>
-
-                <article className="runner-dashboard__summary-card">
-                    <span>SEBUT HARGA</span>
-                    <strong>
-                        {analytics.quotations_for_profile_requests}
-                    </strong>
-                </article>
-
-                <article className="runner-dashboard__summary-card">
-                    <span>TUGASAN SELESAI</span>
-                    <strong>
-                        {analytics.completed_tasks_from_profile_requests}
-                    </strong>
-                </article>
-            </div>
-
             {profileLoadFailed && (
                 <div className="runner-dashboard__alert">
                     Profil belum berjaya dimuatkan. Fungsi simpan
