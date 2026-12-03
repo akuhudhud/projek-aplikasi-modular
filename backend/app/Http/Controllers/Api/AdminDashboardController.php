@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Account;
-use App\Models\CoreTask;
+use App\Models\CustomDelivery;
 use App\Services\AdminPermissionService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -59,19 +59,24 @@ class AdminDashboardController extends Controller
                 ->count();
         }
 
-        $taskStatuses = [
-            CoreTask::STATUS_OPEN,
-            CoreTask::STATUS_ASSIGNED,
-            CoreTask::STATUS_IN_PROGRESS,
-            CoreTask::STATUS_COMPLETED,
-            CoreTask::STATUS_CANCELLED,
+        $deliveryStatuses = [
+            CustomDelivery::STATUS_OPEN,
+            CustomDelivery::STATUS_AWARDED,
+            CustomDelivery::STATUS_ASSIGNED,
+            CustomDelivery::STATUS_TO_PICKUP,
+            CustomDelivery::STATUS_ARRIVED_PICKUP,
+            CustomDelivery::STATUS_TO_DROP,
+            CustomDelivery::STATUS_ARRIVED_DROP,
+            CustomDelivery::STATUS_COMPLETED,
+            CustomDelivery::STATUS_CANCELLED,
+            CustomDelivery::STATUS_EXPIRED,
         ];
 
-        $taskStatusCounts = [];
+        $deliveryStatusCounts = [];
 
-        foreach ($taskStatuses as $status) {
-            $taskStatusCounts[$status] = CoreTask::query()
-                ->where('generic_status', $status)
+        foreach ($deliveryStatuses as $status) {
+            $deliveryStatusCounts[$status] = CustomDelivery::query()
+                ->where('status', $status)
                 ->count();
         }
 
@@ -79,7 +84,7 @@ class AdminDashboardController extends Controller
         $rangeStart = $today->copy()->subDays(6);
         $rangeEnd = $today->copy()->addDay();
 
-        $createdTotals = CoreTask::query()
+        $createdTotals = CustomDelivery::query()
             ->where('created_at', '>=', $rangeStart)
             ->where('created_at', '<', $rangeEnd)
             ->selectRaw(
@@ -89,7 +94,7 @@ class AdminDashboardController extends Controller
             ->pluck('total', 'activity_date')
             ->all();
 
-        $completedTotals = CoreTask::query()
+        $completedTotals = CustomDelivery::query()
             ->whereNotNull('completed_at')
             ->where('completed_at', '>=', $rangeStart)
             ->where('completed_at', '<', $rangeEnd)
@@ -165,8 +170,8 @@ class AdminDashboardController extends Controller
                 ],
 
                 'tasks' => [
-                    'total' => array_sum($taskStatusCounts),
-                    'statuses' => $taskStatusCounts,
+                    'total' => array_sum($deliveryStatusCounts),
+                    'statuses' => $deliveryStatusCounts,
                     'daily_activity' => $dailyActivity,
                 ],
             ],
