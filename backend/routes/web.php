@@ -135,11 +135,6 @@ Route::prefix('web/runner')
             RunnerPublicProfileController::class,
             'save',
         ])->name('profile.save');
-
-        Route::get('/profile/analytics', [
-            RunnerPublicProfileController::class,
-            'analytics',
-        ])->name('profile.analytics');
     });
 
 /*
@@ -172,3 +167,4 @@ Route::prefix('web/customer')
             'destroyAll',
         ])->name('notifications.destroy-all');
     });
+}
