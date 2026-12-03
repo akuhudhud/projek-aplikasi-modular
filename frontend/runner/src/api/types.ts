@@ -33,6 +33,61 @@ export interface RunnerPagination {
     last_page: number;
 }
 
+export interface RunnerTask {
+    task_id: string;
+    module_key: string;
+    task_type: string;
+    source_type: string;
+    source_id: string;
+    assigned_account_id: number | string | null;
+    generic_status: string;
+    assigned_at: string | null;
+    started_at: string | null;
+    arrived_at: string | null;
+    arrival_latitude?: string | number | null;
+    arrival_longitude?: string | number | null;
+    completed_at: string | null;
+    completion_proof_path?: string | null;
+    cancelled_at: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface RunnerMarketplaceLocation {
+    address: string;
+    contact_name?: string | null;
+    phone?: string | null;
+}
+
+export interface RunnerMarketplaceRequest {
+    request_id: string;
+    source_type: string;
+    task_class: 'PICKUP_DELIVERY' | 'NON_DELIVERY';
+    description: string;
+    pickup_location_snapshot: RunnerMarketplaceLocation | null;
+    delivery_location_snapshot: RunnerMarketplaceLocation | null;
+    task_location_snapshot: RunnerMarketplaceLocation | null;
+    status: string;
+    expires_at: string | null;
+    created_at: string;
+    updated_at?: string;
+}
+
+export interface RunnerQuotation {
+    quotation_id: string;
+    amount: number | string;
+    currency: string;
+    message: string | null;
+    status: string;
+    expires_at?: string | null;
+    created_at: string;
+}
+
+export interface RunnerMarketplaceRequestDetail
+    extends RunnerMarketplaceRequest {
+    my_quotations?: RunnerQuotation[];
+}
+
 export interface RunnerPublicProfile {
     profile_id?: string;
     account_id?: number | string;
