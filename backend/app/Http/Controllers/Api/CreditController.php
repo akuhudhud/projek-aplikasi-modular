@@ -117,9 +117,7 @@ class CreditController extends Controller
         $validated = $request->validate([
             'amount' => [
                 'required',
-                'numeric',
-                'gt:0',
-                'max:9999999999.99',
+                'regex:/^\d{1,10}(?:\.\d{1,2})?$/',
             ],
             'payment_reference' => [
                 'nullable',
@@ -141,18 +139,27 @@ class CreditController extends Controller
             'local'
         );
 
+        if (!$path) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyimpan bukti pembayaran.',
+            ], 500);
+        }
+
         try {
             $topUp = $this->topUpService->createRequest(
                 $account->id,
-                number_format(
-                    (float) $validated['amount'],
-                    2,
-                    '.',
-                    ''
-                ),
+                (string) $validated['amount'],
                 $path,
                 $validated['payment_reference'] ?? null
             );
+        } catch (RuntimeException $exception) {
+            Storage::disk('local')->delete($path);
+
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 422);
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
 
