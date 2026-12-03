@@ -96,7 +96,6 @@ export default function RunnerProfileSettings({
                 <RunnerProfileForm
                     account={account}
                     profile={profileModule.profile}
-                    analytics={profileModule.analytics}
                     profileLoadFailed={profileModule.profileLoadFailed}
                     saving={profileModule.saving}
                     publicSlug={profileModule.publicSlug}
