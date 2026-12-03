@@ -2,19 +2,19 @@
 
 use App\Http\Controllers\Api\AuthController as ApiAuthController;
 use App\Http\Controllers\Api\ContactChangeController;
-use App\Http\Controllers\Api\CoreTaskController;
-use App\Http\Controllers\Api\MarketplaceController;
 use App\Http\Controllers\Api\ProfilePictureController;
 use App\Http\Controllers\Api\RunnerPublicProfileController;
-use App\Http\Controllers\Api\RunnerTaskRatingController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\RegistrationController;
-use App\Http\Controllers\Web\CustomerMarketplaceRequestController;
 use App\Http\Controllers\Web\CustomerNotificationController;
-use App\Http\Controllers\Web\CustomerTaskController;
 use App\Http\Controllers\Web\RunnerNotificationController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Middleware\ExpireMarketplaceItems;
+
+/*
+|--------------------------------------------------------------------------
+| Web Authentication
+|--------------------------------------------------------------------------
+*/
 
 Route::prefix('web/auth')
     ->name('web.auth.')
@@ -116,32 +116,6 @@ Route::prefix('web/runner')
     ->name('web.runner.')
     ->middleware('web.auth')
     ->group(function (): void {
-        Route::get('/tasks', [
-            CoreTaskController::class,
-            'runnerIndex',
-        ])->name('tasks.index');
-
-        Route::get('/tasks/history', [
-            CoreTaskController::class,
-            'runnerIndex',
-        ])->defaults('view', 'history')
-            ->name('tasks.history');
-
-        Route::post('/tasks/{taskId}/start', [
-            CoreTaskController::class,
-            'start',
-        ])->name('tasks.start');
-
-        Route::post('/tasks/{taskId}/arrive', [
-            CoreTaskController::class,
-            'arrive',
-        ])->name('tasks.arrive');
-
-        Route::post('/tasks/{taskId}/complete', [
-            CoreTaskController::class,
-            'runnerComplete',
-        ])->name('tasks.complete');
-
         Route::get('/notifications', [
             RunnerNotificationController::class,
             'index',
@@ -151,26 +125,6 @@ Route::prefix('web/runner')
             RunnerNotificationController::class,
             'markAsRead',
         ])->name('notifications.read');
-
-        Route::middleware(ExpireMarketplaceItems::class)
-            ->prefix('requests')
-            ->name('requests.')
-            ->group(function (): void {
-                Route::get('/', [
-                    MarketplaceController::class,
-                    'index',
-                ])->name('index');
-
-                Route::get('/{requestId}', [
-                    MarketplaceController::class,
-                    'show',
-                ])->name('show');
-
-                Route::post('/{requestId}/quotations', [
-                    MarketplaceController::class,
-                    'submitQuotation',
-                ])->name('quotations.store');
-            });
 
         Route::get('/profile', [
             RunnerPublicProfileController::class,
@@ -198,68 +152,23 @@ Route::prefix('web/customer')
     ->name('web.customer.')
     ->middleware('web.auth')
     ->group(function (): void {
-        Route::get('/tasks', [
-            CustomerTaskController::class,
+        Route::get('/notifications', [
+            CustomerNotificationController::class,
             'index',
-        ])->name('tasks.index');
+        ])->name('notifications.index');
 
-        Route::get('/tasks/{taskId}', [
-            CustomerTaskController::class,
-            'show',
-        ])->name('tasks.show');
+        Route::patch('/notifications/{notificationId}/read', [
+            CustomerNotificationController::class,
+            'markAsRead',
+        ])->name('notifications.read');
 
-        Route::post(
-            '/tasks/{taskId}/rating',
-            [RunnerTaskRatingController::class, 'storeOrUpdate']
-        )->name('tasks.rating.store');
+        Route::delete('/notifications/{notificationId}', [
+            CustomerNotificationController::class,
+            'destroy',
+        ])->name('notifications.destroy');
 
-        Route::patch(
-            '/tasks/{taskId}/rating',
-            [RunnerTaskRatingController::class, 'storeOrUpdate']
-        )->name('tasks.rating.update');
-
-        Route::get('/requests', [
-            CustomerMarketplaceRequestController::class,
-            'index',
-        ])->name('requests.index');
-
-        Route::post('/requests', [
-            CustomerMarketplaceRequestController::class,
-            'store',
-        ])->name('requests.store');
-
-        Route::get(
-            '/requests/{requestId}',
-            [CustomerMarketplaceRequestController::class, 'show']
-        )->name('requests.show');
-
-        Route::post(
-            '/requests/{requestId}/award',
-            [CustomerMarketplaceRequestController::class, 'awardQuotation']
-        )->name('requests.award');
-
-        Route::post(
-            '/requests/{requestId}/cancel',
-            [CustomerMarketplaceRequestController::class, 'cancel']
-        )->name('requests.cancel');
-
-        Route::get(
-            '/notifications',
-            [CustomerNotificationController::class, 'index']
-        )->name('notifications.index');
-
-        Route::patch(
-            '/notifications/{notificationId}/read',
-            [CustomerNotificationController::class, 'markAsRead']
-        )->name('notifications.read');
-
-        Route::delete(
-            '/notifications/{notificationId}',
-            [CustomerNotificationController::class, 'destroy']
-        )->name('notifications.destroy');
-
-        Route::delete(
-            '/notifications',
-            [CustomerNotificationController::class, 'destroyAll']
-        )->name('notifications.destroy-all');
+        Route::delete('/notifications', [
+            CustomerNotificationController::class,
+            'destroyAll',
+        ])->name('notifications.destroy-all');
     });
