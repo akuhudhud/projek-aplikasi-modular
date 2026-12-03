@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\CreditController;
 use App\Http\Controllers\Api\DrivingLicenseCatalogController;
 use App\Http\Controllers\Api\DrivingLicenseTypeController;
 use App\Http\Controllers\Api\RunnerController;
@@ -110,4 +111,30 @@ Route::get('/me/runner-application', [
 Route::post('/me/runner-application', [
     RunnerController::class,
     'apply',
+])->middleware(AuthenticateSession::class);
+
+/*
+|--------------------------------------------------------------------------
+| Runner Credit
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/me/credit', [
+    CreditController::class,
+    'balance',
+])->middleware(AuthenticateSession::class);
+
+Route::get('/me/credit/transactions', [
+    CreditController::class,
+    'transactions',
+])->middleware(AuthenticateSession::class);
+
+Route::get('/me/credit/top-ups', [
+    CreditController::class,
+    'topUpRequests',
+])->middleware(AuthenticateSession::class);
+
+Route::post('/me/credit/top-ups', [
+    CreditController::class,
+    'createTopUp',
 ])->middleware(AuthenticateSession::class);
