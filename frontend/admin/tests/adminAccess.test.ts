@@ -38,7 +38,8 @@ describe('Admin permission access', () => {
       'audit-logs',
       'driving-license-catalog',
       'marketplace-requests',
-      'marketplace-tasks'
+      'marketplace-tasks',
+      'custom-deliveries'
     ]);
   });
 
@@ -54,6 +55,34 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'runner-applications')).toBe(true);
     expect(canAccessPage(admin, 'audit-logs')).toBe(true);
     expect(canAccessPage(admin, 'identity-verifications')).toBe(false);
+  });
+
+  it('memberikan akses Custom Delivery dengan permission yang betul', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'custom_deliveries.view'
+    ]);
+
+    expect(
+      canAccessPage(admin, 'custom-deliveries')
+    ).toBe(true);
+
+    expect(
+      getAccessiblePages(admin)
+    ).toContain('custom-deliveries');
+  });
+
+  it('menolak akses Custom Delivery tanpa permission', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'accounts.view'
+    ]);
+
+    expect(
+      canAccessPage(admin, 'custom-deliveries')
+    ).toBe(false);
+
+    expect(
+      getAccessiblePages(admin)
+    ).not.toContain('custom-deliveries');
   });
 
   it('memberikan akses Marketplace Requests dengan permission yang betul', () => {
@@ -156,7 +185,8 @@ describe('Admin permission access', () => {
       'audit_logs.view',
       'driving_license_catalog.manage',
       'marketplace_requests.view',
-      'marketplace_tasks.view'
+      'marketplace_tasks.view',
+      'custom_deliveries.view'
     ]);
 
     expect(getAccessiblePages(user)).toEqual([]);
@@ -169,6 +199,9 @@ describe('Admin permission access', () => {
     ).toBe(false);
     expect(
       canAccessPage(user, 'marketplace-tasks')
+    ).toBe(false);
+    expect(
+      canAccessPage(user, 'custom-deliveries')
     ).toBe(false);
   });
 
@@ -186,6 +219,9 @@ describe('Admin permission access', () => {
     ).toBe(false);
     expect(
       canAccessPage(admin, 'marketplace-tasks')
+    ).toBe(false);
+    expect(
+      canAccessPage(admin, 'custom-deliveries')
     ).toBe(false);
   });
 });
