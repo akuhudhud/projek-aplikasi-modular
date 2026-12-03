@@ -4,6 +4,10 @@ import axios from 'axios';
 import type {
     RunnerAccount,
     RunnerPagination,
+    RunnerTask,
+    RunnerMarketplaceRequest,
+    RunnerMarketplaceRequestDetail,
+    RunnerQuotation,
     RunnerPublicProfile,
     RunnerNotification,
     RunnerCustomDelivery,
@@ -31,6 +35,34 @@ interface LoginPayload {
     phone?: string;
     email?: string;
     password: string;
+}
+
+interface TasksData {
+    tasks: RunnerTask[];
+    pagination: RunnerPagination;
+    summary?: {
+        completed_total: number;
+    };
+}
+
+interface MarketplaceRequestsData {
+    requests: RunnerMarketplaceRequest[];
+    pagination: RunnerPagination;
+}
+
+interface MarketplaceRequestData {
+    request: RunnerMarketplaceRequestDetail;
+}
+
+interface QuotationData {
+    quotation: RunnerQuotation & {
+        request_id: string;
+        runner_account_id: number | string;
+    };
+}
+
+interface TaskData {
+    task: RunnerTask;
 }
 
 interface ProfileData {
@@ -101,8 +133,6 @@ function customDeliveryUrl(customDeliveryId: string): string {
 }
 
 export const runnerApi = {
-    /* Authentication */
-
     async login(payload: LoginPayload): Promise<RunnerAccount> {
         const response = await api.post<ApiResponse<AccountData>>(
             '/web/auth/login',
@@ -124,7 +154,70 @@ export const runnerApi = {
         await api.post('/web/auth/logout');
     },
 
-    /* Notifications */
+    async getTasks(page = 1): Promise<TasksData> {
+        const response = await api.get<ApiResponse<TasksData>>(
+            '/web/runner/tasks',
+            {
+                params: { page },
+            },
+        );
+
+        return response.data.data;
+    },
+
+    async getTaskHistory(page = 1): Promise<TasksData> {
+        const response = await api.get<ApiResponse<TasksData>>(
+            '/web/runner/tasks/history',
+            {
+                params: { page },
+            },
+        );
+
+        return response.data.data;
+    },
+
+    async startTask(taskId: string): Promise<RunnerTask> {
+        const response = await api.post<ApiResponse<TaskData>>(
+            `/web/runner/tasks/${encodeURIComponent(taskId)}/start`,
+        );
+
+        return response.data.data.task;
+    },
+
+    async arriveTask(
+        taskId: string,
+        coordinates: {
+            latitude: number;
+            longitude: number;
+        },
+    ): Promise<RunnerTask> {
+        const response = await api.post<ApiResponse<TaskData>>(
+            `/web/runner/tasks/${encodeURIComponent(taskId)}/arrive`,
+            coordinates,
+        );
+
+        return response.data.data.task;
+    },
+
+    async completeTask(
+        taskId: string,
+        completionProof: File,
+    ): Promise<RunnerTask> {
+        const formData = new FormData();
+
+        formData.append(
+            'completion_proof',
+            completionProof,
+            completionProof.name,
+        );
+
+        const response = await api.post<ApiResponse<TaskData>>(
+            `/web/runner/tasks/${encodeURIComponent(taskId)}/complete`,
+            formData,
+        );
+
+        return response.data.data.task;
+    },
 
     async getNotifications(page = 1): Promise<NotificationsData> {
         const response = await api.get<ApiResponse<NotificationsData>>(
@@ -143,6 +236,50 @@ export const runnerApi = {
         await api.patch(
             `/web/runner/notifications/${encodeURIComponent(notificationId)}/read`,
         );
+    },
+
+    /* Legacy Marketplace API - dikekalkan sementara migrasi UI */
+
+    async getAvailableRequests(
+        page = 1,
+    ): Promise<MarketplaceRequestsData> {
+        const response = await api.get<ApiResponse<MarketplaceRequestsData>>(
+            '/web/runner/requests',
+            {
+                params: {
+                    view: 'available',
+                    page,
+                },
+            },
+        );
+
+        return response.data.data;
+    },
+
+    async getRequest(
+        requestId: string,
+    ): Promise<RunnerMarketplaceRequestDetail> {
+        const response = await api.get<ApiResponse<MarketplaceRequestData>>(
+            `/web/runner/requests/${encodeURIComponent(requestId)}`,
+        );
+
+        return response.data.data.request;
+    },
+
+    async submitQuotation(
+        requestId: string,
+        payload: {
+            amount: number;
+            currency?: string;
+            message?: string | null;
+        },
+    ): Promise<QuotationData['quotation']> {
+        const response = await api.post<ApiResponse<QuotationData>>(
+            `/web/runner/requests/${encodeURIComponent(requestId)}/quotations`,
+            payload,
+        );
+
+        return response.data.data.quotation;
     },
 
     /* Custom Delivery - Listing */
