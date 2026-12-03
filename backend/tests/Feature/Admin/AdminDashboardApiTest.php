@@ -4,7 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Account;
 use App\Models\AccountPermission;
-use App\Models\CoreTask;
+use App\Models\CustomDelivery;
 use App\Models\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -38,8 +38,10 @@ class AdminDashboardApiTest extends TestCase
         ]);
     }
 
-    private function authenticate(Account $account, string $token): void
-    {
+    private function authenticate(
+        Account $account,
+        string $token
+    ): void {
         Session::create([
             'id' => (string) Str::uuid(),
             'account_id' => $account->id,
@@ -59,19 +61,28 @@ class AdminDashboardApiTest extends TestCase
         ]);
     }
 
-    private function createTask(
+    private function createDelivery(
+        Account $customer,
         string $status,
         ?string $completedAt = null
-    ): CoreTask {
-        return CoreTask::create([
-            'task_id' => (string) Str::uuid(),
-            'module_key' => 'DashboardTest',
-            'task_type' => 'TEST_TASK',
-            'source_type' => 'dashboard_test',
-            'source_id' => (string) Str::uuid(),
-            'created_by_account_id' => null,
-            'assigned_account_id' => null,
-            'generic_status' => $status,
+    ): CustomDelivery {
+        return CustomDelivery::create([
+            'custom_delivery_id' => (string) Str::uuid(),
+            'customer_account_id' => $customer->id,
+            'source_type' => CustomDelivery::SOURCE_CUSTOMER_APP,
+            'task_class' => CustomDelivery::TASK_CLASS_PICKUP_DELIVERY,
+            'description' => 'Dashboard test delivery',
+            'pickup_location_snapshot' => [
+                'address' => 'Pickup Test',
+                'latitude' => 6.1,
+                'longitude' => 116.1,
+            ],
+            'delivery_location_snapshot' => [
+                'address' => 'Drop Test',
+                'latitude' => 6.2,
+                'longitude' => 116.2,
+            ],
+            'status' => $status,
             'completed_at' => $completedAt,
         ]);
     }
@@ -130,10 +141,14 @@ class AdminDashboardApiTest extends TestCase
 
         $completedAt = now()->subHours(2);
 
-        $this->createTask(CoreTask::STATUS_OPEN);
+        $this->createDelivery(
+            $activeUser,
+            CustomDelivery::STATUS_OPEN
+        );
 
-        $this->createTask(
-            CoreTask::STATUS_COMPLETED,
+        $this->createDelivery(
+            $activeUser,
+            CustomDelivery::STATUS_COMPLETED,
             $completedAt->toDateTimeString()
         );
 
