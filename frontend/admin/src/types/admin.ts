@@ -6,8 +6,6 @@ export type AdminPage =
   | 'identity-verifications'
   | 'driving-license-catalog'
   | 'audit-logs'
-  | 'marketplace-requests'
-  | 'marketplace-tasks'
   | 'custom-deliveries';
 
 export interface AdminAccount {
