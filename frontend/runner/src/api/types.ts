@@ -1,3 +1,4 @@
+
 export type RunnerStatus =
     | 'NOT_RUNNER'
     | 'PENDING'
@@ -100,13 +101,6 @@ export interface RunnerPublicProfile {
     views_count: number;
     created_at?: string | null;
     updated_at?: string | null;
-}
-
-export interface RunnerProfileAnalytics {
-    profile_views: number;
-    requests_from_profile: number;
-    quotations_for_profile_requests: number;
-    completed_tasks_from_profile_requests: number;
 }
 
 export interface RunnerNotification {
