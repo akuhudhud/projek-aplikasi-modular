@@ -152,10 +152,12 @@ class PlatformFeeService
             (string) $setting->fee_rate
         );
 
-        $delivery->platform_fee_rate = $breakdown['fee_rate'];
-        $delivery->platform_fee_amount = $breakdown['platform_fee'];
-        $delivery->customer_total = $breakdown['customer_total'];
-        $delivery->fee_debit_status = CustomDelivery::FEE_DEBIT_NOT_DUE;
+        $delivery->forceFill([
+            'platform_fee_rate' => $breakdown['fee_rate'],
+            'platform_fee_amount' => $breakdown['platform_fee'],
+            'customer_total' => $breakdown['customer_total'],
+            'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
+        ]);
 
         $delivery->save();
 
