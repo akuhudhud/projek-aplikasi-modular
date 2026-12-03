@@ -1,3 +1,4 @@
+
 <?php
 
 /*
@@ -17,8 +18,6 @@ require __DIR__.'/api/identity.php';
 require __DIR__.'/api/runner.php';
 
 require __DIR__.'/api/tasks.php';
-
-require __DIR__.'/api/marketplace.php';
 
 require __DIR__.'/api/custom_delivery.php';
 
