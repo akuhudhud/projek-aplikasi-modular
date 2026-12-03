@@ -16,6 +16,11 @@ const pageTitles: Record<AdminPage, string> = {
   'identity-verifications': 'Pengesahan Identiti',
   'audit-logs': 'Log Audit',
   'driving-license-catalog': 'Katalog Lesen Memandu',
+
+  // Kekalkan sementara sehingga migrasi Marketplace selesai.
+  'marketplace-requests': 'Marketplace Requests',
+  'marketplace-tasks': 'Marketplace Tasks',
+
   'custom-deliveries': 'Custom Delivery'
 };
 
