@@ -65,7 +65,7 @@ describe('Admin Service Worker', () => {
     expect(worker.handlers.notificationclick).toBeTypeOf('function');
   });
 
-  it('displays a valid notification with an allowlisted page', async () => {
+  it('displays a Custom Delivery notification with an allowlisted page', async () => {
     const worker = createWorkerHarness();
 
     let pending: Promise<unknown> | undefined;
@@ -74,10 +74,10 @@ describe('Admin Service Worker', () => {
       data: {
         json: () => ({
           title: 'SUPER RUNNER',
-          message: 'Permintaan baharu diterima.',
-          event: 'request.created',
+          message: 'Custom Delivery baharu diterima.',
+          event: 'custom_delivery.created',
           severity: 'WARNING',
-          action_path: '/marketplace-requests',
+          action_path: '/custom-deliveries',
         }),
       },
       waitUntil: (promise: Promise<unknown>) => {
@@ -90,11 +90,11 @@ describe('Admin Service Worker', () => {
     expect(worker.showNotification).toHaveBeenCalledWith(
       'SUPER RUNNER',
       expect.objectContaining({
-        body: 'Permintaan baharu diterima.',
-        tag: 'request.created',
+        body: 'Custom Delivery baharu diterima.',
+        tag: 'custom_delivery.created',
         requireInteraction: false,
         data: {
-          page: 'marketplace-requests',
+          page: 'custom-deliveries',
         },
       }),
     );
@@ -130,6 +130,36 @@ describe('Admin Service Worker', () => {
     );
   });
 
+  it('rejects the removed Marketplace notification destination', async () => {
+    const worker = createWorkerHarness();
+
+    let pending: Promise<unknown> | undefined;
+
+    worker.handlers.push({
+      data: {
+        json: () => ({
+          title: 'Old notification',
+          message: 'Old Marketplace event.',
+          action_path: '/marketplace-requests',
+        }),
+      },
+      waitUntil: (promise: Promise<unknown>) => {
+        pending = promise;
+      },
+    });
+
+    await pending;
+
+    expect(worker.showNotification).toHaveBeenCalledWith(
+      'Old notification',
+      expect.objectContaining({
+        data: {
+          page: null,
+        },
+      }),
+    );
+  });
+
   it('does not navigate for an untrusted notification destination', async () => {
     const worker = createWorkerHarness();
 
@@ -152,7 +182,7 @@ describe('Admin Service Worker', () => {
     expect(worker.openWindow).not.toHaveBeenCalled();
   });
 
-  it('opens the application root with a valid notification page', async () => {
+  it('opens the application root with a valid Custom Delivery page', async () => {
     const worker = createWorkerHarness();
 
     let pending: Promise<unknown> | undefined;
@@ -160,7 +190,7 @@ describe('Admin Service Worker', () => {
     worker.handlers.notificationclick({
       notification: {
         data: {
-          page: 'marketplace-requests',
+          page: 'custom-deliveries',
         },
         close: vi.fn(),
       },
@@ -172,7 +202,7 @@ describe('Admin Service Worker', () => {
     await pending;
 
     expect(worker.openWindow).toHaveBeenCalledWith(
-      'https://admin.superrunner.my/?admin_notification_page=marketplace-requests',
+      'https://admin.superrunner.my/?admin_notification_page=custom-deliveries',
     );
   });
 
