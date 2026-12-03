@@ -95,7 +95,7 @@ class AdminOperationalNotificationServiceTest extends TestCase
 
         $this->grantPermission(
             $admin,
-            'marketplace_requests.view'
+            'custom_deliveries.view'
         );
 
         $this->grantPermission(
@@ -104,17 +104,17 @@ class AdminOperationalNotificationServiceTest extends TestCase
         );
 
         $requestSent = $this->service->notifyAdmins(
-            event: 'marketplace.request_created',
+            event: 'custom_delivery.request_created',
             category: AdminOperationalNotification::CATEGORY_REQUEST,
             title: 'Permintaan baharu',
-            message: 'Permintaan Marketplace baharu.',
+            message: 'Permintaan Custom Delivery baharu.',
         );
 
         $taskSent = $this->service->notifyAdmins(
-            event: 'marketplace.task_started',
+            event: 'custom_delivery.task_started',
             category: AdminOperationalNotification::CATEGORY_TASK,
             title: 'Tugasan bermula',
-            message: 'Tugasan Marketplace bermula.',
+            message: 'Tugasan Custom Delivery bermula.',
         );
 
         $identitySent = $this->service->notifyAdmins(
@@ -125,9 +125,9 @@ class AdminOperationalNotificationServiceTest extends TestCase
         );
 
         $this->assertSame(1, $requestSent);
-        $this->assertSame(0, $taskSent);
+        $this->assertSame(1, $taskSent);
         $this->assertSame(1, $identitySent);
-        $this->assertSame(2, $this->notificationCount($admin));
+        $this->assertSame(3, $this->notificationCount($admin));
     }
 
     public function test_regular_user_does_not_receive_admin_notifications(): void
@@ -135,10 +135,10 @@ class AdminOperationalNotificationServiceTest extends TestCase
         $user = $this->createAccount('USER');
 
         $sent = $this->service->notifyAdmins(
-            event: 'marketplace.request_created',
+            event: 'custom_delivery.request_created',
             category: AdminOperationalNotification::CATEGORY_REQUEST,
             title: 'Permintaan baharu',
-            message: 'Permintaan Marketplace baharu.',
+            message: 'Permintaan Custom Delivery baharu.',
         );
 
         $this->assertSame(0, $sent);
@@ -153,10 +153,10 @@ class AdminOperationalNotificationServiceTest extends TestCase
         );
 
         $sent = $this->service->notifyAdmins(
-            event: 'marketplace.request_created',
+            event: 'custom_delivery.request_created',
             category: AdminOperationalNotification::CATEGORY_REQUEST,
             title: 'Permintaan baharu',
-            message: 'Permintaan Marketplace baharu.',
+            message: 'Permintaan Custom Delivery baharu.',
         );
 
         $this->assertSame(0, $sent);
