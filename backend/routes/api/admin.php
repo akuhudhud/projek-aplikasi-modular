@@ -2,9 +2,7 @@
 
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AdminAccountDirectoryController;
-use App\Http\Controllers\Api\AdminCoreTaskController;
 use App\Http\Controllers\Api\AdminDashboardController;
-use App\Http\Controllers\Api\AdminMarketplaceRequestController;
 use App\Http\Controllers\Api\AdminNotificationController;
 use App\Http\Controllers\Api\AdminPushSubscriptionController;
 use App\Http\Controllers\Api\AdminRunnerDirectoryController;
@@ -134,50 +132,6 @@ Route::post('/admin/accounts/{accountId}/unsuspend', [
 ])->middleware([
     AuthenticateSession::class,
     'admin.permission:accounts.unsuspend',
-]);
-
-/*
-|--------------------------------------------------------------------------
-| Marketplace Requests Management
-|--------------------------------------------------------------------------
-*/
-
-Route::get('/admin/marketplace-requests', [
-    AdminMarketplaceRequestController::class,
-    'index',
-])->middleware([
-    AuthenticateSession::class,
-    'admin.permission:marketplace_requests.view',
-]);
-
-Route::get('/admin/marketplace-requests/{requestId}', [
-    AdminMarketplaceRequestController::class,
-    'show',
-])->middleware([
-    AuthenticateSession::class,
-    'admin.permission:marketplace_requests.view',
-]);
-
-/*
-|--------------------------------------------------------------------------
-| Marketplace Core Tasks Monitoring
-|--------------------------------------------------------------------------
-*/
-
-Route::get('/admin/marketplace-tasks', [
-    AdminCoreTaskController::class,
-    'index',
-])->middleware([
-    AuthenticateSession::class,
-    'admin.permission:marketplace_tasks.view',
-]);
-
-Route::get('/admin/marketplace-tasks/{taskId}', [
-    AdminCoreTaskController::class,
-    'show',
-])->middleware([
-    AuthenticateSession::class,
-    'admin.permission:marketplace_tasks.view',
 ]);
 
 /*
