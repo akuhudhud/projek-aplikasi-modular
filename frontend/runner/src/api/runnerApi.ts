@@ -9,7 +9,6 @@ import type {
     RunnerMarketplaceRequestDetail,
     RunnerQuotation,
     RunnerPublicProfile,
-    RunnerProfileAnalytics,
     RunnerNotification,
     RunnerCustomDelivery,
     RunnerCustomDeliveryQuotation,
@@ -68,10 +67,6 @@ interface TaskData {
 
 interface ProfileData {
     profile: RunnerPublicProfile | null;
-}
-
-interface AnalyticsData {
-    analytics: RunnerProfileAnalytics;
 }
 
 interface NotificationsData {
@@ -512,13 +507,5 @@ export const runnerApi = {
         }
 
         return response.data.data.profile;
-    },
-
-    async getProfileAnalytics(): Promise<RunnerProfileAnalytics> {
-        const response = await api.get<ApiResponse<AnalyticsData>>(
-            '/web/runner/profile/analytics',
-        );
-
-        return response.data.data.analytics;
     },
 };
