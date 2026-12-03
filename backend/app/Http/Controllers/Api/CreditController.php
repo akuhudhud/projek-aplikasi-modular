@@ -117,6 +117,8 @@ class CreditController extends Controller
         $validated = $request->validate([
             'amount' => [
                 'required',
+                'numeric',
+                'gt:0',
                 'regex:/^\d{1,10}(?:\.\d{1,2})?$/',
             ],
             'payment_reference' => [
