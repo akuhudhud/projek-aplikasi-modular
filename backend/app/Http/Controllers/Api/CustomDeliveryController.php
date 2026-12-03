@@ -187,27 +187,22 @@ class CustomDeliveryController extends Controller
             }
 
             $quotations = $delivery->quotations
-                ->map(fn (Model $quotation): ?array =>
-                    $quotation instanceof CustomDeliveryQuotation
+                ->map(fn (CustomDeliveryQuotation $quotation): array => [
+                    'quotation_id' => $quotation->quotation_id,
+                    'amount' => $quotation->amount,
+                    'currency' => $quotation->currency,
+                    'message' => $quotation->message,
+                    'status' => $quotation->status,
+                    'expires_at' => $quotation->expires_at,
+                    'accepted_at' => $quotation->accepted_at,
+                    'withdrawn_at' => $quotation->withdrawn_at,
+                    'created_at' => $quotation->created_at,
+                    'runner_profile' => $quotation->runner
                         ? [
-                            'quotation_id' => $quotation->quotation_id,
-                            'amount' => $quotation->amount,
-                            'currency' => $quotation->currency,
-                            'message' => $quotation->message,
-                            'status' => $quotation->status,
-                            'expires_at' => $quotation->expires_at,
-                            'accepted_at' => $quotation->accepted_at,
-                            'withdrawn_at' => $quotation->withdrawn_at,
-                            'created_at' => $quotation->created_at,
-                            'runner_profile' => $quotation->runner
-                                ? [
-                                    'profile_name' => $quotation->runner->profile_name,
-                                ]
-                                : null,
+                            'profile_name' => $quotation->runner->profile_name,
                         ]
-                        : null
-                )
-                ->filter()
+                        : null,
+                ])
                 ->values();
 
             return response()->json([
