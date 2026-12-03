@@ -51,23 +51,17 @@ class CustomDelivery extends Model
         'expires_at',
         'awarded_at',
         'assigned_at',
-
         'started_at',
-
         'pickup_arrived_at',
         'pickup_latitude',
         'pickup_longitude',
-
         'picked_up_at',
-
         'drop_arrived_at',
         'drop_latitude',
         'drop_longitude',
-
         'completed_at',
         'completion_proof_path',
         'cancelled_at',
-
         'platform_fee_rate',
         'platform_fee_amount',
         'customer_total',
@@ -80,33 +74,29 @@ class CustomDelivery extends Model
         return [
             'pickup_location_snapshot' => 'array',
             'delivery_location_snapshot' => 'array',
-
             'expires_at' => 'datetime',
             'awarded_at' => 'datetime',
             'assigned_at' => 'datetime',
-
             'started_at' => 'datetime',
-
             'pickup_arrived_at' => 'datetime',
             'pickup_latitude' => 'decimal:7',
             'pickup_longitude' => 'decimal:7',
-
             'picked_up_at' => 'datetime',
-
             'drop_arrived_at' => 'datetime',
             'drop_latitude' => 'decimal:7',
             'drop_longitude' => 'decimal:7',
-
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'fee_debited_at' => 'datetime',
-
             'platform_fee_rate' => 'decimal:4',
             'platform_fee_amount' => 'decimal:2',
             'customer_total' => 'decimal:2',
         ];
     }
 
+    /**
+     * @return BelongsTo<Account, $this>
+     */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(
@@ -116,6 +106,9 @@ class CustomDelivery extends Model
         );
     }
 
+    /**
+     * @return BelongsTo<Account, $this>
+     */
     public function targetRunner(): BelongsTo
     {
         return $this->belongsTo(
@@ -125,6 +118,9 @@ class CustomDelivery extends Model
         );
     }
 
+    /**
+     * @return BelongsTo<Account, $this>
+     */
     public function assignedRunner(): BelongsTo
     {
         return $this->belongsTo(
@@ -134,6 +130,9 @@ class CustomDelivery extends Model
         );
     }
 
+    /**
+     * @return HasMany<CustomDeliveryQuotation, $this>
+     */
     public function quotations(): HasMany
     {
         return $this->hasMany(
@@ -143,6 +142,9 @@ class CustomDelivery extends Model
         );
     }
 
+    /**
+     * @return BelongsTo<CustomDeliveryQuotation, $this>
+     */
     public function winningQuotation(): BelongsTo
     {
         return $this->belongsTo(
