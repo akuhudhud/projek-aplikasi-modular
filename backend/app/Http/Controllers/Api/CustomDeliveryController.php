@@ -45,13 +45,10 @@ class CustomDeliveryController extends Controller
             $deliveries = match ($view) {
                 'available' => $this->customDeliveryService
                     ->availableForRunner($account, $perPage),
-
                 'assigned' => $this->customDeliveryService
                     ->forRunner($account, $perPage),
-
                 'history' => $this->customDeliveryService
                     ->historyForRunner($account, $perPage),
-
                 default => $this->customDeliveryService
                     ->forCustomer($account, $perPage),
             };
@@ -438,16 +435,23 @@ class CustomDeliveryController extends Controller
 
         $canViewContactDetails = $isCustomer || $isAssignedRunner;
 
-        $pickupSnapshot = $delivery->pickup_location_snapshot;
-        $deliverySnapshot = $delivery->delivery_location_snapshot;
+        $pickupSnapshot = json_decode(
+            (string) $delivery->getRawOriginal('pickup_location_snapshot'),
+            true
+        );
 
-        $pickupSnapshot = is_array($pickupSnapshot)
-            ? $pickupSnapshot
-            : [];
+        $deliverySnapshot = json_decode(
+            (string) $delivery->getRawOriginal('delivery_location_snapshot'),
+            true
+        );
 
-        $deliverySnapshot = is_array($deliverySnapshot)
-            ? $deliverySnapshot
-            : [];
+        if (!is_array($pickupSnapshot)) {
+            $pickupSnapshot = [];
+        }
+
+        if (!is_array($deliverySnapshot)) {
+            $deliverySnapshot = [];
+        }
 
         if (!$canViewContactDetails) {
             unset(
