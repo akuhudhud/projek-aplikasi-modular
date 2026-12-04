@@ -6,11 +6,14 @@ import {
 
 import axios from 'axios';
 
-import {
-    customerApi,
-    type CustomerAwardQuotationResult,
-    type CustomerOwnMarketplaceRequest,
+import type {
+    CustomerOwnMarketplaceRequest,
 } from '../../api';
+
+import {
+    customerCustomDeliveryApi,
+    type CustomerCustomDelivery,
+} from '../custom-delivery/customerCustomDeliveryApi';
 
 type CustomerRequestsState = {
     requests: CustomerOwnMarketplaceRequest[];
@@ -30,7 +33,7 @@ type CustomerRequestsActions = {
     cancelRequest: (requestId: string) => Promise<void>;
     handleQuotationAwarded: (
         requestId: string,
-        result: CustomerAwardQuotationResult,
+        result: CustomerCustomDelivery,
     ) => void;
     clearActionMessages: () => void;
 };
@@ -42,6 +45,30 @@ type UseCustomerRequestsOptions = {
     enabled: boolean;
     onQuotationAwarded?: () => void;
 };
+
+function mapDeliveryToRequest(
+    delivery: CustomerCustomDelivery,
+): CustomerOwnMarketplaceRequest {
+    return {
+        request_id: delivery.custom_delivery_id,
+        task_class: 'PICKUP_DELIVERY',
+        description: delivery.description,
+        pickup_location_snapshot:
+            delivery.pickup_location_snapshot,
+        delivery_location_snapshot:
+            delivery.delivery_location_snapshot,
+        task_location_snapshot: null,
+        status: delivery.status,
+        expires_at: delivery.expires_at,
+        awarded_at: delivery.awarded_at,
+        cancelled_at:
+            delivery.status === 'CANCELLED'
+                ? delivery.updated_at
+                : null,
+        created_at: delivery.created_at,
+        updated_at: delivery.updated_at,
+    };
+}
 
 export function useCustomerRequests({
     enabled,
@@ -76,20 +103,34 @@ export function useCustomerRequests({
         setLoading(true);
         setError('');
 
-        customerApi.getRequests(currentPage)
+        customerCustomDeliveryApi.list(currentPage)
             .then((result) => {
                 if (!mounted) {
                     return;
                 }
 
-                setRequests(result.requests);
+                setRequests(
+                    result.custom_deliveries.map(
+                        mapDeliveryToRequest,
+                    ),
+                );
+
                 setTotal(result.pagination.total);
                 setLastPage(result.pagination.last_page);
             })
-            .catch(() => {
-                if (mounted) {
+            .catch((requestError: unknown) => {
+                if (!mounted) {
+                    return;
+                }
+
+                if (axios.isAxiosError(requestError)) {
                     setError(
-                        'Tidak berjaya memuatkan senarai Open Request.',
+                        requestError.response?.data?.message
+                        ?? 'Tidak berjaya memuatkan senarai Custom Delivery.',
+                    );
+                } else {
+                    setError(
+                        'Tidak berjaya memuatkan senarai Custom Delivery.',
                     );
                 }
             })
@@ -118,89 +159,41 @@ export function useCustomerRequests({
     }, []);
 
     const cancelRequest = useCallback(
-        async (requestId: string): Promise<void> => {
-            if (cancellingRequestId !== null) {
-                return;
-            }
-
-            const confirmed = window.confirm(
-                'Adakah anda pasti mahu membatalkan Open Request ini?',
+        async (_requestId: string): Promise<void> => {
+            setActionError(
+                'Pembatalan Custom Delivery belum tersedia.',
             );
-
-            if (!confirmed) {
-                return;
-            }
-
-            setCancellingRequestId(requestId);
-            setActionMessage('');
-            setActionError('');
-
-            try {
-                const result = await customerApi.cancelRequest(
-                    requestId,
-                );
-
-                setRequests((current) =>
-                    current.map((request) =>
-                        request.request_id === requestId
-                            ? {
-                                ...request,
-                                status: result.status,
-                                cancelled_at: result.cancelled_at,
-                                updated_at: result.updated_at,
-                            }
-                            : request,
-                    ),
-                );
-
-                setActionMessage(
-                    'Open Request berjaya dibatalkan.',
-                );
-            } catch (requestError) {
-                if (axios.isAxiosError(requestError)) {
-                    setActionError(
-                        requestError.response?.data?.message ??
-                            'Tidak berjaya membatalkan Open Request.',
-                    );
-                } else {
-                    setActionError(
-                        'Ralat berlaku. Sila cuba semula.',
-                    );
-                }
-            } finally {
-                setCancellingRequestId(null);
-            }
         },
-        [cancellingRequestId],
+        [],
     );
 
     const handleQuotationAwarded = useCallback(
         (
             requestId: string,
-            result: CustomerAwardQuotationResult,
+            result: CustomerCustomDelivery,
         ) => {
             setRequests((current) =>
                 current.map((request) =>
                     request.request_id === requestId
                         ? {
                             ...request,
-                            status: result.request.status,
-                            awarded_at: result.request.awarded_at,
-                            updated_at: result.request.updated_at,
+                            status: result.status,
+                            awarded_at: result.awarded_at,
+                            updated_at: result.updated_at,
                         }
                         : request,
                 ),
             );
 
             setActionError('');
-
             setActionMessage(
-                `Runner berjaya dipilih. Core Task: ${result.task.task_id}`,
+                'Runner berjaya dipilih. Custom Delivery kini diteruskan menggunakan rekod yang sama.',
             );
 
             onQuotationAwarded?.();
+            refresh();
         },
-        [onQuotationAwarded],
+        [onQuotationAwarded, refresh],
     );
 
     return {
