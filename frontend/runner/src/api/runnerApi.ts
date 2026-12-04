@@ -9,6 +9,7 @@ import type {
     RunnerMarketplaceRequestDetail,
     RunnerQuotation,
     RunnerPublicProfile,
+    RunnerProfileAnalytics,
     RunnerNotification,
     RunnerCustomDelivery,
     RunnerCustomDeliveryQuotation,
@@ -69,6 +70,10 @@ interface ProfileData {
     profile: RunnerPublicProfile | null;
 }
 
+interface ProfileAnalyticsData {
+    analytics: RunnerProfileAnalytics;
+}
+
 interface NotificationsData {
     notifications: RunnerNotification[];
     summary: {
@@ -96,9 +101,7 @@ const api = axios.create({
 });
 
 function isProtectedSessionEndpoint(url?: string): boolean {
-    if (!url) {
-        return false;
-    }
+    if (!url) return false;
 
     const pathname = url.split('?')[0].replace(/\/+$/, '');
 
@@ -138,7 +141,6 @@ export const runnerApi = {
             '/web/auth/login',
             payload,
         );
-
         return response.data.data.account;
     },
 
@@ -146,7 +148,6 @@ export const runnerApi = {
         const response = await api.get<ApiResponse<AccountData>>(
             '/web/auth/me',
         );
-
         return response.data.data.account;
     },
 
@@ -157,22 +158,16 @@ export const runnerApi = {
     async getTasks(page = 1): Promise<TasksData> {
         const response = await api.get<ApiResponse<TasksData>>(
             '/web/runner/tasks',
-            {
-                params: { page },
-            },
+            { params: { page } },
         );
-
         return response.data.data;
     },
 
     async getTaskHistory(page = 1): Promise<TasksData> {
         const response = await api.get<ApiResponse<TasksData>>(
             '/web/runner/tasks/history',
-            {
-                params: { page },
-            },
+            { params: { page } },
         );
-
         return response.data.data;
     },
 
@@ -180,7 +175,6 @@ export const runnerApi = {
         const response = await api.post<ApiResponse<TaskData>>(
             `/web/runner/tasks/${encodeURIComponent(taskId)}/start`,
         );
-
         return response.data.data.task;
     },
 
@@ -195,7 +189,6 @@ export const runnerApi = {
             `/web/runner/tasks/${encodeURIComponent(taskId)}/arrive`,
             coordinates,
         );
-
         return response.data.data.task;
     },
 
@@ -204,7 +197,6 @@ export const runnerApi = {
         completionProof: File,
     ): Promise<RunnerTask> {
         const formData = new FormData();
-
         formData.append(
             'completion_proof',
             completionProof,
@@ -215,18 +207,14 @@ export const runnerApi = {
             `/web/runner/tasks/${encodeURIComponent(taskId)}/complete`,
             formData,
         );
-
         return response.data.data.task;
     },
 
     async getNotifications(page = 1): Promise<NotificationsData> {
         const response = await api.get<ApiResponse<NotificationsData>>(
             '/web/runner/notifications',
-            {
-                params: { page },
-            },
+            { params: { page } },
         );
-
         return response.data.data;
     },
 
@@ -238,7 +226,7 @@ export const runnerApi = {
         );
     },
 
-    /* Legacy Marketplace API - dikekalkan sementara migrasi UI */
+    /* Legacy Marketplace API */
 
     async getAvailableRequests(
         page = 1,
@@ -252,7 +240,6 @@ export const runnerApi = {
                 },
             },
         );
-
         return response.data.data;
     },
 
@@ -262,7 +249,6 @@ export const runnerApi = {
         const response = await api.get<ApiResponse<MarketplaceRequestData>>(
             `/web/runner/requests/${encodeURIComponent(requestId)}`,
         );
-
         return response.data.data.request;
     },
 
@@ -278,7 +264,6 @@ export const runnerApi = {
             `/web/runner/requests/${encodeURIComponent(requestId)}/quotations`,
             payload,
         );
-
         return response.data.data.quotation;
     },
 
@@ -290,17 +275,13 @@ export const runnerApi = {
     ): Promise<RunnerCustomDeliveryListResult> {
         const response = await api.get<
             ApiResponse<RunnerCustomDeliveryListResult>
-        >(
-            '/api/custom-deliveries',
-            {
-                params: {
-                    view: 'available',
-                    page,
-                    per_page: perPage,
-                },
+        >('/api/custom-deliveries', {
+            params: {
+                view: 'available',
+                page,
+                per_page: perPage,
             },
-        );
-
+        });
         return response.data.data;
     },
 
@@ -310,17 +291,13 @@ export const runnerApi = {
     ): Promise<RunnerCustomDeliveryListResult> {
         const response = await api.get<
             ApiResponse<RunnerCustomDeliveryListResult>
-        >(
-            '/api/custom-deliveries',
-            {
-                params: {
-                    view: 'assigned',
-                    page,
-                    per_page: perPage,
-                },
+        >('/api/custom-deliveries', {
+            params: {
+                view: 'assigned',
+                page,
+                per_page: perPage,
             },
-        );
-
+        });
         return response.data.data;
     },
 
@@ -330,17 +307,13 @@ export const runnerApi = {
     ): Promise<RunnerCustomDeliveryListResult> {
         const response = await api.get<
             ApiResponse<RunnerCustomDeliveryListResult>
-        >(
-            '/api/custom-deliveries',
-            {
-                params: {
-                    view: 'history',
-                    page,
-                    per_page: perPage,
-                },
+        >('/api/custom-deliveries', {
+            params: {
+                view: 'history',
+                page,
+                per_page: perPage,
             },
-        );
-
+        });
         return response.data.data;
     },
 
@@ -349,10 +322,7 @@ export const runnerApi = {
     ): Promise<RunnerCustomDeliveryDetailResult> {
         const response = await api.get<
             ApiResponse<RunnerCustomDeliveryDetailResult>
-        >(
-            customDeliveryUrl(customDeliveryId),
-        );
-
+        >(customDeliveryUrl(customDeliveryId));
         return response.data.data;
     },
 
@@ -368,7 +338,6 @@ export const runnerApi = {
             `${customDeliveryUrl(customDeliveryId)}/quotations`,
             payload,
         );
-
         return response.data.data.quotation;
     },
 
@@ -381,7 +350,6 @@ export const runnerApi = {
         >(
             `${customDeliveryUrl(customDeliveryId)}/quotations/${encodeURIComponent(quotationId)}`,
         );
-
         return response.data.data.quotation;
     },
 
@@ -392,10 +360,7 @@ export const runnerApi = {
     ): Promise<Partial<RunnerCustomDelivery>> {
         const response = await api.post<
             ApiResponse<CustomDeliveryLifecycleData>
-        >(
-            `${customDeliveryUrl(customDeliveryId)}/start`,
-        );
-
+        >(`${customDeliveryUrl(customDeliveryId)}/start`);
         return response.data.data.custom_delivery;
     },
 
@@ -409,7 +374,6 @@ export const runnerApi = {
             `${customDeliveryUrl(customDeliveryId)}/arrive-pickup`,
             coordinates,
         );
-
         return response.data.data.custom_delivery;
     },
 
@@ -418,10 +382,7 @@ export const runnerApi = {
     ): Promise<Partial<RunnerCustomDelivery>> {
         const response = await api.post<
             ApiResponse<CustomDeliveryLifecycleData>
-        >(
-            `${customDeliveryUrl(customDeliveryId)}/confirm-pickup`,
-        );
-
+        >(`${customDeliveryUrl(customDeliveryId)}/confirm-pickup`);
         return response.data.data.custom_delivery;
     },
 
@@ -435,7 +396,6 @@ export const runnerApi = {
             `${customDeliveryUrl(customDeliveryId)}/arrive-drop`,
             coordinates,
         );
-
         return response.data.data.custom_delivery;
     },
 
@@ -444,7 +404,6 @@ export const runnerApi = {
         completionProof: File,
     ): Promise<Partial<RunnerCustomDelivery>> {
         const formData = new FormData();
-
         formData.append(
             'completion_proof',
             completionProof,
@@ -457,7 +416,6 @@ export const runnerApi = {
             `${customDeliveryUrl(customDeliveryId)}/complete`,
             formData,
         );
-
         return response.data.data.custom_delivery;
     },
 
@@ -468,12 +426,9 @@ export const runnerApi = {
             `${customDeliveryUrl(customDeliveryId)}/completion-proof`,
             {
                 responseType: 'blob',
-                headers: {
-                    Accept: 'image/*',
-                },
+                headers: { Accept: 'image/*' },
             },
         );
-
         return response.data;
     },
 
@@ -483,8 +438,14 @@ export const runnerApi = {
         const response = await api.get<ApiResponse<ProfileData>>(
             '/web/runner/profile',
         );
-
         return response.data.data.profile;
+    },
+
+    async getProfileAnalytics(): Promise<RunnerProfileAnalytics> {
+        const response = await api.get<ApiResponse<ProfileAnalyticsData>>(
+            '/web/runner/profile/analytics',
+        );
+        return response.data.data.analytics;
     },
 
     async saveProfile(
