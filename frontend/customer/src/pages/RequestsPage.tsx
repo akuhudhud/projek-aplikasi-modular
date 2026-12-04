@@ -42,13 +42,13 @@ function statusLabel(status: string): string {
         TO_PICKUP: 'Runner Menuju Pickup',
         ARRIVED_PICKUP: 'Runner Tiba di Pickup',
         TO_DROP: 'Dalam Penghantaran',
-        ARRIVED_DROP: 'Tiba di Lokasi Drop',
+        ARRIVED_DROP: 'Runner Tiba di Drop',
         COMPLETED: 'Selesai',
         CANCELLED: 'Dibatalkan',
         EXPIRED: 'Tamat Tempoh',
     };
 
-    return labels[status] ?? status.replaceAll('_', ' ');
+    return labels[status] ?? status.replace(/_/g, ' ');
 }
 
 export default function RequestsPage({
@@ -168,20 +168,9 @@ export default function RequestsPage({
                                         />
                                     </div>
 
-                                    {(request.status === 'OPEN'
-                                        || request.status === 'AWARDED'
-                                        || request.status === 'ASSIGNED'
-                                        || request.status === 'TO_PICKUP'
-                                        || request.status === 'ARRIVED_PICKUP'
-                                        || request.status === 'TO_DROP'
-                                        || request.status === 'ARRIVED_DROP') && (
+                                    {request.status === 'OPEN' && (
                                         <CustomerRequestQuotations
                                             requestId={request.request_id}
-                                            requestStatus={request.status}
-                                            autoExpand={
-                                                focusedRequest?.request_id ===
-                                                request.request_id
-                                            }
                                             onAwarded={onQuotationAwarded}
                                         />
                                     )}
@@ -189,27 +178,35 @@ export default function RequestsPage({
                             ))}
                         </div>
 
-                        <div className="customer-pagination">
-                            <button
-                                type="button"
-                                disabled={currentPage <= 1 || loading}
-                                onClick={() => onPageChange(currentPage - 1)}
-                            >
-                                Sebelum
-                            </button>
+                        {lastPage > 1 && (
+                            <div className="customer-pagination">
+                                <button
+                                    type="button"
+                                    disabled={currentPage <= 1 || loading}
+                                    onClick={() =>
+                                        onPageChange(currentPage - 1)
+                                    }
+                                >
+                                    Sebelum
+                                </button>
 
-                            <span>
-                                {currentPage} / {lastPage}
-                            </span>
+                                <span>
+                                    Halaman {currentPage} daripada {lastPage}
+                                </span>
 
-                            <button
-                                type="button"
-                                disabled={currentPage >= lastPage || loading}
-                                onClick={() => onPageChange(currentPage + 1)}
-                            >
-                                Seterusnya
-                            </button>
-                        </div>
+                                <button
+                                    type="button"
+                                    disabled={
+                                        currentPage >= lastPage || loading
+                                    }
+                                    onClick={() =>
+                                        onPageChange(currentPage + 1)
+                                    }
+                                >
+                                    Seterusnya
+                                </button>
+                            </div>
+                        )}
                     </>
                 )}
             </section>
