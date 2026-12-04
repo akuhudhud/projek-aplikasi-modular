@@ -66,25 +66,32 @@ class CreditWalletTaskAccessApiTest extends TestCase
         return $token;
     }
 
-    private function createDelivery(Account $customer): void
+    private function createDelivery(Account $customer): string
     {
         $token = $this->authenticate($customer);
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/custom-deliveries', [
-                'description' => 'Permintaan penghantaran ujian.',
-                'pickup_location_snapshot' => [
-                    'address' => 'Lokasi Pickup, Tuaran',
-                    'latitude' => 6.1750,
-                    'longitude' => 116.2350,
-                ],
-                'delivery_location_snapshot' => [
-                    'address' => 'Lokasi Drop, Tuaran',
-                    'latitude' => 6.1800,
-                    'longitude' => 116.2400,
-                ],
-            ])
-            ->assertCreated();
+        $response = $this->withHeader(
+            'Authorization',
+            'Bearer ' . $token
+        )->postJson('/api/custom-deliveries', [
+            'description' => 'Permintaan penghantaran ujian.',
+            'pickup_location_snapshot' => [
+                'address' => 'Lokasi Pickup, Tuaran',
+                'latitude' => 6.1750,
+                'longitude' => 116.2350,
+            ],
+            'delivery_location_snapshot' => [
+                'address' => 'Lokasi Drop, Tuaran',
+                'latitude' => 6.1800,
+                'longitude' => 116.2400,
+            ],
+        ]);
+
+        $response->assertCreated();
+
+        return (string) $response->json(
+            'data.custom_delivery.custom_delivery_id'
+        );
     }
 
     public function test_runner_with_zero_credit_cannot_browse_available_tasks(): void
@@ -100,7 +107,6 @@ class CreditWalletTaskAccessApiTest extends TestCase
             ->getJson('/api/custom-deliveries?view=available')
             ->assertUnprocessable()
             ->assertJsonPath('success', false);
-
     }
 
     public function test_runner_with_suspended_wallet_cannot_browse_available_tasks(): void
@@ -118,6 +124,27 @@ class CreditWalletTaskAccessApiTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer ' . $token)
             ->getJson('/api/custom-deliveries?view=available')
+            ->assertUnprocessable()
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_runner_with_zero_credit_cannot_open_targeted_open_delivery_directly(): void
+    {
+        $customer = $this->createAccount('Direct Access Customer');
+        $runner = $this->createRunner('0.00');
+
+        $deliveryId = $this->createDelivery($customer);
+
+        DB::table('custom_deliveries')
+            ->where('custom_delivery_id', $deliveryId)
+            ->update([
+                'target_runner_account_id' => $runner->id,
+            ]);
+
+        $token = $this->authenticate($runner);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/custom-deliveries/' . $deliveryId)
             ->assertUnprocessable()
             ->assertJsonPath('success', false);
     }
