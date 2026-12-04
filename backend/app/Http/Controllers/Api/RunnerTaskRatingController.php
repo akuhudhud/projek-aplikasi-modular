@@ -4,10 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Account;
-use App\Models\CoreTask;
-use App\Models\MarketplaceRequest;
+use App\Models\CustomDelivery;
 use App\Models\RunnerTaskRating;
-use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -15,17 +13,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use DomainException;
 
 class RunnerTaskRatingController extends Controller
 {
     public function storeOrUpdate(
         Request $request,
-        string $taskId
+        string $customDeliveryId
     ): JsonResponse {
-        /** @var Account|null $account */
         $account = $request->attributes->get('account');
 
-        if (!$account) {
+        if (!$account instanceof Account) {
             return $this->error('Unauthorized.', 401);
         }
 
@@ -40,64 +38,57 @@ class RunnerTaskRatingController extends Controller
             [$rating, $created] = DB::transaction(
                 function () use (
                     $account,
-                    $taskId,
+                    $customDeliveryId,
                     $validated,
                     $requireExisting
                 ): array {
-                    $task = CoreTask::query()
-                        ->whereKey($taskId)
+                    $delivery = CustomDelivery::query()
+                        ->where(
+                            'custom_delivery_id',
+                            $customDeliveryId
+                        )
                         ->lockForUpdate()
                         ->first();
 
-                    if (!$task) {
-                        throw (new ModelNotFoundException())
-                            ->setModel(CoreTask::class, [$taskId]);
-                    }
-
-                    if (
-                        $task->module_key !== 'Marketplace'
-                        || $task->task_type !== 'MARKETPLACE_SERVICE_REQUEST'
-                        || $task->source_type !== 'marketplace_request'
-                        || $task->generic_status !== CoreTask::STATUS_COMPLETED
-                        || $task->assigned_account_id === null
-                    ) {
-                        throw new DomainException(
-                            'Only completed Marketplace tasks can be rated.'
-                        );
-                    }
-
-                    $marketplaceRequest = MarketplaceRequest::query()
-                        ->whereKey($task->source_id)
-                        ->first();
-
-                    if (!$marketplaceRequest) {
+                    if (!$delivery) {
                         throw (new ModelNotFoundException())
                             ->setModel(
-                                MarketplaceRequest::class,
-                                [$task->source_id]
+                                CustomDelivery::class,
+                                [$customDeliveryId]
                             );
                     }
 
                     if (
-                        $marketplaceRequest->customer_account_id
-                        !== $account->id
+                        $delivery->customer_account_id !== $account->id
                     ) {
                         throw new AuthorizationException(
-                            'Only the customer who created this task can rate it.'
+                            'Only the customer who created this delivery can rate it.'
                         );
                     }
 
                     if (
-                        $marketplaceRequest->customer_account_id
-                        === $task->assigned_account_id
+                        $delivery->status !== CustomDelivery::STATUS_COMPLETED
+                        || !$delivery->assigned_runner_account_id
+                    ) {
+                        throw new DomainException(
+                            'Only completed Custom Deliveries can be rated.'
+                        );
+                    }
+
+                    if (
+                        $delivery->customer_account_id
+                        === $delivery->assigned_runner_account_id
                     ) {
                         throw new AuthorizationException(
-                            'A runner cannot rate their own task.'
+                            'A runner cannot rate their own delivery.'
                         );
                     }
 
                     $existing = RunnerTaskRating::query()
-                        ->where('task_id', $task->task_id)
+                        ->where(
+                            'custom_delivery_id',
+                            $delivery->custom_delivery_id
+                        )
                         ->lockForUpdate()
                         ->first();
 
@@ -105,19 +96,20 @@ class RunnerTaskRatingController extends Controller
                         if (
                             $existing->customer_account_id !== $account->id
                             || $existing->runner_account_id
-                                !== $task->assigned_account_id
+                                !== $delivery->assigned_runner_account_id
                         ) {
                             throw new DomainException(
-                                'The existing rating does not match the task records.'
+                                'The existing rating does not match the delivery records.'
                             );
                         }
 
                         $existing->rating = (int) $validated['rating'];
 
                         if (array_key_exists('review', $validated)) {
-                            $existing->review = $validated['review'] === null
-                                ? null
-                                : trim($validated['review']);
+                            $existing->review =
+                                $validated['review'] === null
+                                    ? null
+                                    : trim($validated['review']);
                         }
 
                         $existing->save();
@@ -129,23 +121,25 @@ class RunnerTaskRatingController extends Controller
                         throw (new ModelNotFoundException())
                             ->setModel(
                                 RunnerTaskRating::class,
-                                [$task->task_id]
+                                [$delivery->custom_delivery_id]
                             );
                     }
 
-                    $values = [
+                    $rating = RunnerTaskRating::query()->create([
                         'rating_id' => (string) Str::uuid(),
-                        'task_id' => $task->task_id,
+                        'custom_delivery_id' =>
+                            $delivery->custom_delivery_id,
                         'customer_account_id' => $account->id,
-                        'runner_account_id' => $task->assigned_account_id,
+                        'runner_account_id' =>
+                            $delivery->assigned_runner_account_id,
                         'rating' => (int) $validated['rating'],
-                        'review' => array_key_exists('review', $validated)
-                            && $validated['review'] !== null
-                                ? trim($validated['review'])
-                                : null,
-                    ];
-
-                    $rating = RunnerTaskRating::query()->create($values);
+                        'review' => array_key_exists(
+                            'review',
+                            $validated
+                        ) && $validated['review'] !== null
+                            ? trim($validated['review'])
+                            : null,
+                    ]);
 
                     return [$rating, true];
                 },
@@ -154,22 +148,22 @@ class RunnerTaskRatingController extends Controller
         } catch (ModelNotFoundException $exception) {
             if ($exception->getModel() === RunnerTaskRating::class) {
                 return $this->error(
-                    'No rating exists for this task to update.',
+                    'No rating exists for this delivery to update.',
                     404
                 );
             }
 
-            return $this->error('Task not found.', 404);
+            return $this->error('Custom Delivery not found.', 404);
         } catch (AuthorizationException $exception) {
             return $this->error($exception->getMessage(), 403);
         } catch (DomainException $exception) {
             return $this->error($exception->getMessage(), 422);
         } catch (QueryException) {
             $existing = RunnerTaskRating::query()
-                ->where('task_id', $taskId)
-                ->first();
+                ->where('custom_delivery_id', $customDeliveryId)
+                ->exists();
 
-            if ($existing !== null) {
+            if ($existing) {
                 return $this->error(
                     'Rating could not be saved because another request changed it. Retry the request.',
                     409
@@ -177,7 +171,7 @@ class RunnerTaskRatingController extends Controller
             }
 
             throw new \RuntimeException(
-                'Unable to save runner task rating.'
+                'Unable to save runner rating.'
             );
         }
 
@@ -189,7 +183,8 @@ class RunnerTaskRatingController extends Controller
             'data' => [
                 'rating' => [
                     'rating_id' => $rating->rating_id,
-                    'task_id' => $rating->task_id,
+                    'custom_delivery_id' =>
+                        $rating->custom_delivery_id,
                     'rating' => (int) $rating->rating,
                     'review' => $rating->review,
                     'created_at' => $rating->created_at,
