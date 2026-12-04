@@ -103,6 +103,13 @@ export interface RunnerPublicProfile {
     updated_at?: string | null;
 }
 
+export interface RunnerProfileAnalytics {
+    profile_views: number;
+    requests_from_profile: number;
+    quotations_for_profile_requests: number;
+    completed_tasks_from_profile_requests: number;
+}
+
 export interface RunnerNotification {
     id: string;
     type: string;
