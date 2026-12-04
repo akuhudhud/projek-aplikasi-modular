@@ -1,4 +1,3 @@
-
 import {
     afterEach,
     describe,
@@ -60,7 +59,6 @@ vi.mock('../../src/components/LocationPicker', () => ({
         }) => void;
     }) => (
         <div>
-            <h3>{title}</h3>
             <textarea
                 aria-label={`${title} alamat`}
                 value={address}
