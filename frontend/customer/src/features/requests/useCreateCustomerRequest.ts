@@ -1,4 +1,3 @@
-
 import {
     useCallback,
     useState,
@@ -8,15 +7,12 @@ import {
 import axios from 'axios';
 
 import {
-    customerApi,
-    type CustomerRequestPayload,
-} from '../../api';
+    customerCustomDeliveryApi,
+} from '../custom-delivery/customerCustomDeliveryApi';
 
 import { isRequestExpiryValid } from '../../customerPresentation';
 
-export type CustomerTaskClass =
-    | 'PICKUP_DELIVERY'
-    | 'NON_DELIVERY';
+export type CustomerTaskClass = 'PICKUP_DELIVERY';
 
 type UseCreateCustomerRequestOptions = {
     runnerSlug: string;
@@ -25,10 +21,8 @@ type UseCreateCustomerRequestOptions = {
 };
 
 function getDefaultExpiry(): string {
-    const safetyBuffer = 10 * 60 * 1000;
-
     const date = new Date(
-        Date.now() + 24 * 60 * 60 * 1000 - safetyBuffer,
+        Date.now() + 24 * 60 * 60 * 1000 - 10 * 60 * 1000,
     );
 
     const offset = date.getTimezoneOffset() * 60000;
@@ -43,14 +37,14 @@ function isValidCoordinates(
     longitude: number | null,
 ): boolean {
     return (
-        latitude !== null &&
-        longitude !== null &&
-        Number.isFinite(latitude) &&
-        Number.isFinite(longitude) &&
-        latitude >= -90 &&
-        latitude <= 90 &&
-        longitude >= -180 &&
-        longitude <= 180
+        latitude !== null
+        && longitude !== null
+        && Number.isFinite(latitude)
+        && Number.isFinite(longitude)
+        && latitude >= -90
+        && latitude <= 90
+        && longitude >= -180
+        && longitude <= 180
     );
 }
 
@@ -59,8 +53,7 @@ export function useCreateCustomerRequest({
     hasInvalidRunnerSlug,
     onCreated,
 }: UseCreateCustomerRequestOptions) {
-    const [taskClass, setTaskClass] =
-        useState<CustomerTaskClass>('PICKUP_DELIVERY');
+    const taskClass: CustomerTaskClass = 'PICKUP_DELIVERY';
 
     const [description, setDescription] = useState('');
 
@@ -96,7 +89,6 @@ export function useCreateCustomerRequest({
     }, []);
 
     const resetForm = useCallback(() => {
-        setTaskClass('PICKUP_DELIVERY');
         setDescription('');
 
         setPickupAddress('');
@@ -138,6 +130,11 @@ export function useCreateCustomerRequest({
                 return;
             }
 
+            if (!description.trim()) {
+                setError('Sila masukkan penerangan penghantaran.');
+                return;
+            }
+
             if (!isRequestExpiryValid(expiresAt)) {
                 setError(
                     'Tarikh tamat mesti selepas masa sekarang dan tidak melebihi 24 jam.',
@@ -145,87 +142,67 @@ export function useCreateCustomerRequest({
                 return;
             }
 
-            if (taskClass === 'PICKUP_DELIVERY') {
-                if (
-                    !isValidCoordinates(
-                        pickupLatitude,
-                        pickupLongitude,
-                    )
-                ) {
-                    setError(
-                        'Sila pilih lokasi Pickup pada peta.',
-                    );
-                    return;
-                }
-
-                if (
-                    !isValidCoordinates(
-                        deliveryLatitude,
-                        deliveryLongitude,
-                    )
-                ) {
-                    setError(
-                        'Sila pilih lokasi Drop pada peta.',
-                    );
-                    return;
-                }
+            if (
+                !isValidCoordinates(
+                    pickupLatitude,
+                    pickupLongitude,
+                )
+            ) {
+                setError('Sila pilih lokasi Pickup pada peta.');
+                return;
             }
 
-            const payload: CustomerRequestPayload = {
-                source_type: runnerSlug
-                    ? 'runner_profile_link'
-                    : 'marketplace',
+            if (
+                !isValidCoordinates(
+                    deliveryLatitude,
+                    deliveryLongitude,
+                )
+            ) {
+                setError('Sila pilih lokasi Drop pada peta.');
+                return;
+            }
 
-                ...(runnerSlug
-                    ? { target_runner_slug: runnerSlug }
-                    : {}),
-
-                task_class: taskClass,
-                description: description.trim(),
-                expires_at: new Date(expiresAt).toISOString(),
-
-                ...(taskClass === 'PICKUP_DELIVERY'
-                    ? {
-                        pickup_location_snapshot: {
-                            address: pickupAddress.trim(),
-                            latitude: pickupLatitude,
-                            longitude: pickupLongitude,
-                            contact_name:
-                                pickupContact.trim() || null,
-                            phone: pickupPhone.trim() || null,
-                        },
-
-                        delivery_location_snapshot: {
-                            address: deliveryAddress.trim(),
-                            latitude: deliveryLatitude,
-                            longitude: deliveryLongitude,
-                            contact_name:
-                                deliveryContact.trim() || null,
-                            phone: deliveryPhone.trim() || null,
-                        },
-                    }
-                    : {
-                        task_location_snapshot: {
-                            address: taskAddress.trim(),
-                            contact_name:
-                                taskContact.trim() || null,
-                            phone: taskPhone.trim() || null,
-                        },
-                    }),
-            };
+            if (!pickupAddress.trim() || !deliveryAddress.trim()) {
+                setError('Alamat Pickup dan Drop diperlukan.');
+                return;
+            }
 
             setLoading(true);
 
             try {
-                await customerApi.createRequest(payload);
+                await customerCustomDeliveryApi.create({
+                    description: description.trim(),
+
+                    pickup_location_snapshot: {
+                        address: pickupAddress.trim(),
+                        latitude: pickupLatitude,
+                        longitude: pickupLongitude,
+                        contact_name: pickupContact.trim() || null,
+                        phone: pickupPhone.trim() || null,
+                    },
+
+                    delivery_location_snapshot: {
+                        address: deliveryAddress.trim(),
+                        latitude: deliveryLatitude,
+                        longitude: deliveryLongitude,
+                        contact_name: deliveryContact.trim() || null,
+                        phone: deliveryPhone.trim() || null,
+                    },
+
+                    ...(runnerSlug
+                        ? { target_runner_slug: runnerSlug }
+                        : {}),
+
+                    expires_at: new Date(expiresAt).toISOString(),
+                });
 
                 setSuccess(
-                    'Permintaan tugasan berjaya dihantar.',
+                    'Custom Delivery berjaya dihantar. Tunggu sebut harga daripada Runner.',
                 );
 
                 resetForm();
                 onCreated?.();
-            } catch (requestError) {
+            } catch (requestError: unknown) {
                 if (axios.isAxiosError(requestError)) {
                     const responseErrors =
                         requestError.response?.data?.errors;
@@ -237,8 +214,8 @@ export function useCreateCustomerRequest({
                     setError(
                         typeof firstValidationError === 'string'
                             ? firstValidationError
-                            : requestError.response?.data?.message ??
-                                'Tidak berjaya menghantar permintaan.',
+                            : requestError.response?.data?.message
+                                ?? 'Tidak berjaya menghantar Custom Delivery.',
                     );
                 } else {
                     setError('Ralat berlaku. Sila cuba semula.');
@@ -250,10 +227,8 @@ export function useCreateCustomerRequest({
         [
             loading,
             hasInvalidRunnerSlug,
-            expiresAt,
-            runnerSlug,
-            taskClass,
             description,
+            expiresAt,
             pickupAddress,
             pickupLatitude,
             pickupLongitude,
@@ -264,9 +239,7 @@ export function useCreateCustomerRequest({
             deliveryLongitude,
             deliveryContact,
             deliveryPhone,
-            taskAddress,
-            taskContact,
-            taskPhone,
+            runnerSlug,
             resetForm,
             onCreated,
         ],
@@ -274,7 +247,7 @@ export function useCreateCustomerRequest({
 
     return {
         taskClass,
-        setTaskClass,
+        setTaskClass: () => undefined,
         description,
         setDescription,
 
