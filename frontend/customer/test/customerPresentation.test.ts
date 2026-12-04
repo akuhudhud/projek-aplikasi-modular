@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -114,16 +113,16 @@ describe('customer status labels', () => {
         );
     });
 
-    it('formats known request statuses in Bahasa Malaysia', () => {
-        expect(formatCustomerRequestStatus('OPEN')).toBe('Menunggu sebut harga');
-        expect(formatCustomerRequestStatus('AWARDED')).toBe('Sebut harga dipilih');
+    it('formats known Custom Delivery statuses in Bahasa Malaysia', () => {
+        expect(formatCustomerRequestStatus('OPEN')).toBe('Menunggu Quotation');
+        expect(formatCustomerRequestStatus('AWARDED')).toBe('Runner Dipilih');
         expect(formatCustomerRequestStatus('CANCELLED')).toBe('Dibatalkan');
-        expect(formatCustomerRequestStatus('EXPIRED')).toBe('Tamat tempoh');
+        expect(formatCustomerRequestStatus('EXPIRED')).toBe('Tamat Tempoh');
     });
 
-    it('uses a safe fallback for unknown request statuses', () => {
+    it('uses a safe fallback for unknown Custom Delivery statuses', () => {
         expect(formatCustomerRequestStatus('FUTURE_STATUS')).toBe(
-            'Status permintaan dikemas kini',
+            'Status Custom Delivery dikemas kini',
         );
     });
 });
