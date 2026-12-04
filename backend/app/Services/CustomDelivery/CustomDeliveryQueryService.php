@@ -164,6 +164,11 @@ class CustomDeliveryQueryService
     /**
      * Customer boleh melihat semua quotation.
      * Runner hanya boleh melihat quotation miliknya.
+     *
+     * Runner yang membuka permintaan OPEN mesti mempunyai
+     * akaun aktif, status diluluskan dan Credit positif.
+     * Sekatan ini tidak dikenakan pada tugasan yang sudah
+     * diberikan kepada Runner.
      */
     public function findForParticipant(
         Account $account,
@@ -188,6 +193,13 @@ class CustomDeliveryQueryService
 
         if (!$isCustomer && !$isTargetRunner && !$isAssignedRunner) {
             $this->throwNotFound($customDeliveryId);
+        }
+
+        if (
+            !$isCustomer
+            && $item->status === CustomDelivery::STATUS_OPEN
+        ) {
+            $this->assertRunnerCanAcceptNewWork($account);
         }
 
         $item->load([
