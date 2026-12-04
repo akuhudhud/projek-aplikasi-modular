@@ -1,3 +1,4 @@
+
 import type {
     CustomerOwnMarketplaceRequest,
 } from '../api';
@@ -171,6 +172,7 @@ export default function RequestsPage({
                                     {request.status === 'OPEN' && (
                                         <CustomerRequestQuotations
                                             requestId={request.request_id}
+                                            requestStatus={request.status}
                                             onAwarded={onQuotationAwarded}
                                         />
                                     )}
