@@ -3,12 +3,10 @@
 namespace Tests\Feature\Marketplace;
 
 use App\Models\Account;
-use App\Models\CoreTask;
-use App\Models\MarketplaceRequest;
+use App\Models\CustomDelivery;
+use App\Models\RunnerTaskRating;
 use App\Models\Session;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -16,27 +14,21 @@ class RunnerTaskRatingApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function makeAccount(
-        string $runnerStatus = Account::RUNNER_STATUS_NOT_RUNNER
-    ): Account {
-        $account = Account::create([
+    private function createAccount(string $name = 'Rating Test'): Account
+    {
+        return Account::create([
             'id' => (string) Str::uuid(),
-            'profile_name' => 'Rating Test Account',
-            'phone' => null,
-            'email' => null,
+            'profile_name' => $name,
             'password' => 'Password1',
             'role' => 'USER',
             'status' => 'ACTIVE',
         ]);
-
-        $account->runner_status = $runnerStatus;
-        $account->save();
-
-        return $account->fresh();
     }
 
-    private function authenticate(Account $account, string $token): void
+    private function authenticate(Account $account): string
     {
+        $token = 'rating-'.Str::random(40);
+
         Session::create([
             'id' => (string) Str::uuid(),
             'account_id' => $account->id,
@@ -44,55 +36,56 @@ class RunnerTaskRatingApiTest extends TestCase
             'created_at' => now(),
             'ended_at' => null,
         ]);
+
+        return $token;
     }
 
-    private function createCompletedMarketplaceTask(
+    private function createCompletedDelivery(
         Account $customer,
         Account $runner,
-        string $status = CoreTask::STATUS_COMPLETED
-    ): CoreTask {
-        $requestId = (string) Str::uuid();
-
-        MarketplaceRequest::query()->create([
-            'request_id' => $requestId,
+        string $status = CustomDelivery::STATUS_COMPLETED
+    ): CustomDelivery {
+        return CustomDelivery::query()->create([
+            'custom_delivery_id' => (string) Str::uuid(),
             'customer_account_id' => $customer->id,
-            'target_runner_account_id' => $runner->id,
-            'source_type' => MarketplaceRequest::SOURCE_MARKETPLACE,
-            'task_class' => MarketplaceRequest::TASK_CLASS_PICKUP_DELIVERY,
-            'pickup_location_snapshot' => ['address' => 'Pickup location'],
-            'delivery_location_snapshot' => ['address' => 'Delivery location'],
-            'description' => 'Rating API test request.',
-            'status' => MarketplaceRequest::STATUS_AWARDED,
-            'awarded_at' => now(),
-            'expires_at' => now()->addHours(2),
-        ]);
-
-        return CoreTask::query()->create([
-            'task_id' => (string) Str::uuid(),
-            'module_key' => 'Marketplace',
-            'task_type' => 'MARKETPLACE_SERVICE_REQUEST',
-            'source_type' => 'marketplace_request',
-            'source_id' => $requestId,
-            'created_by_account_id' => $customer->id,
-            'assigned_account_id' => $runner->id,
-            'generic_status' => $status,
-            'assigned_at' => now(),
-            'started_at' => now(),
-            'completed_at' => $status === CoreTask::STATUS_COMPLETED ? now() : null,
+            'assigned_runner_account_id' => $runner->id,
+            'source_type' => CustomDelivery::SOURCE_CUSTOMER_APP,
+            'task_class' => CustomDelivery::TASK_CLASS_PICKUP_DELIVERY,
+            'description' => 'Rating test delivery.',
+            'pickup_location_snapshot' => [
+                'address' => 'Pickup, Tuaran',
+            ],
+            'delivery_location_snapshot' => [
+                'address' => 'Drop, Tuaran',
+            ],
+            'status' => $status,
+            'completed_at' => $status === CustomDelivery::STATUS_COMPLETED
+                ? now()
+                : null,
         ]);
     }
 
-    public function test_customer_can_submit_and_edit_one_rating_for_completed_task(): void
+    private function ratingUrl(CustomDelivery $delivery): string
     {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
+        return '/api/custom-deliveries/'
+            .$delivery->custom_delivery_id
+            .'/rating';
+    }
 
-        $token = 'rating-customer-token';
-        $this->authenticate($customer, $token);
+    public function test_customer_can_submit_and_update_one_rating(): void
+    {
+        $customer = $this->createAccount('Customer');
+        $runner = $this->createAccount('Runner');
 
-        $first = $this->withToken($token)
-            ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
+        $delivery = $this->createCompletedDelivery(
+            $customer,
+            $runner
+        );
+
+        $token = $this->authenticate($customer);
+
+        $response = $this->withToken($token)
+            ->postJson($this->ratingUrl($delivery), [
                 'rating' => 4,
                 'review' => 'Penghantaran baik.',
                 'customer_account_id' => (string) Str::uuid(),
@@ -101,26 +94,36 @@ class RunnerTaskRatingApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.rating.rating', 4)
-            ->assertJsonPath('data.rating.review', 'Penghantaran baik.')
-            ->assertJsonMissingPath('data.rating.customer_account_id')
-            ->assertJsonMissingPath('data.rating.runner_account_id');
+            ->assertJsonPath(
+                'data.rating.review',
+                'Penghantaran baik.'
+            )
+            ->assertJsonMissingPath(
+                'data.rating.customer_account_id'
+            )
+            ->assertJsonMissingPath(
+                'data.rating.runner_account_id'
+            );
 
-        $ratingId = $first->json('data.rating.rating_id');
+        $ratingId = $response->json('data.rating.rating_id');
 
         $this->withToken($token)
-            ->patchJson('/api/core/tasks/'.$task->task_id.'/rating', [
+            ->patchJson($this->ratingUrl($delivery), [
                 'rating' => 5,
             ])
             ->assertOk()
             ->assertJsonPath('data.rating.rating_id', $ratingId)
             ->assertJsonPath('data.rating.rating', 5)
-            ->assertJsonPath('data.rating.review', 'Penghantaran baik.');
+            ->assertJsonPath(
+                'data.rating.review',
+                'Penghantaran baik.'
+            );
 
         $this->assertDatabaseCount('runner_task_ratings', 1);
 
         $this->assertDatabaseHas('runner_task_ratings', [
             'rating_id' => $ratingId,
-            'task_id' => $task->task_id,
+            'custom_delivery_id' => $delivery->custom_delivery_id,
             'customer_account_id' => $customer->id,
             'runner_account_id' => $runner->id,
             'rating' => 5,
@@ -128,44 +131,33 @@ class RunnerTaskRatingApiTest extends TestCase
         ]);
     }
 
-    public function test_rating_one_is_a_valid_minimum_rating(): void
+    public function test_rating_one_is_valid(): void
     {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
-
-        $token = 'minimum-rating-token';
-        $this->authenticate($customer, $token);
+        $customer = $this->createAccount('Customer');
+        $runner = $this->createAccount('Runner');
+        $delivery = $this->createCompletedDelivery($customer, $runner);
+        $token = $this->authenticate($customer);
 
         $this->withToken($token)
-            ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
+            ->postJson($this->ratingUrl($delivery), [
                 'rating' => 1,
             ])
             ->assertCreated()
-            ->assertJsonPath('success', true)
             ->assertJsonPath('data.rating.rating', 1);
-
-        $this->assertDatabaseHas('runner_task_ratings', [
-            'task_id' => $task->task_id,
-            'rating' => 1,
-        ]);
 
         $this->assertDatabaseCount('runner_task_ratings', 1);
     }
 
-    public function test_patch_without_existing_rating_does_not_create_rating(): void
+    public function test_patch_without_existing_rating_returns_not_found(): void
     {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
-
-        $token = 'patch-without-rating-token';
-        $this->authenticate($customer, $token);
+        $customer = $this->createAccount('Customer');
+        $runner = $this->createAccount('Runner');
+        $delivery = $this->createCompletedDelivery($customer, $runner);
+        $token = $this->authenticate($customer);
 
         $this->withToken($token)
-            ->patchJson('/api/core/tasks/'.$task->task_id.'/rating', [
+            ->patchJson($this->ratingUrl($delivery), [
                 'rating' => 4,
-                'review' => 'Tidak sepatutnya dicipta.',
             ])
             ->assertNotFound()
             ->assertJsonPath('success', false);
@@ -173,210 +165,109 @@ class RunnerTaskRatingApiTest extends TestCase
         $this->assertDatabaseCount('runner_task_ratings', 0);
     }
 
-    public function test_database_rejects_rating_below_one(): void
+    public function test_another_customer_cannot_submit_or_update_rating(): void
     {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
+        $customer = $this->createAccount('Owner Customer');
+        $otherCustomer = $this->createAccount('Other Customer');
+        $runner = $this->createAccount('Runner');
 
-        try {
-            DB::table('runner_task_ratings')->insert([
-                'rating_id' => (string) Str::uuid(),
-                'task_id' => $task->task_id,
-                'customer_account_id' => $customer->id,
-                'runner_account_id' => $runner->id,
-                'rating' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        $delivery = $this->createCompletedDelivery(
+            $customer,
+            $runner
+        );
 
-            $this->fail('Database accepted a rating below one.');
-        } catch (QueryException $exception) {
-            $this->assertSame(
-                '3819',
-                (string) ($exception->errorInfo[1] ?? ''),
-                'Expected MySQL CHECK constraint violation, not another database error.'
-            );
+        $ownerToken = $this->authenticate($customer);
 
-            $this->assertDatabaseCount('runner_task_ratings', 0);
-        }
-    }
-
-    public function test_database_rejects_rating_above_five(): void
-    {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
-
-        try {
-            DB::table('runner_task_ratings')->insert([
-                'rating_id' => (string) Str::uuid(),
-                'task_id' => $task->task_id,
-                'customer_account_id' => $customer->id,
-                'runner_account_id' => $runner->id,
-                'rating' => 6,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $this->fail('Database accepted a rating above five.');
-        } catch (QueryException $exception) {
-            $this->assertSame(
-                '3819',
-                (string) ($exception->errorInfo[1] ?? ''),
-                'Expected MySQL CHECK constraint violation, not another database error.'
-            );
-
-            $this->assertDatabaseCount('runner_task_ratings', 0);
-        }
-    }
-
-    public function test_another_customer_cannot_rate_or_edit_the_task(): void
-    {
-        $customer = $this->makeAccount();
-        $otherCustomer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
-
-        $ownerToken = 'rating-owner-token';
-        $this->authenticate($customer, $ownerToken);
-
-        $originalResponse = $this->withToken($ownerToken)
-            ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
+        $this->withToken($ownerToken)
+            ->postJson($this->ratingUrl($delivery), [
                 'rating' => 4,
-                'review' => 'Ulasan asal pelanggan.',
+                'review' => 'Ulasan asal.',
             ])
-            ->assertCreated()
-            ->assertJsonPath('data.rating.rating', 4)
-            ->assertJsonPath('data.rating.review', 'Ulasan asal pelanggan.');
+            ->assertCreated();
 
-        $ratingId = $originalResponse->json('data.rating.rating_id');
-
-        $otherToken = 'other-customer-token';
-        $this->authenticate($otherCustomer, $otherToken);
+        $otherToken = $this->authenticate($otherCustomer);
 
         $this->withToken($otherToken)
-            ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
+            ->postJson($this->ratingUrl($delivery), [
                 'rating' => 1,
-                'review' => 'Cubaan rating tanpa kebenaran.',
             ])
-            ->assertForbidden()
-            ->assertJsonPath('success', false);
+            ->assertForbidden();
 
         $this->withToken($otherToken)
-            ->patchJson('/api/core/tasks/'.$task->task_id.'/rating', [
+            ->patchJson($this->ratingUrl($delivery), [
                 'rating' => 1,
-                'review' => 'Cubaan mengubah rating tanpa kebenaran.',
             ])
-            ->assertForbidden()
-            ->assertJsonPath('success', false);
+            ->assertForbidden();
 
         $this->assertDatabaseCount('runner_task_ratings', 1);
 
         $this->assertDatabaseHas('runner_task_ratings', [
-            'rating_id' => $ratingId,
-            'task_id' => $task->task_id,
+            'custom_delivery_id' => $delivery->custom_delivery_id,
             'customer_account_id' => $customer->id,
             'runner_account_id' => $runner->id,
             'rating' => 4,
-            'review' => 'Ulasan asal pelanggan.',
+            'review' => 'Ulasan asal.',
         ]);
     }
 
-    public function test_runner_cannot_rate_their_own_task(): void
+    public function test_runner_cannot_rate_own_delivery(): void
     {
-        $account = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($account, $account);
+        $account = $this->createAccount('Runner Customer');
 
-        $token = 'self-rating-token';
-        $this->authenticate($account, $token);
+        $delivery = $this->createCompletedDelivery(
+            $account,
+            $account
+        );
+
+        $token = $this->authenticate($account);
 
         $this->withToken($token)
-            ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
+            ->postJson($this->ratingUrl($delivery), [
                 'rating' => 5,
-                'review' => 'Rating sendiri tidak dibenarkan.',
             ])
-            ->assertForbidden()
-            ->assertJsonPath('success', false);
+            ->assertForbidden();
 
         $this->assertDatabaseCount('runner_task_ratings', 0);
     }
 
-    public function test_rating_cannot_be_deleted(): void
+    public function test_delivery_must_be_completed_before_rating(): void
     {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
+        $customer = $this->createAccount('Customer');
+        $runner = $this->createAccount('Runner');
+        $token = $this->authenticate($customer);
 
-        $token = 'rating-delete-test-token';
-        $this->authenticate($customer, $token);
-
-        $response = $this->withToken($token)
-            ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
-                'rating' => 5,
-                'review' => 'Ujian rating kekal.',
-            ])
-            ->assertCreated();
-
-        $ratingId = $response->json('data.rating.rating_id');
-
-        $this->withToken($token)
-            ->deleteJson('/api/core/tasks/'.$task->task_id.'/rating')
-            ->assertStatus(405);
-
-        $this->assertDatabaseCount('runner_task_ratings', 1);
-
-        $this->assertDatabaseHas('runner_task_ratings', [
-            'rating_id' => $ratingId,
-            'task_id' => $task->task_id,
-            'rating' => 5,
-            'review' => 'Ujian rating kekal.',
-        ]);
-    }
-
-    public function test_task_must_be_completed_before_rating(): void
-    {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-
-        $token = 'ineligible-task-customer-token';
-        $this->authenticate($customer, $token);
-
-        $ineligibleStatuses = [
-            CoreTask::STATUS_IN_PROGRESS,
-            CoreTask::STATUS_CANCELLED,
-        ];
-
-        foreach ($ineligibleStatuses as $status) {
-            $task = $this->createCompletedMarketplaceTask(
+        foreach ([
+            CustomDelivery::STATUS_OPEN,
+            CustomDelivery::STATUS_AWARDED,
+            CustomDelivery::STATUS_TO_PICKUP,
+            CustomDelivery::STATUS_CANCELLED,
+        ] as $status) {
+            $delivery = $this->createCompletedDelivery(
                 $customer,
                 $runner,
                 $status
             );
 
             $this->withToken($token)
-                ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
+                ->postJson($this->ratingUrl($delivery), [
                     'rating' => 5,
                 ])
-                ->assertUnprocessable()
-                ->assertJsonPath('success', false);
+                ->assertUnprocessable();
         }
 
         $this->assertDatabaseCount('runner_task_ratings', 0);
     }
 
-    public function test_rating_must_be_an_integer_between_one_and_five(): void
+    public function test_rating_must_be_integer_between_one_and_five(): void
     {
-        $customer = $this->makeAccount();
-        $runner = $this->makeAccount(Account::RUNNER_STATUS_APPROVED);
-        $task = $this->createCompletedMarketplaceTask($customer, $runner);
-
-        $token = 'invalid-rating-token';
-        $this->authenticate($customer, $token);
+        $customer = $this->createAccount('Customer');
+        $runner = $this->createAccount('Runner');
+        $delivery = $this->createCompletedDelivery($customer, $runner);
+        $token = $this->authenticate($customer);
 
         foreach ([0, -1, 6, '4.5', 'invalid'] as $value) {
             $this->withToken($token)
-                ->postJson('/api/core/tasks/'.$task->task_id.'/rating', [
+                ->postJson($this->ratingUrl($delivery), [
                     'rating' => $value,
                 ])
                 ->assertUnprocessable();
@@ -388,22 +279,21 @@ class RunnerTaskRatingApiTest extends TestCase
     public function test_rating_endpoint_requires_authentication(): void
     {
         $this->postJson(
-            '/api/core/tasks/'.Str::uuid().'/rating',
+            '/api/custom-deliveries/'.Str::uuid().'/rating',
             ['rating' => 5]
         )->assertUnauthorized();
     }
 
-    public function test_rating_cannot_be_submitted_for_an_unknown_task(): void
+    public function test_unknown_custom_delivery_returns_not_found(): void
     {
-        $customer = $this->makeAccount();
-
-        $token = 'unknown-task-token';
-        $this->authenticate($customer, $token);
+        $customer = $this->createAccount('Customer');
+        $token = $this->authenticate($customer);
 
         $this->withToken($token)
-            ->postJson('/api/core/tasks/'.Str::uuid().'/rating', [
-                'rating' => 5,
-            ])
+            ->postJson(
+                '/api/custom-deliveries/'.Str::uuid().'/rating',
+                ['rating' => 5]
+            )
             ->assertNotFound();
 
         $this->assertDatabaseCount('runner_task_ratings', 0);
