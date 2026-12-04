@@ -97,7 +97,7 @@ jobs:
             exit 1
           fi
 
-          create_migration="database/migrations/2026_10_29_000001_create_runner_task_ratings_table.php"
+          create_migration="database/migrations/2026_12_01_000005_create_runner_task_ratings_table.php"
 
           if [[ ! -f "$create_migration" ]]; then
             echo "::error::Ratings table migration not found: $create_migration"
