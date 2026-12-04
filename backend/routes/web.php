@@ -132,6 +132,11 @@ Route::prefix('web/runner')
             'showMine',
         ])->name('profile.show');
 
+        Route::get('/profile/analytics', [
+            RunnerPublicProfileController::class,
+            'analytics',
+        ])->name('profile.analytics');
+
         Route::post('/profile', [
             RunnerPublicProfileController::class,
             'save',
@@ -168,13 +173,11 @@ Route::prefix('web/customer')
             'destroyAll',
         ])->name('notifications.destroy-all');
 
-        // Customer rates a completed Custom Delivery.
         Route::post(
             '/custom-deliveries/{customDeliveryId}/rating',
             [RunnerTaskRatingController::class, 'storeOrUpdate']
         )->name('custom-deliveries.rating.store');
 
-        // Customer updates their existing rating.
         Route::patch(
             '/custom-deliveries/{customDeliveryId}/rating',
             [RunnerTaskRatingController::class, 'storeOrUpdate']
