@@ -15,29 +15,28 @@ return new class extends Migration
         Schema::create('runner_task_ratings', function (Blueprint $table) {
             $table->uuid('rating_id')->primary();
 
-            // Satu penilaian sahaja bagi setiap Core Task.
-            $table->uuid('task_id')->unique();
+            // Satu penilaian sahaja bagi setiap Custom Delivery.
+            $table->uuid('custom_delivery_id')->unique();
 
-            // Identiti dalaman untuk authorization.
-            // Jangan dedahkan customer_account_id kepada respons awam.
+            // Identiti pelanggan dan runner.
             $table->uuid('customer_account_id');
             $table->uuid('runner_account_id');
 
-            // Julat rating sah ialah 1–5 bintang.
+            // Rating 1 hingga 5 bintang.
             $table->unsignedTinyInteger('rating');
 
-            // Rating wajib, teks ulasan pilihan.
+            // Ulasan pilihan.
             $table->text('review')->nullable();
 
             $table->timestamps();
 
-            // Hubungan kepada Core Task.
+            // Hubungan kepada Custom Delivery.
             $table->foreign(
-                'task_id',
-                'runner_task_ratings_task_fk'
+                'custom_delivery_id',
+                'runner_task_ratings_custom_delivery_fk'
             )
-                ->references('task_id')
-                ->on('core_tasks')
+                ->references('custom_delivery_id')
+                ->on('custom_deliveries')
                 ->restrictOnDelete();
 
             // Hubungan kepada pelanggan.
@@ -64,7 +63,6 @@ return new class extends Migration
             );
         });
 
-        // Hadkan rating kepada 1 hingga 5 pada peringkat database.
         DB::statement(
             'ALTER TABLE runner_task_ratings
              ADD CONSTRAINT '.self::CONSTRAINT_NAME.'
