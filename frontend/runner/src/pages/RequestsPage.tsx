@@ -619,7 +619,7 @@ export default function RequestsPage({
                                 onSubmit={submitQuotation}
                             >
                                 <label htmlFor="custom-quotation-amount">
-                                    Nilai sebut harga (RM)
+                                    Harga Quotation (Kos Penghantaran + Upah)
                                     <input
                                         id="custom-quotation-amount"
                                         type="number"
@@ -633,6 +633,14 @@ export default function RequestsPage({
                                         placeholder="Contoh: 10.00"
                                     />
                                 </label>
+
+                                <p>
+                                    <small>
+                                        Nota: Kos pembelian barang yang perlu
+                                        didahulukan oleh Runner tidak termasuk
+                                        dalam harga quotation ini.
+                                    </small>
+                                </p>
 
                                 <label htmlFor="custom-quotation-message">
                                     Catatan (pilihan)
