@@ -86,7 +86,9 @@ class RunnerPublicProfileController extends Controller
             'success' => true,
             'data' => [
                 'analytics' => [
-                    'profile_views' => (int) ($profile?->views_count ?? 0),
+                    'profile_views' => (int) (
+                        $profile !== null ? $profile->views_count : 0
+                    ),
                     'requests_from_profile' => (int) $requestCount,
                     'quotations_for_profile_requests' => (int) $quotationCount,
                     'completed_tasks_from_profile_requests' => (int) $completedCount,
