@@ -1,4 +1,3 @@
-
 import {
     afterEach,
     describe,
@@ -273,7 +272,9 @@ describe('HomePage - Custom Delivery', () => {
         });
 
         expect(
-            screen.getByText('Custom Delivery'),
+            screen.getByText('Custom Delivery', {
+                selector: '.customer-task-card strong',
+            }),
         ).toBeTruthy();
     });
 });
