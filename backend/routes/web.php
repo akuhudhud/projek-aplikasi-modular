@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController as ApiAuthController;
 use App\Http\Controllers\Api\ContactChangeController;
 use App\Http\Controllers\Api\ProfilePictureController;
 use App\Http\Controllers\Api\RunnerPublicProfileController;
+use App\Http\Controllers\Api\RunnerTaskRatingController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\RegistrationController;
 use App\Http\Controllers\Web\CustomerNotificationController;
@@ -166,4 +167,16 @@ Route::prefix('web/customer')
             CustomerNotificationController::class,
             'destroyAll',
         ])->name('notifications.destroy-all');
+
+        // Customer rates a completed Custom Delivery.
+        Route::post(
+            '/custom-deliveries/{customDeliveryId}/rating',
+            [RunnerTaskRatingController::class, 'storeOrUpdate']
+        )->name('custom-deliveries.rating.store');
+
+        // Customer updates their existing rating.
+        Route::patch(
+            '/custom-deliveries/{customDeliveryId}/rating',
+            [RunnerTaskRatingController::class, 'storeOrUpdate']
+        )->name('custom-deliveries.rating.update');
     });
