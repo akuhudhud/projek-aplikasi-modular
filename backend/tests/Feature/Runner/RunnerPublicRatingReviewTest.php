@@ -4,7 +4,7 @@ namespace Tests\Feature\Runner;
 
 use App\Http\Controllers\Api\RunnerPublicProfileController;
 use App\Models\Account;
-use App\Models\CoreTask;
+use App\Models\CustomDelivery;
 use App\Models\RunnerPublicProfile;
 use App\Models\RunnerTaskRating;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,7 +55,6 @@ class RunnerPublicRatingReviewTest extends TestCase
         ?string $review = null,
         ?string $customerId = null
     ): RunnerTaskRating {
-        // Setiap rating mesti mempunyai pelanggan sebenar.
         $customer = $customerId !== null
             ? Account::query()->findOrFail($customerId)
             : Account::query()->create([
@@ -68,24 +67,26 @@ class RunnerPublicRatingReviewTest extends TestCase
                 'status' => 'ACTIVE',
             ]);
 
-        // Setiap rating mesti merujuk Core Task sebenar.
-        $task = CoreTask::query()->create([
-            'task_id' => (string) Str::uuid(),
-            'module_key' => 'Marketplace',
-            'task_type' => 'MARKETPLACE_SERVICE_REQUEST',
-            'source_type' => 'rating_review_test',
-            'source_id' => (string) Str::uuid(),
-            'created_by_account_id' => $customer->id,
-            'assigned_account_id' => $runner->id,
-            'generic_status' => CoreTask::STATUS_COMPLETED,
-            'assigned_at' => now(),
-            'started_at' => now(),
+        $delivery = CustomDelivery::query()->create([
+            'custom_delivery_id' => (string) Str::uuid(),
+            'customer_account_id' => $customer->id,
+            'assigned_runner_account_id' => $runner->id,
+            'source_type' => 'customer_app',
+            'task_class' => CustomDelivery::TASK_CLASS_PICKUP_DELIVERY,
+            'description' => 'Ujian rating Custom Delivery.',
+            'pickup_location_snapshot' => [
+                'address' => 'Pickup Test',
+            ],
+            'delivery_location_snapshot' => [
+                'address' => 'Drop Test',
+            ],
+            'status' => CustomDelivery::STATUS_COMPLETED,
             'completed_at' => now(),
         ]);
 
         return RunnerTaskRating::query()->create([
             'rating_id' => (string) Str::uuid(),
-            'task_id' => $task->task_id,
+            'custom_delivery_id' => $delivery->custom_delivery_id,
             'customer_account_id' => $customer->id,
             'runner_account_id' => $runner->id,
             'rating' => $rating,
@@ -199,12 +200,8 @@ class RunnerPublicRatingReviewTest extends TestCase
     {
         $runner = $this->createRunner('runner-reviews-test');
 
-        $this->createRating(
-            $runner,
-            5,
-            'Penghantaran sangat baik.'
-        );
-        $this->createRating($runner, 4, null);
+        $this->createRating($runner, 5, 'Penghantaran sangat baik.');
+        $this->createRating($runner, 4);
         $this->createRating($runner, 3, 'Servis memuaskan.');
 
         $response = $this->getJson(
@@ -231,7 +228,7 @@ class RunnerPublicRatingReviewTest extends TestCase
 
     public function test_public_reviews_return_empty_collection_when_no_ratings_exist(): void
     {
-        $runner = $this->createRunner('runner-reviews-test');
+        $this->createRunner('runner-reviews-test');
 
         $response = $this->getJson(
             '/api/runners/runner-reviews-test/reviews'
