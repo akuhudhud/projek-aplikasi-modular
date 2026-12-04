@@ -17,7 +17,7 @@ class RunnerTaskRating extends Model
 
     protected $fillable = [
         'rating_id',
-        'task_id',
+        'custom_delivery_id',
         'customer_account_id',
         'runner_account_id',
         'rating',
@@ -32,21 +32,21 @@ class RunnerTaskRating extends Model
     }
 
     /**
-     * Core Task yang dinilai.
+     * Custom Delivery yang dinilai.
      *
-     * @return BelongsTo<CoreTask, $this>
+     * @return BelongsTo<CustomDelivery, $this>
      */
-    public function task(): BelongsTo
+    public function customDelivery(): BelongsTo
     {
         return $this->belongsTo(
-            CoreTask::class,
-            'task_id',
-            'task_id'
+            CustomDelivery::class,
+            'custom_delivery_id',
+            'custom_delivery_id'
         );
     }
 
     /**
-     * Pelanggan yang memiliki penilaian.
+     * Pelanggan yang memberikan penilaian.
      *
      * @return BelongsTo<Account, $this>
      */
