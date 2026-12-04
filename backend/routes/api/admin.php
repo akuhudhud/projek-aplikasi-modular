@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\AdminSuperAdminAppointmentController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CreditController;
+use App\Http\Controllers\Api\PlatformFeeController;
 use App\Http\Controllers\Api\RunnerController;
 use App\Http\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
@@ -240,3 +241,28 @@ Route::post('/admin/credit/top-ups/{topUpId}/reject', [
     AuthenticateSession::class,
     'admin.permission:credit.topups.review',
 ]);
+
+/*
+|--------------------------------------------------------------------------
+| Platform Fee Management
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(AuthenticateSession::class)
+    ->prefix('admin/platform-fee')
+    ->group(function () {
+        Route::get('/', [
+            PlatformFeeController::class,
+            'show',
+        ])->middleware('admin.permission:platform_fee.view');
+
+        Route::get('/history', [
+            PlatformFeeController::class,
+            'history',
+        ])->middleware('admin.permission:platform_fee.view');
+
+        Route::put('/', [
+            PlatformFeeController::class,
+            'update',
+        ])->middleware('admin.permission:platform_fee.manage');
+    });
