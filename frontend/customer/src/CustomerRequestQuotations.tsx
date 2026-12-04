@@ -1,11 +1,20 @@
-
-import { useCallback, useEffect, useRef, useState } from 'react';
-import axios from 'axios';
 import {
-    customerApi,
-    type CustomerMarketplaceQuotation,
-    type CustomerMarketplaceRequestDetail,
-} from './api';
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
+
+import axios from 'axios';
+
+import {
+    customerCustomDeliveryApi,
+    type CustomerCustomDelivery,
+    type CustomerCustomDeliveryDetail,
+    type CustomerCustomDeliveryQuotation,
+    type CustomerQuotationPreview,
+} from './features/custom-delivery/customerCustomDeliveryApi';
+
 import './CustomerRequestQuotations.css';
 
 interface CustomerRequestQuotationsProps {
@@ -14,12 +23,14 @@ interface CustomerRequestQuotationsProps {
     autoExpand?: boolean;
     onAwarded: (
         requestId: string,
-        result: Awaited<ReturnType<typeof customerApi.awardQuotation>>,
+        result: CustomerCustomDelivery,
     ) => void;
 }
 
 function formatDate(value: string | null): string {
-    if (!value) return '—';
+    if (!value) {
+        return '—';
+    }
 
     const date = new Date(value);
 
@@ -35,7 +46,7 @@ function formatDate(value: string | null): string {
 
 function formatAmount(
     amount: string | number,
-    currency: string,
+    currency = 'MYR',
 ): string {
     const numericAmount = Number(amount);
 
@@ -43,14 +54,10 @@ function formatAmount(
         return `${amount} ${currency}`;
     }
 
-    try {
-        return new Intl.NumberFormat('ms-MY', {
-            style: 'currency',
-            currency,
-        }).format(numericAmount);
-    } catch {
-        return `${numericAmount.toFixed(2)} ${currency}`;
-    }
+    return new Intl.NumberFormat('ms-MY', {
+        style: 'currency',
+        currency,
+    }).format(numericAmount);
 }
 
 function getApiErrorMessage(
@@ -60,7 +67,10 @@ function getApiErrorMessage(
     if (axios.isAxiosError(error)) {
         const message = error.response?.data?.message;
 
-        if (typeof message === 'string' && message.trim() !== '') {
+        if (
+            typeof message === 'string'
+            && message.trim() !== ''
+        ) {
             return message;
         }
     }
@@ -69,29 +79,10 @@ function getApiErrorMessage(
 }
 
 function getRunnerProfileName(
-    quotation: CustomerMarketplaceQuotation,
+    quotation: CustomerCustomDeliveryQuotation,
 ): string {
     return quotation.runner_profile?.profile_name?.trim()
-        || 'Profil awam tidak tersedia';
-}
-
-function formatRunnerRating(
-    quotation: CustomerMarketplaceQuotation,
-): string {
-    const profile = quotation.runner_profile;
-
-    if (
-        !profile ||
-        profile.rating_average === null ||
-        profile.rating_count === 0
-    ) {
-        return 'Belum dinilai';
-    }
-
-    return (
-        `★ ${profile.rating_average.toFixed(1)} / 5 ` +
-        `(${profile.rating_count} penilaian)`
-    );
+        || 'Profil Runner tidak tersedia';
 }
 
 function formatQuotationStatus(status: string): string {
@@ -116,15 +107,21 @@ export default function CustomerRequestQuotations({
 
     const [expanded, setExpanded] = useState(false);
     const [loading, setLoading] = useState(false);
+
     const [detail, setDetail] =
-        useState<CustomerMarketplaceRequestDetail | null>(null);
+        useState<CustomerCustomDeliveryDetail | null>(null);
+
     const [loadedRequestId, setLoadedRequestId] =
         useState<string | null>(null);
+
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
+
     const [awardingQuotationId, setAwardingQuotationId] =
         useState<string | null>(null);
-    const [successMessage, setSuccessMessage] = useState('');
+
+    const [preview, setPreview] =
+        useState<CustomerQuotationPreview | null>(null);
 
     requestIdRef.current = requestId;
 
@@ -136,28 +133,30 @@ export default function CustomerRequestQuotations({
         setError('');
         setNotice('');
         setAwardingQuotationId(null);
-        setSuccessMessage('');
+        setPreview(null);
     }, [requestId]);
 
     const loadQuotations = useCallback(async () => {
-        const targetRequestId = requestId;
+        const targetId = requestId;
 
         setLoading(true);
         setError('');
         setNotice('');
 
         try {
-            const result = await customerApi.getRequest(targetRequestId);
+            const result = await customerCustomDeliveryApi.get(
+                targetId,
+            );
 
-            if (requestIdRef.current !== targetRequestId) {
+            if (requestIdRef.current !== targetId) {
                 return;
             }
 
             setDetail(result);
-            setLoadedRequestId(targetRequestId);
+            setLoadedRequestId(targetId);
             setExpanded(true);
-        } catch (requestError) {
-            if (requestIdRef.current !== targetRequestId) {
+        } catch (requestError: unknown) {
+            if (requestIdRef.current !== targetId) {
                 return;
             }
 
@@ -168,7 +167,7 @@ export default function CustomerRequestQuotations({
                 ),
             );
         } finally {
-            if (requestIdRef.current === targetRequestId) {
+            if (requestIdRef.current === targetId) {
                 setLoading(false);
             }
         }
@@ -181,25 +180,26 @@ export default function CustomerRequestQuotations({
     }, [autoExpand, loadQuotations]);
 
     async function handleAwardQuotation(
-        quotation: CustomerMarketplaceQuotation,
-    ) {
-        const targetRequestId = requestId;
+        quotation: CustomerCustomDeliveryQuotation,
+    ): Promise<void> {
+        const targetId = requestId;
+
         const currentDetail =
-            loadedRequestId === targetRequestId ? detail : null;
+            loadedRequestId === targetId ? detail : null;
 
         const currentStatus =
-            currentDetail?.request.status ?? requestStatus;
+            currentDetail?.custom_delivery.status ?? requestStatus;
 
         if (currentStatus !== 'OPEN') {
             setError(
-                'Permintaan ini tidak lagi boleh menerima pilihan Runner.',
+                'Custom Delivery ini tidak lagi menerima pilihan Runner.',
             );
             return;
         }
 
         if (
-            !currentDetail ||
-            currentDetail.request.request_id !== targetRequestId
+            !currentDetail
+            || currentDetail.custom_delivery.custom_delivery_id !== targetId
         ) {
             setError(
                 'Sila muat semula senarai sebut harga sebelum memilih Runner.',
@@ -207,13 +207,13 @@ export default function CustomerRequestQuotations({
             return;
         }
 
-        const currentQuotation = currentDetail.quotations.find(
+        const selectedQuotation = currentDetail.quotations.find(
             (item) => item.quotation_id === quotation.quotation_id,
         );
 
         if (
-            !currentQuotation ||
-            currentQuotation.status !== 'SUBMITTED'
+            !selectedQuotation
+            || selectedQuotation.status !== 'SUBMITTED'
         ) {
             setError(
                 'Sebut harga ini tidak lagi tersedia untuk dipilih.',
@@ -225,112 +225,74 @@ export default function CustomerRequestQuotations({
             return;
         }
 
-        const runnerName = getRunnerProfileName(currentQuotation);
-
-        const confirmed = window.confirm(
-            `Pilih ${runnerName} dengan harga ` +
-            `${formatAmount(
-                currentQuotation.amount,
-                currentQuotation.currency,
-            )}? Selepas disahkan, sistem akan mencipta Core Task.`,
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
-        setAwardingQuotationId(currentQuotation.quotation_id);
+        setAwardingQuotationId(selectedQuotation.quotation_id);
         setError('');
         setNotice('');
-        setSuccessMessage('');
-
-        let awardResult:
-            Awaited<ReturnType<typeof customerApi.awardQuotation>>;
+        setPreview(null);
 
         try {
-            awardResult = await customerApi.awardQuotation(
-                targetRequestId,
-                currentQuotation.quotation_id,
+            const price = await customerCustomDeliveryApi.previewQuotation(
+                targetId,
+                selectedQuotation.quotation_id,
             );
-        } catch (requestError) {
-            if (requestIdRef.current === targetRequestId) {
+
+            if (requestIdRef.current !== targetId) {
+                return;
+            }
+
+            setPreview(price);
+
+            const confirmed = window.confirm(
+                `Pengesahan pilihan Runner\n\n`
+                + `Runner: ${getRunnerProfileName(selectedQuotation)}\n`
+                + `Harga Quotation: ${formatAmount(price.quotation_amount)}\n`
+                + `Platform Fee (${price.platform_fee_rate}%): `
+                + `${formatAmount(price.platform_fee)}\n`
+                + `JUMLAH BAYARAN: ${formatAmount(price.customer_total)}\n\n`
+                + `Adakah anda bersetuju dengan jumlah ini?`,
+            );
+
+            if (!confirmed) {
+                setAwardingQuotationId(null);
+                return;
+            }
+
+            const awarded = await customerCustomDeliveryApi.awardQuotation(
+                targetId,
+                selectedQuotation.quotation_id,
+                price.platform_fee_rate,
+            );
+
+            if (requestIdRef.current !== targetId) {
+                return;
+            }
+
+            setNotice(
+                'Runner berjaya dipilih. Custom Delivery yang sama akan diteruskan sehingga selesai.',
+            );
+
+            onAwarded(targetId, awarded);
+
+            const refreshed = await customerCustomDeliveryApi.get(
+                targetId,
+            );
+
+            if (requestIdRef.current === targetId) {
+                setDetail(refreshed);
+                setLoadedRequestId(targetId);
+                setPreview(null);
+            }
+        } catch (requestError: unknown) {
+            if (requestIdRef.current === targetId) {
                 setError(
                     getApiErrorMessage(
                         requestError,
                         'Tidak berjaya memilih Runner. Sila cuba semula.',
                     ),
                 );
-
-                setAwardingQuotationId(null);
-            }
-
-            return;
-        }
-
-        if (requestIdRef.current !== targetRequestId) {
-            return;
-        }
-
-        setSuccessMessage(
-            `Runner berjaya dipilih. ID Core Task: ${awardResult.task.task_id}`,
-        );
-
-        setDetail((current) => {
-            if (
-                !current ||
-                current.request.request_id !== targetRequestId
-            ) {
-                return current;
-            }
-
-            return {
-                ...current,
-                request: {
-                    ...current.request,
-                    status: 'AWARDED',
-                    winning_quotation_id: currentQuotation.quotation_id,
-                },
-                quotations: current.quotations.map((item) => ({
-                    ...item,
-                    status:
-                        item.quotation_id === currentQuotation.quotation_id
-                            ? 'ACCEPTED'
-                            : item.status === 'SUBMITTED'
-                                ? 'NOT_SELECTED'
-                                : item.status,
-                })),
-            };
-        });
-
-        try {
-            onAwarded(targetRequestId, awardResult);
-        } catch {
-            setNotice(
-                'Core Task berjaya dicipta, tetapi paparan halaman utama gagal dikemas kini.',
-            );
-        }
-
-        try {
-            const refreshed = await customerApi.getRequest(
-                targetRequestId,
-            );
-
-            if (requestIdRef.current !== targetRequestId) {
-                return;
-            }
-
-            setDetail(refreshed);
-            setLoadedRequestId(targetRequestId);
-        } catch {
-            if (requestIdRef.current === targetRequestId) {
-                setNotice(
-                    'Runner berjaya dipilih dan Core Task telah dicipta. ' +
-                    'Status senarai belum dapat dikemas kini. ' +
-                    'Tutup dan buka semula senarai untuk mendapatkan status terkini.',
-                );
             }
         } finally {
-            if (requestIdRef.current === targetRequestId) {
+            if (requestIdRef.current === targetId) {
                 setAwardingQuotationId(null);
             }
         }
@@ -361,24 +323,40 @@ export default function CustomerRequestQuotations({
             </button>
 
             {error && (
-                <p role="alert">
-                    {error}
-                </p>
+                <p role="alert">{error}</p>
             )}
 
             {notice && (
-                <p role="status">
-                    {notice}
-                </p>
+                <p role="status">{notice}</p>
             )}
 
-            {successMessage && (
-                <p
-                    className="customer-request-success"
-                    role="status"
-                >
-                    {successMessage}
-                </p>
+            {preview && (
+                <div className="customer-quotation-preview">
+                    <h4>Pecahan Harga</h4>
+
+                    <div>
+                        <span>Harga Quotation</span>
+                        <strong>
+                            {formatAmount(preview.quotation_amount)}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>
+                            Platform Fee ({preview.platform_fee_rate}%)
+                        </span>
+                        <strong>
+                            {formatAmount(preview.platform_fee)}
+                        </strong>
+                    </div>
+
+                    <div className="customer-quotation-preview__total">
+                        <span>Jumlah Bayaran</span>
+                        <strong>
+                            {formatAmount(preview.customer_total)}
+                        </strong>
+                    </div>
+                </div>
             )}
 
             {expanded && visibleDetail && (
@@ -392,10 +370,8 @@ export default function CustomerRequestQuotations({
                     ) : (
                         visibleDetail.quotations.map((quotation) => {
                             const canAward =
-                                visibleDetail.request.status === 'OPEN' &&
-                                quotation.status === 'SUBMITTED';
-
-                            const profile = quotation.runner_profile;
+                                visibleDetail.custom_delivery.status === 'OPEN'
+                                && quotation.status === 'SUBMITTED';
 
                             return (
                                 <article
@@ -412,11 +388,13 @@ export default function CustomerRequestQuotations({
 
                                         <span
                                             className={
-                                                `customer-quotation-status ` +
-                                                `status-${quotation.status.toLowerCase()}`
+                                                `customer-quotation-status `
+                                                + `status-${quotation.status.toLowerCase()}`
                                             }
                                         >
-                                            {formatQuotationStatus(quotation.status)}
+                                            {formatQuotationStatus(
+                                                quotation.status,
+                                            )}
                                         </span>
                                     </div>
 
@@ -424,43 +402,6 @@ export default function CustomerRequestQuotations({
                                         <strong className="customer-quotation-runner">
                                             {getRunnerProfileName(quotation)}
                                         </strong>
-
-                                        {profile && (
-                                            <>
-                                                <span className="customer-quotation-location">
-                                                    {profile.base_location && (
-                                                        <span>
-                                                            Lokasi asas: {profile.base_location}
-                                                        </span>
-                                                    )}
-
-                                                    {profile.service_area && (
-                                                        <span>
-                                                            Kawasan perkhidmatan: {profile.service_area}
-                                                        </span>
-                                                    )}
-                                                </span>
-
-                                                <span className="customer-quotation-rating">
-                                                    {formatRunnerRating(quotation)}
-                                                </span>
-
-                                                <a
-                                                    className="customer-quotation-profile-link"
-                                                    href={`/me/${encodeURIComponent(profile.public_slug)}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    Lihat Profil Runner
-                                                </a>
-                                            </>
-                                        )}
-
-                                        {!profile && (
-                                            <span className="customer-quotation-rating">
-                                                Maklumat profil awam tidak tersedia.
-                                            </span>
-                                        )}
                                     </div>
 
                                     {quotation.message && (
@@ -491,7 +432,7 @@ export default function CustomerRequestQuotations({
                                             }}
                                         >
                                             {awardingQuotationId === quotation.quotation_id
-                                                ? 'Sedang memproses pilihan...'
+                                                ? 'Sedang memproses...'
                                                 : 'Pilih Runner Ini'}
                                         </button>
                                     )}
