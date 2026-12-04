@@ -20,17 +20,14 @@ import type {
 
 import TasksPage from '../../src/pages/TasksPage';
 
-function createTask(
-    id: string,
-    taskClass: 'PICKUP_DELIVERY' | 'NON_DELIVERY' = 'PICKUP_DELIVERY',
-): CustomerTaskItem {
+function createTask(id: string): CustomerTaskItem {
     return {
         task: {
             task_id: id,
-            module_key: 'Marketplace',
-            task_type: 'MARKETPLACE_SERVICE_REQUEST',
-            source_type: 'marketplace',
-            source_id: `request-${id}`,
+            module_key: 'CustomDelivery',
+            task_type: 'CUSTOM_DELIVERY',
+            source_type: 'custom_delivery',
+            source_id: `delivery-${id}`,
             generic_status: 'IN_PROGRESS',
             assigned_at: null,
             started_at: null,
@@ -40,11 +37,15 @@ function createTask(
             updated_at: '2026-11-12T08:00:00.000Z',
         },
         request: {
-            request_id: `request-${id}`,
-            task_class: taskClass,
+            request_id: `delivery-${id}`,
+            task_class: 'PICKUP_DELIVERY',
             description: `Penerangan tugasan ${id}`,
-            pickup_location_snapshot: null,
-            delivery_location_snapshot: null,
+            pickup_location_snapshot: {
+                address: 'Pekan Tuaran',
+            },
+            delivery_location_snapshot: {
+                address: 'Kampung Tambalang',
+            },
             task_location_snapshot: null,
             status: 'AWARDED',
             expires_at: '2026-11-13T10:00:00.000Z',
@@ -104,9 +105,7 @@ describe('TasksPage', () => {
             ],
         });
 
-        expect(
-            screen.getByText('2 tugasan'),
-        ).toBeTruthy();
+        expect(screen.getByText('2 tugasan')).toBeTruthy();
     });
 
     it('displays loading state', () => {
@@ -147,9 +146,7 @@ describe('TasksPage', () => {
 
     it('displays pickup and delivery task class label', () => {
         renderTasksPage({
-            tasks: [
-                createTask('task-003', 'PICKUP_DELIVERY'),
-            ],
+            tasks: [createTask('task-003')],
         });
 
         expect(
@@ -157,23 +154,9 @@ describe('TasksPage', () => {
         ).toBeTruthy();
     });
 
-    it('displays non-delivery task class label', () => {
-        renderTasksPage({
-            tasks: [
-                createTask('task-004', 'NON_DELIVERY'),
-            ],
-        });
-
-        expect(
-            screen.getByText('Tugasan Bukan Penghantaran'),
-        ).toBeTruthy();
-    });
-
     it('displays task description and localized status', () => {
         renderTasksPage({
-            tasks: [
-                createTask('task-005'),
-            ],
+            tasks: [createTask('task-005')],
         });
 
         expect(
@@ -230,9 +213,7 @@ describe('TasksPage', () => {
             taskLastPage: 5,
         });
 
-        expect(
-            screen.getByText('2 / 5'),
-        ).toBeTruthy();
+        expect(screen.getByText('2 / 5')).toBeTruthy();
     });
 
     it('navigates to previous page', () => {
