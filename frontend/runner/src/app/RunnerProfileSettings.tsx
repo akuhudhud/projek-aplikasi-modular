@@ -25,6 +25,7 @@ export default function RunnerProfileSettings({
         useState<ProfileTab>('PROFILE');
 
     const profileModule = useRunnerProfile(account);
+    const analytics = profileModule.analytics;
 
     if (profileModule.loading) {
         return (
@@ -93,25 +94,54 @@ export default function RunnerProfileSettings({
             )}
 
             {activeTab === 'PROFILE' && (
-                <RunnerProfileForm
-                    account={account}
-                    profile={profileModule.profile}
-                    profileLoadFailed={profileModule.profileLoadFailed}
-                    saving={profileModule.saving}
-                    publicSlug={profileModule.publicSlug}
-                    bio={profileModule.bio}
-                    baseLocation={profileModule.baseLocation}
-                    serviceArea={profileModule.serviceArea}
-                    servicesText={profileModule.servicesText}
-                    isPublished={profileModule.isPublished}
-                    onPublicSlugChange={profileModule.setPublicSlug}
-                    onBioChange={profileModule.setBio}
-                    onBaseLocationChange={profileModule.setBaseLocation}
-                    onServiceAreaChange={profileModule.setServiceArea}
-                    onServicesTextChange={profileModule.setServicesText}
-                    onPublishedChange={profileModule.setIsPublished}
-                    onSubmit={profileModule.saveProfile}
-                />
+                <>
+                    {profileModule.profile && (
+                        <section
+                            className="runner-profile__analytics"
+                            aria-label="Analitik profil Runner"
+                        >
+                            <article className="runner-dashboard__summary-card">
+                                <span>LAWATAN PROFIL</span>
+                                <strong>{analytics.profile_views}</strong>
+                            </article>
+
+                            <article className="runner-dashboard__summary-card">
+                                <span>PERMINTAAN DARI PROFIL</span>
+                                <strong>{analytics.requests_from_profile}</strong>
+                            </article>
+
+                            <article className="runner-dashboard__summary-card">
+                                <span>QUOTATION DITERIMA</span>
+                                <strong>{analytics.quotations_for_profile_requests}</strong>
+                            </article>
+
+                            <article className="runner-dashboard__summary-card">
+                                <span>TUGASAN SELESAI</span>
+                                <strong>{analytics.completed_tasks_from_profile_requests}</strong>
+                            </article>
+                        </section>
+                    )}
+
+                    <RunnerProfileForm
+                        account={account}
+                        profile={profileModule.profile}
+                        profileLoadFailed={profileModule.profileLoadFailed}
+                        saving={profileModule.saving}
+                        publicSlug={profileModule.publicSlug}
+                        bio={profileModule.bio}
+                        baseLocation={profileModule.baseLocation}
+                        serviceArea={profileModule.serviceArea}
+                        servicesText={profileModule.servicesText}
+                        isPublished={profileModule.isPublished}
+                        onPublicSlugChange={profileModule.setPublicSlug}
+                        onBioChange={profileModule.setBio}
+                        onBaseLocationChange={profileModule.setBaseLocation}
+                        onServiceAreaChange={profileModule.setServiceArea}
+                        onServicesTextChange={profileModule.setServicesText}
+                        onPublishedChange={profileModule.setIsPublished}
+                        onSubmit={profileModule.saveProfile}
+                    />
+                </>
             )}
 
             {activeTab === 'SETTINGS' && (
