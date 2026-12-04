@@ -175,16 +175,16 @@ export function useCreateCustomerRequest({
 
                     pickup_location_snapshot: {
                         address: pickupAddress.trim(),
-                        latitude: pickupLatitude,
-                        longitude: pickupLongitude,
+                        latitude: pickupLatitude as number,
+                        longitude: pickupLongitude as number,
                         contact_name: pickupContact.trim() || null,
                         phone: pickupPhone.trim() || null,
                     },
 
                     delivery_location_snapshot: {
                         address: deliveryAddress.trim(),
-                        latitude: deliveryLatitude,
-                        longitude: deliveryLongitude,
+                        latitude: deliveryLatitude as number,
+                        longitude: deliveryLongitude as number,
                         contact_name: deliveryContact.trim() || null,
                         phone: deliveryPhone.trim() || null,
                     },
@@ -247,7 +247,8 @@ export function useCreateCustomerRequest({
 
     return {
         taskClass,
-        setTaskClass: () => undefined,
+        setTaskClass: (_value: CustomerTaskClass | 'NON_DELIVERY') => undefined,
+
         description,
         setDescription,
 
