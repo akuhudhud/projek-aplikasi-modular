@@ -14,21 +14,19 @@ import {
     screen,
 } from '@testing-library/react';
 
-const { getRequestMock, awardQuotationMock } = vi.hoisted(() => ({
-    getRequestMock: vi.fn(),
-    awardQuotationMock: vi.fn(),
+const {
+    getCustomDeliveryMock,
+} = vi.hoisted(() => ({
+    getCustomDeliveryMock: vi.fn(),
 }));
 
-vi.mock('axios', () => ({
-    default: {
-        isAxiosError: vi.fn(() => false),
-    },
-}));
-
-vi.mock('../src/api', () => ({
-    customerApi: {
-        getRequest: getRequestMock,
-        awardQuotation: awardQuotationMock,
+vi.mock('../src/features/custom-delivery/customerCustomDeliveryApi', () => ({
+    customerCustomDeliveryApi: {
+        list: vi.fn(),
+        get: getCustomDeliveryMock,
+        create: vi.fn(),
+        previewQuotation: vi.fn(),
+        awardQuotation: vi.fn(),
     },
 }));
 
@@ -42,34 +40,49 @@ const quotationStatuses = [
     { status: 'EXPIRED', label: 'Tamat tempoh' },
 ];
 
-function makeRequestDetail() {
+function makeCustomDeliveryDetail() {
     const now = new Date().toISOString();
 
     return {
-        request: {
-            request_id: 'request-test-001',
-            task_class: 'PICKUP_DELIVERY' as const,
+        custom_delivery: {
+            custom_delivery_id: 'custom-delivery-test-001',
+            customer_account_id: 'customer-test-001',
+            target_runner_account_id: null,
+            assigned_runner_account_id: null,
+            source_type: 'CUSTOMER',
+            task_class: 'PICKUP_DELIVERY',
             description: 'Hantar barang kepada pelanggan.',
             pickup_location_snapshot: {
                 address: 'Pekan Tuaran',
+                latitude: 6.176,
+                longitude: 116.235,
             },
             delivery_location_snapshot: {
                 address: 'Kampung Tambalang',
+                latitude: 6.15,
+                longitude: 116.24,
             },
-            task_location_snapshot: null,
             status: 'OPEN',
-            expires_at: new Date(
-                Date.now() + 60 * 60 * 1000,
-            ).toISOString(),
+            winning_quotation_id: null,
+            expires_at: null,
             awarded_at: null,
-            cancelled_at: null,
+            assigned_at: null,
+            started_at: null,
+            pickup_arrived_at: null,
+            picked_up_at: null,
+            drop_arrived_at: null,
+            completed_at: null,
+            has_completion_proof: false,
+            platform_fee_rate: null,
+            platform_fee_amount: null,
+            customer_total: null,
             created_at: now,
             updated_at: now,
-            winning_quotation_id: null,
+            quotations_count: quotationStatuses.length,
         },
         quotations: quotationStatuses.map((item, index) => ({
             quotation_id: `quotation-${index + 1}`,
-            request_id: 'request-test-001',
+            custom_delivery_id: 'custom-delivery-test-001',
             amount: '15.00',
             currency: 'MYR',
             message: null,
@@ -78,15 +91,19 @@ function makeRequestDetail() {
             accepted_at: null,
             withdrawn_at: null,
             created_at: now,
-            runner_profile: null,
+            runner_profile: {
+                profile_name: `Runner ${index + 1}`,
+            },
         })),
     };
 }
 
-describe('CustomerRequestQuotations component', () => {
+describe('Customer Custom Delivery quotations', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        getRequestMock.mockResolvedValue(makeRequestDetail());
+        getCustomDeliveryMock.mockResolvedValue(
+            makeCustomDeliveryDetail(),
+        );
     });
 
     afterEach(() => {
@@ -94,10 +111,10 @@ describe('CustomerRequestQuotations component', () => {
         vi.restoreAllMocks();
     });
 
-    it('displays all supported quotation statuses in Malay', async () => {
+    it('displays supported quotation statuses in Malay', async () => {
         render(
             <CustomerRequestQuotations
-                requestId="request-test-001"
+                requestId="custom-delivery-test-001"
                 requestStatus="OPEN"
                 autoExpand
                 onAwarded={vi.fn()}
@@ -116,15 +133,15 @@ describe('CustomerRequestQuotations component', () => {
             ).toBeTruthy();
         }
 
-        expect(getRequestMock).toHaveBeenCalledWith(
-            'request-test-001',
+        expect(getCustomDeliveryMock).toHaveBeenCalledWith(
+            'custom-delivery-test-001',
         );
     });
 
     it('does not display raw English quotation status values', async () => {
         render(
             <CustomerRequestQuotations
-                requestId="request-test-001"
+                requestId="custom-delivery-test-001"
                 requestStatus="OPEN"
                 autoExpand
                 onAwarded={vi.fn()}
@@ -145,14 +162,14 @@ describe('CustomerRequestQuotations component', () => {
     });
 
     it('shows an empty message when there are no quotations', async () => {
-        getRequestMock.mockResolvedValue({
-            ...makeRequestDetail(),
+        getCustomDeliveryMock.mockResolvedValue({
+            ...makeCustomDeliveryDetail(),
             quotations: [],
         });
 
         render(
             <CustomerRequestQuotations
-                requestId="request-test-001"
+                requestId="custom-delivery-test-001"
                 requestStatus="OPEN"
                 autoExpand
                 onAwarded={vi.fn()}
