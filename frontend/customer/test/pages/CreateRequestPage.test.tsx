@@ -16,9 +16,39 @@ import {
 
 import CreateRequestPage from '../../src/pages/CreateRequestPage';
 
-import type {
-    CustomerTaskClass,
-} from '../../src/pages/CreateRequestPage';
+vi.mock('../../src/components/LocationPicker', () => ({
+    default: ({
+        title,
+        address,
+        disabled,
+        onLocationChange,
+    }: {
+        title: string;
+        address: string;
+        disabled?: boolean;
+        onLocationChange: (location: {
+            address: string;
+            latitude: number;
+            longitude: number;
+        }) => void;
+    }) => (
+        <div>
+            <h3>{title}</h3>
+            <textarea
+                aria-label={`${title} alamat`}
+                value={address}
+                disabled={disabled}
+                onChange={(event) =>
+                    onLocationChange({
+                        address: event.target.value,
+                        latitude: 6.176,
+                        longitude: 116.235,
+                    })
+                }
+            />
+        </div>
+    ),
+}));
 
 function renderPage(
     overrides: Partial<React.ComponentProps<typeof CreateRequestPage>> = {},
@@ -26,34 +56,50 @@ function renderPage(
     const props: React.ComponentProps<typeof CreateRequestPage> = {
         taskClass: 'PICKUP_DELIVERY',
         description: '',
+
         pickupAddress: '',
+        pickupLatitude: null,
+        pickupLongitude: null,
         pickupContact: '',
         pickupPhone: '',
+
         deliveryAddress: '',
+        deliveryLatitude: null,
+        deliveryLongitude: null,
         deliveryContact: '',
         deliveryPhone: '',
+
         taskAddress: '',
         taskContact: '',
         taskPhone: '',
-        expiresAt: '2026-11-13T10:00',
+
+        expiresAt: '2026-12-04T10:00',
+
         requestLoading: false,
         requestSuccess: '',
         error: null,
+
         runnerSlug: null,
         hasInvalidRunnerSlug: false,
+
         onTaskClassChange: vi.fn(),
         onDescriptionChange: vi.fn(),
-        onPickupAddressChange: vi.fn(),
+
+        onPickupLocationChange: vi.fn(),
         onPickupContactChange: vi.fn(),
         onPickupPhoneChange: vi.fn(),
-        onDeliveryAddressChange: vi.fn(),
+
+        onDeliveryLocationChange: vi.fn(),
         onDeliveryContactChange: vi.fn(),
         onDeliveryPhoneChange: vi.fn(),
+
         onTaskAddressChange: vi.fn(),
         onTaskContactChange: vi.fn(),
         onTaskPhoneChange: vi.fn(),
+
         onExpiresAtChange: vi.fn(),
         onSubmit: vi.fn((event) => event.preventDefault()),
+
         ...overrides,
     };
 
@@ -63,33 +109,33 @@ function renderPage(
     };
 }
 
-describe('CreateRequestPage', () => {
+describe('CreateRequestPage - Custom Delivery', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
     });
 
-    it('displays the create request heading', () => {
+    it('displays the Custom Delivery heading', () => {
         renderPage();
 
         expect(
             screen.getByRole('heading', {
-                name: 'Cipta Tugasan Baharu',
+                name: 'Custom Delivery',
             }),
         ).toBeTruthy();
     });
 
-    it('displays the generic runner quotation description', () => {
+    it('displays the general runner quotation description', () => {
         renderPage();
 
         expect(
             screen.getByText(
-                'Nyatakan tugasan yang anda perlukan. Runner yang layak boleh menghantar sebut harga.',
+                'Nyatakan tugasan penghantaran yang anda perlukan. Runner yang layak boleh menghantar sebut harga.',
             ),
         ).toBeTruthy();
     });
 
-    it('displays the specific runner description for a valid runner slug', () => {
+    it('displays the selected runner description', () => {
         renderPage({
             runnerSlug: 'runner-nazim',
             hasInvalidRunnerSlug: false,
@@ -97,12 +143,12 @@ describe('CreateRequestPage', () => {
 
         expect(
             screen.getByText(
-                'Nyatakan tugasan yang anda perlukan. Permintaan ini akan dihantar khusus kepada Runner daripada profil yang anda pilih.',
+                'Nyatakan tugasan penghantaran yang anda perlukan. Permintaan ini akan dihantar khusus kepada Runner daripada profil yang anda pilih.',
             ),
         ).toBeTruthy();
     });
 
-    it('uses the generic description when runner slug is invalid', () => {
+    it('uses the general description when runner slug is invalid', () => {
         renderPage({
             runnerSlug: 'runner-tidak-sah',
             hasInvalidRunnerSlug: true,
@@ -110,62 +156,17 @@ describe('CreateRequestPage', () => {
 
         expect(
             screen.getByText(
-                'Nyatakan tugasan yang anda perlukan. Runner yang layak boleh menghantar sebut harga.',
+                'Nyatakan tugasan penghantaran yang anda perlukan. Runner yang layak boleh menghantar sebut harga.',
             ),
         ).toBeTruthy();
     });
 
-    it('displays both pickup and delivery locations for PICKUP_DELIVERY', () => {
-        renderPage({
-            taskClass: 'PICKUP_DELIVERY',
-        });
+    it('displays the description field', () => {
+        renderPage();
 
         expect(
-            screen.getByText('Lokasi Pengambilan'),
+            screen.getByLabelText('Penerangan Tugasan'),
         ).toBeTruthy();
-
-        expect(
-            screen.getByText('Lokasi Penghantaran'),
-        ).toBeTruthy();
-
-        expect(
-            screen.queryByText('Lokasi Tugasan'),
-        ).toBeNull();
-    });
-
-    it('displays only task location for NON_DELIVERY', () => {
-        renderPage({
-            taskClass: 'NON_DELIVERY',
-        });
-
-        expect(
-            screen.getByText('Lokasi Tugasan'),
-        ).toBeTruthy();
-
-        expect(
-            screen.queryByText('Lokasi Pengambilan'),
-        ).toBeNull();
-
-        expect(
-            screen.queryByText('Lokasi Penghantaran'),
-        ).toBeNull();
-    });
-
-    it('calls task class callback when selection changes', () => {
-        const { props } = renderPage();
-
-        fireEvent.change(
-            screen.getByLabelText('Jenis Tugasan'),
-            {
-                target: {
-                    value: 'NON_DELIVERY',
-                },
-            },
-        );
-
-        expect(props.onTaskClassChange).toHaveBeenCalledWith(
-            'NON_DELIVERY' satisfies CustomerTaskClass,
-        );
     });
 
     it('calls description callback when description changes', () => {
@@ -185,29 +186,66 @@ describe('CreateRequestPage', () => {
         );
     });
 
-    it('calls pickup location callbacks', () => {
+    it('displays pickup and drop locations', () => {
+        renderPage();
+
+        expect(
+            screen.getByText('Lokasi Pickup'),
+        ).toBeTruthy();
+
+        expect(
+            screen.getByText('Lokasi Drop'),
+        ).toBeTruthy();
+    });
+
+    it('calls pickup location callback', () => {
         const { props } = renderPage();
 
-        const fieldset = screen
-            .getByText('Lokasi Pengambilan')
+        fireEvent.change(
+            screen.getByLabelText('Lokasi Pickup alamat'),
+            {
+                target: {
+                    value: 'Pekan Tuaran',
+                },
+            },
+        );
+
+        expect(props.onPickupLocationChange).toHaveBeenCalledWith({
+            address: 'Pekan Tuaran',
+            latitude: 6.176,
+            longitude: 116.235,
+        });
+    });
+
+    it('calls delivery location callback', () => {
+        const { props } = renderPage();
+
+        fireEvent.change(
+            screen.getByLabelText('Lokasi Drop alamat'),
+            {
+                target: {
+                    value: 'Pekan Tamparuli',
+                },
+            },
+        );
+
+        expect(props.onDeliveryLocationChange).toHaveBeenCalledWith({
+            address: 'Pekan Tamparuli',
+            latitude: 6.176,
+            longitude: 116.235,
+        });
+    });
+
+    it('calls pickup contact callback', () => {
+        const { props } = renderPage();
+
+        const pickupSection = screen
+            .getByText('Lokasi Pickup')
             .closest('fieldset');
 
-        if (!fieldset) {
-            throw new Error('Pickup fieldset not found.');
-        }
+        expect(pickupSection).toBeTruthy();
 
-        const address = fieldset.querySelector('textarea');
-        const inputs = fieldset.querySelectorAll('input');
-
-        if (!address || inputs.length !== 2) {
-            throw new Error('Pickup fields not found.');
-        }
-
-        fireEvent.change(address, {
-            target: {
-                value: 'Kedai Tambalang',
-            },
-        });
+        const inputs = pickupSection!.querySelectorAll('input');
 
         fireEvent.change(inputs[0], {
             target: {
@@ -215,80 +253,70 @@ describe('CreateRequestPage', () => {
             },
         });
 
+        expect(props.onPickupContactChange).toHaveBeenCalledWith('Ali');
+    });
+
+    it('calls pickup phone callback', () => {
+        const { props } = renderPage();
+
+        const pickupSection = screen
+            .getByText('Lokasi Pickup')
+            .closest('fieldset');
+
+        expect(pickupSection).toBeTruthy();
+
+        const inputs = pickupSection!.querySelectorAll('input');
+
         fireEvent.change(inputs[1], {
             target: {
                 value: '0123456789',
             },
         });
 
-        expect(props.onPickupAddressChange).toHaveBeenCalledWith(
-            'Kedai Tambalang',
-        );
-
-        expect(props.onPickupContactChange).toHaveBeenCalledWith(
-            'Ali',
-        );
-
         expect(props.onPickupPhoneChange).toHaveBeenCalledWith(
             '0123456789',
         );
     });
 
-    it('calls delivery location callbacks', () => {
+    it('calls delivery contact callback', () => {
         const { props } = renderPage();
 
-        const fieldset = screen
-            .getByText('Lokasi Penghantaran')
+        const deliverySection = screen
+            .getByText('Lokasi Drop')
             .closest('fieldset');
 
-        if (!fieldset) {
-            throw new Error('Delivery fieldset not found.');
-        }
+        expect(deliverySection).toBeTruthy();
 
-        const address = fieldset.querySelector('textarea');
+        const inputs = deliverySection!.querySelectorAll('input');
 
-        if (!address) {
-            throw new Error('Delivery address field not found.');
-        }
-
-        fireEvent.change(address, {
+        fireEvent.change(inputs[0], {
             target: {
-                value: 'Pekan Tuaran',
+                value: 'Abu',
             },
         });
 
-        expect(props.onDeliveryAddressChange).toHaveBeenCalledWith(
-            'Pekan Tuaran',
-        );
+        expect(props.onDeliveryContactChange).toHaveBeenCalledWith('Abu');
     });
 
-    it('calls task location callbacks for NON_DELIVERY', () => {
-        const { props } = renderPage({
-            taskClass: 'NON_DELIVERY',
-        });
+    it('calls delivery phone callback', () => {
+        const { props } = renderPage();
 
-        const fieldset = screen
-            .getByText('Lokasi Tugasan')
+        const deliverySection = screen
+            .getByText('Lokasi Drop')
             .closest('fieldset');
 
-        if (!fieldset) {
-            throw new Error('Task fieldset not found.');
-        }
+        expect(deliverySection).toBeTruthy();
 
-        const address = fieldset.querySelector('textarea');
+        const inputs = deliverySection!.querySelectorAll('input');
 
-        if (!address) {
-            throw new Error('Task address field not found.');
-        }
-
-        fireEvent.change(address, {
+        fireEvent.change(inputs[1], {
             target: {
-                value: 'Dewan Kampung Tambalang',
+                value: '0191234567',
             },
         });
 
-        expect(props.onTaskAddressChange).toHaveBeenCalledWith(
-            'Dewan Kampung Tambalang',
+        expect(props.onDeliveryPhoneChange).toHaveBeenCalledWith(
+            '0191234567',
         );
     });
 
@@ -301,34 +329,34 @@ describe('CreateRequestPage', () => {
             ),
             {
                 target: {
-                    value: '2026-11-13T12:00',
+                    value: '2026-12-04T12:00',
                 },
             },
         );
 
         expect(props.onExpiresAtChange).toHaveBeenCalledWith(
-            '2026-11-13T12:00',
+            '2026-12-04T12:00',
         );
     });
 
     it('displays success message', () => {
         renderPage({
-            requestSuccess: 'Permintaan berjaya dihantar.',
+            requestSuccess: 'Custom Delivery berjaya dihantar.',
         });
 
         expect(
             screen.getByRole('status'),
-        ).toHaveTextContent('Permintaan berjaya dihantar.');
+        ).toHaveTextContent('Custom Delivery berjaya dihantar.');
     });
 
     it('displays error message', () => {
         renderPage({
-            error: 'Permintaan gagal dihantar.',
+            error: 'Custom Delivery gagal dihantar.',
         });
 
         expect(
             screen.getByRole('alert'),
-        ).toHaveTextContent('Permintaan gagal dihantar.');
+        ).toHaveTextContent('Custom Delivery gagal dihantar.');
     });
 
     it('submits the form', () => {
@@ -343,17 +371,17 @@ describe('CreateRequestPage', () => {
         expect(props.onSubmit).toHaveBeenCalledTimes(1);
     });
 
-    it('disables form controls while request is loading', () => {
+    it('disables form controls while loading', () => {
         renderPage({
             requestLoading: true,
         });
 
         expect(
-            screen.getByLabelText('Jenis Tugasan'),
+            screen.getByLabelText('Penerangan Tugasan'),
         ).toBeDisabled();
 
         expect(
-            screen.getByLabelText('Penerangan Tugasan'),
+            screen.getByLabelText('Lokasi Pickup alamat'),
         ).toBeDisabled();
 
         expect(
