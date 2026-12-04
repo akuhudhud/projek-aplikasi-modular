@@ -109,7 +109,7 @@ class PlatformFeeAdminApiTest extends TestCase
             'updated_by_account_id' => $root->id,
         ]);
 
-        $this->assertDatabaseHas('platform_fee_rate_history', [
+        $this->assertDatabaseHas('platform_fee_rate_histories', [
             'previous_rate' => '20.0000',
             'new_rate' => '15.5000',
             'changed_by_account_id' => $root->id,
