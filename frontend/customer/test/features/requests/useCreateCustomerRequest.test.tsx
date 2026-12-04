@@ -1,6 +1,4 @@
 
-// @vitest-environment jsdom
-
 import {
     afterEach,
     beforeEach,
@@ -16,8 +14,8 @@ import {
     renderHook,
 } from '@testing-library/react';
 
-const { createRequestMock } = vi.hoisted(() => ({
-    createRequestMock: vi.fn(),
+const { createDeliveryMock } = vi.hoisted(() => ({
+    createDeliveryMock: vi.fn(),
 }));
 
 vi.mock('axios', () => ({
@@ -26,13 +24,18 @@ vi.mock('axios', () => ({
     },
 }));
 
-vi.mock('../../../src/api', () => ({
-    customerApi: {
-        createRequest: createRequestMock,
-    },
-}));
+vi.mock(
+    '../../../src/features/custom-delivery/customerCustomDeliveryApi',
+    () => ({
+        customerCustomDeliveryApi: {
+            create: createDeliveryMock,
+        },
+    }),
+);
 
-import { useCreateCustomerRequest } from '../../../src/features/requests/useCreateCustomerRequest';
+import {
+    useCreateCustomerRequest,
+} from '../../../src/features/requests/useCreateCustomerRequest';
 
 function futureExpiry(minutes = 60): string {
     const date = new Date(Date.now() + minutes * 60 * 1000);
@@ -49,12 +52,12 @@ function submitEvent() {
     } as unknown as React.FormEvent<HTMLFormElement>;
 }
 
-describe('useCreateCustomerRequest', () => {
+describe('useCreateCustomerRequest - Custom Delivery', () => {
     beforeEach(() => {
         vi.clearAllMocks();
 
-        createRequestMock.mockResolvedValue({
-            request_id: 'request-test-id',
+        createDeliveryMock.mockResolvedValue({
+            custom_delivery_id: 'delivery-test-id',
         });
     });
 
@@ -62,7 +65,7 @@ describe('useCreateCustomerRequest', () => {
         cleanup();
     });
 
-    it('rejects an invalid Runner profile link before API submission', async () => {
+    it('rejects an invalid Runner profile link', async () => {
         const { result } = renderHook(() =>
             useCreateCustomerRequest({
                 runnerSlug: '',
@@ -74,14 +77,33 @@ describe('useCreateCustomerRequest', () => {
             await result.current.submit(submitEvent());
         });
 
-        expect(createRequestMock).not.toHaveBeenCalled();
+        expect(createDeliveryMock).not.toHaveBeenCalled();
 
         expect(result.current.error).toBe(
             'Pautan profil Runner tidak sah. Sila buka semula pautan yang diberikan oleh Runner.',
         );
     });
 
-    it('rejects an expired request before API submission', async () => {
+    it('rejects an empty description', async () => {
+        const { result } = renderHook(() =>
+            useCreateCustomerRequest({
+                runnerSlug: '',
+                hasInvalidRunnerSlug: false,
+            }),
+        );
+
+        await act(async () => {
+            await result.current.submit(submitEvent());
+        });
+
+        expect(createDeliveryMock).not.toHaveBeenCalled();
+
+        expect(result.current.error).toBe(
+            'Sila masukkan penerangan penghantaran.',
+        );
+    });
+
+    it('rejects an expired request', async () => {
         const { result } = renderHook(() =>
             useCreateCustomerRequest({
                 runnerSlug: '',
@@ -90,6 +112,7 @@ describe('useCreateCustomerRequest', () => {
         );
 
         act(() => {
+            result.current.setDescription('Hantar dokumen.');
             result.current.setExpiresAt(
                 new Date(Date.now() - 60 * 1000)
                     .toISOString()
@@ -101,14 +124,14 @@ describe('useCreateCustomerRequest', () => {
             await result.current.submit(submitEvent());
         });
 
-        expect(createRequestMock).not.toHaveBeenCalled();
+        expect(createDeliveryMock).not.toHaveBeenCalled();
 
         expect(result.current.error).toBe(
             'Tarikh tamat mesti selepas masa sekarang dan tidak melebihi 24 jam.',
         );
     });
 
-    it('rejects a request expiry exceeding the maximum lifetime', async () => {
+    it('rejects missing pickup coordinates', async () => {
         const { result } = renderHook(() =>
             useCreateCustomerRequest({
                 runnerSlug: '',
@@ -117,21 +140,22 @@ describe('useCreateCustomerRequest', () => {
         );
 
         act(() => {
-            result.current.setExpiresAt(futureExpiry(24 * 60));
+            result.current.setDescription('Hantar parcel.');
+            result.current.setExpiresAt(futureExpiry());
         });
 
         await act(async () => {
             await result.current.submit(submitEvent());
         });
 
-        expect(createRequestMock).not.toHaveBeenCalled();
+        expect(createDeliveryMock).not.toHaveBeenCalled();
 
         expect(result.current.error).toBe(
-            'Tarikh tamat mesti selepas masa sekarang dan tidak melebihi 24 jam.',
+            'Sila pilih lokasi Pickup pada peta.',
         );
     });
 
-    it('creates PICKUP_DELIVERY with pickup and delivery snapshots', async () => {
+    it('creates Custom Delivery with pickup and delivery locations', async () => {
         const onCreated = vi.fn();
 
         const { result } = renderHook(() =>
@@ -147,11 +171,15 @@ describe('useCreateCustomerRequest', () => {
                 '  Hantar parcel kepada pelanggan.  ',
             );
 
-            result.current.setPickupAddress('  Pusat Pos Tuaran  ');
+            result.current.setPickupAddress('  Pekan Tuaran  ');
+            result.current.setPickupLatitude(6.176);
+            result.current.setPickupLongitude(116.235);
             result.current.setPickupContact('  Ali  ');
             result.current.setPickupPhone('  0123456789  ');
 
             result.current.setDeliveryAddress('  Kampung Tambalang  ');
+            result.current.setDeliveryLatitude(6.150);
+            result.current.setDeliveryLongitude(116.220);
             result.current.setDeliveryContact('  Abu  ');
             result.current.setDeliveryPhone('  0198765432  ');
 
@@ -162,55 +190,53 @@ describe('useCreateCustomerRequest', () => {
             await result.current.submit(submitEvent());
         });
 
-        expect(createRequestMock).toHaveBeenCalledTimes(1);
+        expect(createDeliveryMock).toHaveBeenCalledTimes(1);
 
-        expect(createRequestMock).toHaveBeenCalledWith(
+        expect(createDeliveryMock).toHaveBeenCalledWith(
             expect.objectContaining({
-                source_type: 'marketplace',
-                task_class: 'PICKUP_DELIVERY',
                 description: 'Hantar parcel kepada pelanggan.',
 
                 pickup_location_snapshot: {
-                    address: 'Pusat Pos Tuaran',
+                    address: 'Pekan Tuaran',
+                    latitude: 6.176,
+                    longitude: 116.235,
                     contact_name: 'Ali',
                     phone: '0123456789',
                 },
 
                 delivery_location_snapshot: {
                     address: 'Kampung Tambalang',
+                    latitude: 6.150,
+                    longitude: 116.220,
                     contact_name: 'Abu',
                     phone: '0198765432',
                 },
             }),
         );
 
-        const payload = createRequestMock.mock.calls[0][0];
-
-        expect(payload).not.toHaveProperty(
-            'task_location_snapshot',
-        );
-
         expect(onCreated).toHaveBeenCalledTimes(1);
 
         expect(result.current.success).toBe(
-            'Permintaan tugasan berjaya dihantar.',
+            'Custom Delivery berjaya dihantar. Tunggu sebut harga daripada Runner.',
         );
     });
 
-    it('creates NON_DELIVERY with only task location snapshot', async () => {
+    it('targets the selected Runner profile', async () => {
         const { result } = renderHook(() =>
             useCreateCustomerRequest({
-                runnerSlug: '',
+                runnerSlug: 'runner-nazim',
                 hasInvalidRunnerSlug: false,
             }),
         );
 
         act(() => {
-            result.current.setTaskClass('NON_DELIVERY');
-            result.current.setDescription('Bantu membeli barang.');
-            result.current.setTaskAddress('Pekan Tuaran');
-            result.current.setTaskContact('Ali');
-            result.current.setTaskPhone('0123456789');
+            result.current.setDescription('Hantar parcel.');
+            result.current.setPickupAddress('Pekan Tuaran');
+            result.current.setPickupLatitude(6.176);
+            result.current.setPickupLongitude(116.235);
+            result.current.setDeliveryAddress('Kampung Tambalang');
+            result.current.setDeliveryLatitude(6.150);
+            result.current.setDeliveryLongitude(116.220);
             result.current.setExpiresAt(futureExpiry());
         });
 
@@ -218,55 +244,9 @@ describe('useCreateCustomerRequest', () => {
             await result.current.submit(submitEvent());
         });
 
-        expect(createRequestMock).toHaveBeenCalledWith(
+        expect(createDeliveryMock).toHaveBeenCalledWith(
             expect.objectContaining({
-                source_type: 'marketplace',
-                task_class: 'NON_DELIVERY',
-                description: 'Bantu membeli barang.',
-
-                task_location_snapshot: {
-                    address: 'Pekan Tuaran',
-                    contact_name: 'Ali',
-                    phone: '0123456789',
-                },
-            }),
-        );
-
-        const payload = createRequestMock.mock.calls[0][0];
-
-        expect(payload).not.toHaveProperty(
-            'pickup_location_snapshot',
-        );
-
-        expect(payload).not.toHaveProperty(
-            'delivery_location_snapshot',
-        );
-    });
-
-    it('targets the selected Runner when creating from a profile link', async () => {
-        const { result } = renderHook(() =>
-            useCreateCustomerRequest({
-                runnerSlug: 'test-runner',
-                hasInvalidRunnerSlug: false,
-            }),
-        );
-
-        act(() => {
-            result.current.setDescription('Bantu urus tugasan.');
-            result.current.setTaskAddress('Pekan Tuaran');
-            result.current.setTaskClass('NON_DELIVERY');
-            result.current.setExpiresAt(futureExpiry());
-        });
-
-        await act(async () => {
-            await result.current.submit(submitEvent());
-        });
-
-        expect(createRequestMock).toHaveBeenCalledWith(
-            expect.objectContaining({
-                source_type: 'runner_profile_link',
-                target_runner_slug: 'test-runner',
-                task_class: 'NON_DELIVERY',
+                target_runner_slug: 'runner-nazim',
             }),
         );
     });
@@ -281,8 +261,12 @@ describe('useCreateCustomerRequest', () => {
 
         act(() => {
             result.current.setDescription('Permintaan ujian.');
-            result.current.setTaskClass('NON_DELIVERY');
-            result.current.setTaskAddress('Pekan Tuaran');
+            result.current.setPickupAddress('Pekan Tuaran');
+            result.current.setPickupLatitude(6.176);
+            result.current.setPickupLongitude(116.235);
+            result.current.setDeliveryAddress('Kampung Tambalang');
+            result.current.setDeliveryLatitude(6.150);
+            result.current.setDeliveryLongitude(116.220);
             result.current.setExpiresAt(futureExpiry());
         });
 
@@ -290,9 +274,7 @@ describe('useCreateCustomerRequest', () => {
             await result.current.submit(submitEvent());
         });
 
-        expect(result.current.taskClass).toBe('PICKUP_DELIVERY');
         expect(result.current.description).toBe('');
-        expect(result.current.taskAddress).toBe('');
         expect(result.current.pickupAddress).toBe('');
         expect(result.current.deliveryAddress).toBe('');
         expect(result.current.loading).toBe(false);
