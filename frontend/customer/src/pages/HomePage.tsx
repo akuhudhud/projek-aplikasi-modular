@@ -1,4 +1,3 @@
-
 import type {
     CustomerAccount,
     CustomerTaskItem,
@@ -8,7 +7,6 @@ import type {
 import {
     formatCustomerDate,
     formatCustomerRequestStatus,
-    formatCustomerTaskStatus,
 } from '../customerPresentation';
 
 type HomePageProps = {
@@ -28,28 +26,28 @@ type HomePageProps = {
     onNavigateCreate: () => void;
 };
 
-function taskClassLabel(taskClass: string): string {
-    return taskClass === 'PICKUP_DELIVERY'
-        ? 'Ambil dan Hantar'
-        : 'Tugasan Bukan Penghantaran';
-}
+const ACTIVE_STATUSES = new Set([
+    'OPEN',
+    'AWARDED',
+    'ASSIGNED',
+    'TO_PICKUP',
+    'ARRIVED_PICKUP',
+    'TO_DROP',
+    'ARRIVED_DROP',
+]);
 
 export default function HomePage({
     account,
-    taskTotal,
-    activeTaskTotal,
-    ownRequestTotal,
-    tasks,
     ownRequests,
-    tasksLoading,
-    tasksError,
     ownRequestsLoading,
     ownRequestsError,
-    onOpenTask,
-    onNavigateTasks,
     onNavigateRequests,
     onNavigateCreate,
 }: HomePageProps) {
+    const activeDeliveries = ownRequests.filter((request) =>
+        ACTIVE_STATUSES.has(request.status),
+    );
+
     return (
         <div className="sr-home-page">
             <section className="customer-welcome">
@@ -64,11 +62,11 @@ export default function HomePage({
                         PERLUKAN BANTUAN?
                     </span>
 
-                    <h2>Cipta Tugasan Baharu</h2>
+                    <h2>Custom Delivery</h2>
 
                     <p>
-                        Hantar permintaan anda dan terima sebut harga
-                        daripada Runner.
+                        Hantar permintaan penghantaran dan terima
+                        quotation daripada Runner.
                     </p>
                 </div>
 
@@ -76,90 +74,26 @@ export default function HomePage({
                     type="button"
                     onClick={onNavigateCreate}
                 >
-                    + Cipta Tugasan
+                    + Cipta Custom Delivery
                 </button>
             </section>
 
-            <section
-                className="customer-summary-grid"
-                aria-label="Ringkasan akaun"
-            >
+            <section className="customer-summary-grid">
                 <article className="customer-summary-card">
-                    <span>Jumlah Tugasan</span>
-                    <strong>{taskTotal}</strong>
-                </article>
-
-                <article className="customer-summary-card">
-                    <span>Tugasan Aktif</span>
-                    <strong>{activeTaskTotal}</strong>
-                </article>
-
-                <article className="customer-summary-card">
-                    <span>Jumlah Permintaan</span>
-                    <strong>{ownRequestTotal}</strong>
+                    <span>Custom Delivery Aktif</span>
+                    <strong>{activeDeliveries.length}</strong>
                 </article>
             </section>
 
             <section className="customer-panel">
                 <div className="customer-section-heading">
-                    <h2>Tugasan Terkini</h2>
-
-                    <button
-                        type="button"
-                        onClick={onNavigateTasks}
-                    >
-                        Lihat Semua
-                    </button>
-                </div>
-
-                {tasksLoading ? (
-                    <p>Sedang memuatkan tugasan...</p>
-                ) : tasksError ? (
-                    <p role="alert">{tasksError}</p>
-                ) : tasks.length === 0 ? (
-                    <section className="customer-empty">
-                        <h3>Belum Ada Tugasan</h3>
+                    <div>
+                        <h2>Pesanan Aktif</h2>
                         <p>
-                            Tugasan yang berjaya diwujudkan akan
+                            Hanya Custom Delivery yang belum selesai
                             dipaparkan di sini.
                         </p>
-                    </section>
-                ) : (
-                    <div className="customer-task-list">
-                        {tasks.slice(0, 3).map((item) => (
-                            <button
-                                type="button"
-                                className="customer-task-card"
-                                key={item.task.task_id}
-                                onClick={() => onOpenTask(item)}
-                            >
-                                <span className="customer-task-card-top">
-                                    {taskClassLabel(item.request.task_class)}
-                                </span>
-
-                                <strong>
-                                    {item.request.description}
-                                </strong>
-
-                                <span>
-                                    Status:{' '}
-                                    {formatCustomerTaskStatus(
-                                        item.task.generic_status,
-                                    )}
-                                </span>
-
-                                <span>
-                                    {formatCustomerDate(item.task.created_at)}
-                                </span>
-                            </button>
-                        ))}
                     </div>
-                )}
-            </section>
-
-            <section className="customer-panel">
-                <div className="customer-section-heading">
-                    <h2>Permintaan Terkini</h2>
 
                     <button
                         type="button"
@@ -170,14 +104,14 @@ export default function HomePage({
                 </div>
 
                 {ownRequestsLoading ? (
-                    <p>Sedang memuatkan permintaan...</p>
+                    <p>Sedang memuatkan Custom Delivery...</p>
                 ) : ownRequestsError ? (
                     <p role="alert">{ownRequestsError}</p>
-                ) : ownRequests.length === 0 ? (
+                ) : activeDeliveries.length === 0 ? (
                     <section className="customer-empty">
-                        <h3>Belum Ada Permintaan</h3>
+                        <h3>Tiada Pesanan Aktif</h3>
                         <p>
-                            Permintaan yang anda cipta akan
+                            Custom Delivery yang masih berjalan akan
                             dipaparkan di sini.
                         </p>
 
@@ -185,35 +119,37 @@ export default function HomePage({
                             type="button"
                             onClick={onNavigateCreate}
                         >
-                            Cipta Permintaan
+                            Cipta Custom Delivery
                         </button>
                     </section>
                 ) : (
                     <div className="customer-task-list">
-                        {ownRequests.slice(0, 3).map((request) => (
+                        {activeDeliveries.slice(0, 5).map((delivery) => (
                             <article
                                 className="customer-task-card"
-                                key={request.request_id}
+                                key={delivery.request_id}
                             >
                                 <span className="customer-task-card-top">
-                                    {taskClassLabel(request.task_class)}
+                                    CUSTOM DELIVERY
                                 </span>
 
                                 <strong>
-                                    {request.description ||
-                                        'Tiada penerangan.'}
+                                    {delivery.description
+                                        || 'Custom Delivery'}
                                 </strong>
 
                                 <span>
                                     Status:{' '}
                                     {formatCustomerRequestStatus(
-                                        request.status,
+                                        delivery.status,
                                     )}
                                 </span>
 
                                 <span>
-                                    Tarikh Tamat:{' '}
-                                    {formatCustomerDate(request.expires_at)}
+                                    Dicipta:{' '}
+                                    {formatCustomerDate(
+                                        delivery.created_at,
+                                    )}
                                 </span>
                             </article>
                         ))}
