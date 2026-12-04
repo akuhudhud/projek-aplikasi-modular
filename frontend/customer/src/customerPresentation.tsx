@@ -1,4 +1,3 @@
-
 import './customerPresentation.css';
 
 const TASK_STATUS_LABELS: Record<string, string> = {
@@ -10,18 +9,26 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 };
 
 const REQUEST_STATUS_LABELS: Record<string, string> = {
-    OPEN: 'Menunggu sebut harga',
-    AWARDED: 'Sebut harga dipilih',
+    OPEN: 'Menunggu Quotation',
+    AWARDED: 'Runner Dipilih',
+    ASSIGNED: 'Runner Ditugaskan',
+    TO_PICKUP: 'Runner Menuju Pickup',
+    ARRIVED_PICKUP: 'Runner Tiba di Pickup',
+    TO_DROP: 'Dalam Perjalanan ke Drop',
+    ARRIVED_DROP: 'Runner Tiba di Lokasi Drop',
+    COMPLETED: 'Selesai',
     CANCELLED: 'Dibatalkan',
-    EXPIRED: 'Tamat tempoh',
+    EXPIRED: 'Tamat Tempoh',
 };
 
 export function formatCustomerTaskStatus(status: string): string {
-    return TASK_STATUS_LABELS[status] ?? 'Status tugasan dikemas kini';
+    return TASK_STATUS_LABELS[status]
+        ?? 'Status tugasan dikemas kini';
 }
 
 export function formatCustomerRequestStatus(status: string): string {
-    return REQUEST_STATUS_LABELS[status] ?? 'Status permintaan dikemas kini';
+    return REQUEST_STATUS_LABELS[status]
+        ?? 'Status Custom Delivery dikemas kini';
 }
 
 export interface LocationSnapshot {
@@ -93,9 +100,9 @@ export function isRequestExpiryValid(
     const maximumLifetime = 24 * 60 * 60 * 1000 - 10 * 60 * 1000;
 
     return (
-        Number.isFinite(expiry) &&
-        expiry > now &&
-        expiry <= now + maximumLifetime
+        Number.isFinite(expiry)
+        && expiry > now
+        && expiry <= now + maximumLifetime
     );
 }
 
