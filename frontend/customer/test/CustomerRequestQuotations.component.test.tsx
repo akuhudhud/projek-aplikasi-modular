@@ -1,6 +1,4 @@
 
-// @vitest-environment jsdom
-
 import {
     afterEach,
     beforeEach,
@@ -50,13 +48,15 @@ function makeRequestDetail() {
     return {
         request: {
             request_id: 'request-test-001',
-            task_class: 'NON_DELIVERY' as const,
-            description: 'Bantu membeli barang.',
-            pickup_location_snapshot: null,
-            delivery_location_snapshot: null,
-            task_location_snapshot: {
+            task_class: 'PICKUP_DELIVERY' as const,
+            description: 'Hantar barang kepada pelanggan.',
+            pickup_location_snapshot: {
                 address: 'Pekan Tuaran',
             },
+            delivery_location_snapshot: {
+                address: 'Kampung Tambalang',
+            },
+            task_location_snapshot: null,
             status: 'OPEN',
             expires_at: new Date(
                 Date.now() + 60 * 60 * 1000,
