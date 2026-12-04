@@ -1,6 +1,4 @@
 
-// @vitest-environment jsdom
-
 import {
     afterEach,
     describe,
@@ -35,10 +33,10 @@ function makeTask(
     return {
         task: {
             task_id: 'task-test-001',
-            module_key: 'Marketplace',
-            task_type: 'MARKETPLACE_SERVICE_REQUEST',
-            source_type: 'marketplace_request',
-            source_id: 'request-test-001',
+            module_key: 'CustomDelivery',
+            task_type: 'CUSTOM_DELIVERY',
+            source_type: 'custom_delivery',
+            source_id: 'delivery-test-001',
             generic_status: status,
             assigned_at: now,
             started_at: now,
@@ -49,14 +47,16 @@ function makeTask(
             updated_at: now,
         },
         request: {
-            request_id: 'request-test-001',
-            task_class: 'NON_DELIVERY',
-            description: 'Bantu membeli barang di kedai.',
-            pickup_location_snapshot: null,
-            delivery_location_snapshot: null,
-            task_location_snapshot: {
+            request_id: 'delivery-test-001',
+            task_class: 'PICKUP_DELIVERY',
+            description: 'Hantar barang kepada pelanggan.',
+            pickup_location_snapshot: {
                 address: 'Pekan Tuaran',
             },
+            delivery_location_snapshot: {
+                address: 'Kampung Tambalang',
+            },
+            task_location_snapshot: null,
             status: 'AWARDED',
             expires_at: null,
             awarded_at: now,
@@ -110,234 +110,192 @@ afterEach(() => {
 });
 
 describe('TaskDetailPage rating', () => {
-    it(
-        'does not show the rating form before task completion',
-        () => {
-            renderTaskDetail(
-                makeTask('ASSIGNED'),
-            );
+    it('does not show the rating form before task completion', () => {
+        renderTaskDetail(makeTask('ASSIGNED'));
 
-            expect(
-                screen.queryByRole('heading', {
-                    name: 'Nilai Pengalaman Anda',
-                }),
-            ).toBeNull();
+        expect(
+            screen.queryByRole('heading', {
+                name: 'Nilai Pengalaman Anda',
+            }),
+        ).toBeNull();
 
-            expect(
-                screen.queryByRole('button', {
-                    name: 'Hantar Penilaian',
-                }),
-            ).toBeNull();
-        },
-    );
+        expect(
+            screen.queryByRole('button', {
+                name: 'Hantar Penilaian',
+            }),
+        ).toBeNull();
+    });
 
-    it(
-        'shows the rating form after task completion',
-        () => {
-            renderTaskDetail(
-                makeTask('COMPLETED'),
-            );
+    it('shows the rating form after task completion', () => {
+        renderTaskDetail(makeTask('COMPLETED'));
 
-            expect(
-                screen.getByRole('heading', {
-                    name: 'Nilai Pengalaman Anda',
-                }),
-            ).toBeTruthy();
+        expect(
+            screen.getByRole('heading', {
+                name: 'Nilai Pengalaman Anda',
+            }),
+        ).toBeTruthy();
 
-            expect(
-                screen.getByRole('button', {
-                    name: 'Hantar Penilaian',
-                }),
-            ).toBeTruthy();
+        expect(
+            screen.getByRole('button', {
+                name: 'Hantar Penilaian',
+            }),
+        ).toBeTruthy();
 
-            expect(
-                screen.getByLabelText('Ulasan (Pilihan)'),
-            ).toBeTruthy();
-        },
-    );
+        expect(
+            screen.getByLabelText('Ulasan (Pilihan)'),
+        ).toBeTruthy();
+    });
 
-    it(
-        'shows five selectable rating stars',
-        () => {
-            renderTaskDetail(
-                makeTask('COMPLETED'),
-            );
+    it('shows five selectable rating stars', () => {
+        renderTaskDetail(makeTask('COMPLETED'));
 
-            for (let value = 1; value <= 5; value += 1) {
-                expect(
-                    screen.getByRole('radio', {
-                        name: `${value} bintang`,
-                    }),
-                ).toBeTruthy();
-            }
-
-            expect(
-                screen.getByText('Sangat Memuaskan'),
-            ).toBeTruthy();
-        },
-    );
-
-    it(
-        'submits the selected rating and optional review',
-        async () => {
-            const onSubmitRating = vi.fn(
-                async (
-                    _payload: CustomerTaskRatingPayload,
-                ): Promise<void> => {},
-            );
-
-            renderTaskDetail(
-                makeTask('COMPLETED'),
-                {
-                    onSubmitRating,
-                },
-            );
-
-            fireEvent.click(
-                screen.getByRole('radio', {
-                    name: '3 bintang',
-                }),
-            );
-
-            fireEvent.change(
-                screen.getByLabelText('Ulasan (Pilihan)'),
-                {
-                    target: {
-                        value: '  Runner sangat membantu.  ',
-                    },
-                },
-            );
-
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: 'Hantar Penilaian',
-                }),
-            );
-
-            expect(onSubmitRating).toHaveBeenCalledTimes(1);
-
-            expect(onSubmitRating).toHaveBeenCalledWith({
-                rating: 3,
-                review: 'Runner sangat membantu.',
-            });
-        },
-    );
-
-    it(
-        'submits null when the optional review is empty',
-        async () => {
-            const onSubmitRating = vi.fn(
-                async (
-                    _payload: CustomerTaskRatingPayload,
-                ): Promise<void> => {},
-            );
-
-            renderTaskDetail(
-                makeTask('COMPLETED'),
-                {
-                    onSubmitRating,
-                },
-            );
-
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: 'Hantar Penilaian',
-                }),
-            );
-
-            expect(onSubmitRating).toHaveBeenCalledWith({
-                rating: 5,
-                review: null,
-            });
-        },
-    );
-
-    it(
-        'shows an existing rating and update option',
-        () => {
-            const item = makeTask('COMPLETED', {
-                rating: 4,
-                review: 'Runner menepati masa.',
-                created_at: '2026-11-12T10:00:00.000Z',
-                updated_at: '2026-11-12T10:00:00.000Z',
-            });
-
-            renderTaskDetail(item);
-
-            expect(
-                screen.getByRole('heading', {
-                    name: 'Kemaskini Penilaian',
-                }),
-            ).toBeTruthy();
-
-            expect(
-                screen.getByRole('button', {
-                    name: 'Kemaskini Penilaian',
-                }),
-            ).toBeTruthy();
-
-            expect(
-                screen.getByLabelText('Ulasan (Pilihan)'),
-            ).toHaveProperty(
-                'value',
-                'Runner menepati masa.',
-            );
-
-            expect(
-                screen.getByText(
-                    'Penilaian ini boleh dikemaskini tetapi tidak boleh dipadam.',
-                ),
-            ).toBeTruthy();
-        },
-    );
-
-    it(
-        'disables rating controls while saving',
-        () => {
-            renderTaskDetail(
-                makeTask('COMPLETED'),
-                {
-                    ratingSaving: true,
-                },
-            );
-
-            expect(
-                screen.getByRole('button', {
-                    name: 'Menyimpan...',
-                }).hasAttribute('disabled'),
-            ).toBe(true);
-
+        for (let value = 1; value <= 5; value += 1) {
             expect(
                 screen.getByRole('radio', {
-                    name: '1 bintang',
-                }).hasAttribute('disabled'),
-            ).toBe(true);
+                    name: `${value} bintang`,
+                }),
+            ).toBeTruthy();
+        }
 
-            expect(
-                screen.getByLabelText('Ulasan (Pilihan)')
-                    .hasAttribute('disabled'),
-            ).toBe(true);
-        },
-    );
+        expect(
+            screen.getByText('Sangat Memuaskan'),
+        ).toBeTruthy();
+    });
 
-    it(
-        'shows API error and success messages',
-        () => {
-            renderTaskDetail(
-                makeTask('COMPLETED'),
-                {
-                    ratingError: 'Penilaian gagal disimpan.',
-                    ratingMessage: 'Penilaian berjaya dihantar.',
+    it('submits the selected rating and optional review', () => {
+        const onSubmitRating = vi.fn(
+            async (
+                _payload: CustomerTaskRatingPayload,
+            ): Promise<void> => {},
+        );
+
+        renderTaskDetail(makeTask('COMPLETED'), {
+            onSubmitRating,
+        });
+
+        fireEvent.click(
+            screen.getByRole('radio', {
+                name: '3 bintang',
+            }),
+        );
+
+        fireEvent.change(
+            screen.getByLabelText('Ulasan (Pilihan)'),
+            {
+                target: {
+                    value: '  Runner sangat membantu.  ',
                 },
-            );
+            },
+        );
 
-            expect(
-                screen.getByRole('alert').textContent,
-            ).toContain('Penilaian gagal disimpan.');
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Hantar Penilaian',
+            }),
+        );
 
-            expect(
-                screen.getByRole('status').textContent,
-            ).toContain('Penilaian berjaya dihantar.');
-        },
-    );
+        expect(onSubmitRating).toHaveBeenCalledTimes(1);
+
+        expect(onSubmitRating).toHaveBeenCalledWith({
+            rating: 3,
+            review: 'Runner sangat membantu.',
+        });
+    });
+
+    it('submits null when the optional review is empty', () => {
+        const onSubmitRating = vi.fn(
+            async (
+                _payload: CustomerTaskRatingPayload,
+            ): Promise<void> => {},
+        );
+
+        renderTaskDetail(makeTask('COMPLETED'), {
+            onSubmitRating,
+        });
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Hantar Penilaian',
+            }),
+        );
+
+        expect(onSubmitRating).toHaveBeenCalledWith({
+            rating: 5,
+            review: null,
+        });
+    });
+
+    it('shows an existing rating and update option', () => {
+        const item = makeTask('COMPLETED', {
+            rating: 4,
+            review: 'Runner menepati masa.',
+            created_at: '2026-11-12T10:00:00.000Z',
+            updated_at: '2026-11-12T10:00:00.000Z',
+        });
+
+        renderTaskDetail(item);
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Kemaskini Penilaian',
+            }),
+        ).toBeTruthy();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Kemaskini Penilaian',
+            }),
+        ).toBeTruthy();
+
+        expect(
+            screen.getByLabelText('Ulasan (Pilihan)'),
+        ).toHaveProperty(
+            'value',
+            'Runner menepati masa.',
+        );
+
+        expect(
+            screen.getByText(
+                'Penilaian ini boleh dikemaskini tetapi tidak boleh dipadam.',
+            ),
+        ).toBeTruthy();
+    });
+
+    it('disables rating controls while saving', () => {
+        renderTaskDetail(makeTask('COMPLETED'), {
+            ratingSaving: true,
+        });
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Menyimpan...',
+            }).hasAttribute('disabled'),
+        ).toBe(true);
+
+        expect(
+            screen.getByRole('radio', {
+                name: '1 bintang',
+            }).hasAttribute('disabled'),
+        ).toBe(true);
+
+        expect(
+            screen.getByLabelText('Ulasan (Pilihan)')
+                .hasAttribute('disabled'),
+        ).toBe(true);
+    });
+
+    it('shows API error and success messages', () => {
+        renderTaskDetail(makeTask('COMPLETED'), {
+            ratingError: 'Penilaian gagal disimpan.',
+            ratingMessage: 'Penilaian berjaya dihantar.',
+        });
+
+        expect(
+            screen.getByRole('alert').textContent,
+        ).toContain('Penilaian gagal disimpan.');
+
+        expect(
+            screen.getByRole('status').textContent,
+        ).toContain('Penilaian berjaya dihantar.');
+    });
 });
