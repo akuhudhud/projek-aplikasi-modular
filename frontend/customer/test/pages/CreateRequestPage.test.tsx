@@ -14,7 +14,34 @@ import {
     screen,
 } from '@testing-library/react';
 
-import CreateRequestPage from '../../src/pages/CreateRequestPage';
+const axiosMocks = vi.hoisted(() => ({
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+    requestUse: vi.fn(),
+    responseUse: vi.fn(),
+}));
+
+vi.mock('axios', () => ({
+    default: {
+        create: vi.fn(() => ({
+            get: axiosMocks.get,
+            post: axiosMocks.post,
+            put: axiosMocks.put,
+            delete: axiosMocks.delete,
+            interceptors: {
+                request: {
+                    use: axiosMocks.requestUse,
+                },
+                response: {
+                    use: axiosMocks.responseUse,
+                },
+            },
+        })),
+        isAxiosError: vi.fn(() => false),
+    },
+}));
 
 vi.mock('../../src/components/LocationPicker', () => ({
     default: ({
@@ -49,6 +76,8 @@ vi.mock('../../src/components/LocationPicker', () => ({
         </div>
     ),
 }));
+
+import CreateRequestPage from '../../src/pages/CreateRequestPage';
 
 function renderPage(
     overrides: Partial<React.ComponentProps<typeof CreateRequestPage>> = {},
@@ -112,7 +141,7 @@ function renderPage(
 describe('CreateRequestPage - Custom Delivery', () => {
     afterEach(() => {
         cleanup();
-        vi.restoreAllMocks();
+        vi.clearAllMocks();
     });
 
     it('displays the Custom Delivery heading', () => {
