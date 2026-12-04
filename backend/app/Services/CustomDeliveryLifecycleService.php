@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\CustomDelivery;
 use DomainException;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
+use Illuminate\Support\Facades\Storage;
 
 class CustomDeliveryLifecycleService
 {
@@ -15,12 +15,6 @@ class CustomDeliveryLifecycleService
     ) {
     }
 
-    /**
-     * Mula Tugasan.
-     *
-     * Runner mula bergerak menuju ke lokasi Pickup.
-     * Status: TO_PICKUP
-     */
     public function start(
         Account $runner,
         string $customDeliveryId
@@ -34,7 +28,6 @@ class CustomDeliveryLifecycleService
                 $customDeliveryId
             );
 
-            // Idempotent retry jika tugasan sudah pernah dimulakan.
             if ($delivery->started_at !== null) {
                 return $delivery;
             }
@@ -57,12 +50,6 @@ class CustomDeliveryLifecycleService
         }, 3);
     }
 
-    /**
-     * Tiba di Pickup.
-     *
-     * Simpan masa dan koordinat GPS Pickup.
-     * Status: ARRIVED_PICKUP
-     */
     public function arrivePickup(
         Account $runner,
         string $customDeliveryId,
@@ -82,7 +69,6 @@ class CustomDeliveryLifecycleService
                 $customDeliveryId
             );
 
-            // Elak rekod ketibaan berganda.
             if ($delivery->pickup_arrived_at !== null) {
                 return $delivery;
             }
@@ -104,12 +90,6 @@ class CustomDeliveryLifecycleService
         }, 3);
     }
 
-    /**
-     * Sahkan barang telah diambil.
-     *
-     * Runner menekan butang "Barang Telah Diambil".
-     * Status: TO_DROP
-     */
     public function confirmPickup(
         Account $runner,
         string $customDeliveryId
@@ -123,7 +103,6 @@ class CustomDeliveryLifecycleService
                 $customDeliveryId
             );
 
-            // Elak pengesahan pengambilan berganda.
             if ($delivery->picked_up_at !== null) {
                 return $delivery;
             }
@@ -146,12 +125,6 @@ class CustomDeliveryLifecycleService
         }, 3);
     }
 
-    /**
-     * Tiba di Drop.
-     *
-     * Simpan masa dan koordinat GPS Drop.
-     * Status: ARRIVED_DROP
-     */
     public function arriveDrop(
         Account $runner,
         string $customDeliveryId,
@@ -171,7 +144,6 @@ class CustomDeliveryLifecycleService
                 $customDeliveryId
             );
 
-            // Elak rekod ketibaan Drop berganda.
             if ($delivery->drop_arrived_at !== null) {
                 return $delivery;
             }
@@ -193,12 +165,6 @@ class CustomDeliveryLifecycleService
         }, 3);
     }
 
-    /**
-     * Selesai Tugasan.
-     *
-     * Wajib tiba di Drop dan mempunyai gambar bukti.
-     * Potongan Platform Fee berlaku selepas status COMPLETED.
-     */
     public function complete(
         Account $runner,
         string $customDeliveryId,
@@ -225,9 +191,20 @@ class CustomDeliveryLifecycleService
                 $customDeliveryId
             );
 
-            // Jika tugasan sudah selesai, pastikan potongan fee
-            // dipanggil semula secara idempotent.
+            /*
+             * Idempotent retry:
+             * Kekalkan bukti asal dan buang fail baharu yang
+             * dihantar selepas tugasan sudah selesai.
+             */
             if ($delivery->status === CustomDelivery::STATUS_COMPLETED) {
+                if (
+                    $delivery->completion_proof_path !== $completionProofPath
+                ) {
+                    Storage::disk('local')->delete(
+                        $completionProofPath
+                    );
+                }
+
                 $this->creditWalletService->debitPlatformFee(
                     $delivery->custom_delivery_id
                 );
@@ -258,8 +235,6 @@ class CustomDeliveryLifecycleService
                 'completion_proof_path' => $completionProofPath,
             ])->save();
 
-            // Potong Platform Fee sekali sahaja.
-            // Credit boleh menjadi negatif.
             $this->creditWalletService->debitPlatformFee(
                 $delivery->custom_delivery_id
             );
@@ -268,9 +243,6 @@ class CustomDeliveryLifecycleService
         }, 3);
     }
 
-    /**
-     * Lock Custom Delivery dan sahkan pemilikan Runner.
-     */
     private function lockAssignedDelivery(
         Account $runner,
         string $customDeliveryId
@@ -286,9 +258,7 @@ class CustomDeliveryLifecycleService
             );
         }
 
-        if (
-            $delivery->assigned_runner_account_id !== $runner->id
-        ) {
+        if ($delivery->assigned_runner_account_id !== $runner->id) {
             throw new DomainException(
                 'Runner tidak mempunyai kebenaran untuk tugasan ini.'
             );
@@ -313,9 +283,6 @@ class CustomDeliveryLifecycleService
         return $delivery;
     }
 
-    /**
-     * Validate GPS latitude and longitude.
-     */
     private function validateCoordinates(
         float $latitude,
         float $longitude
