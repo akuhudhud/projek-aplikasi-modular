@@ -7,7 +7,6 @@ use App\Models\Account;
 use App\Services\PlatformFeeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use InvalidArgumentException;
 
 class PlatformFeeController extends Controller
 {
@@ -55,6 +54,9 @@ class PlatformFeeController extends Controller
                 'required',
                 'string',
                 'regex:/^\d{1,3}(?:\.\d{1,4})?$/',
+                'numeric',
+                'min:0',
+                'max:100',
             ],
             'reason' => [
                 'nullable',
@@ -72,18 +74,11 @@ class PlatformFeeController extends Controller
             ], 401);
         }
 
-        try {
-            $setting = $this->platformFeeService->updateRate(
-                $actor,
-                $validated['fee_rate'],
-                $validated['reason'] ?? null
-            );
-        } catch (InvalidArgumentException $exception) {
-            return response()->json([
-                'success' => false,
-                'message' => $exception->getMessage(),
-            ], 422);
-        }
+        $setting = $this->platformFeeService->updateRate(
+            $actor,
+            $validated['fee_rate'],
+            $validated['reason'] ?? null
+        );
 
         return response()->json([
             'success' => true,
