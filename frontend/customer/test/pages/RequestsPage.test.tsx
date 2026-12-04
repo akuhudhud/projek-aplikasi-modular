@@ -21,49 +21,44 @@ import type {
 import RequestsPage from '../../src/pages/RequestsPage';
 
 vi.mock('../../src/CustomerRequestQuotations', () => ({
-    default: () => (
+    default: ({
+        requestId,
+        requestStatus,
+    }: {
+        requestId: string;
+        requestStatus: string;
+    }) => (
         <div data-testid="customer-request-quotations">
-            Senarai Sebut Harga
+            Senarai Sebut Harga: {requestId} ({requestStatus})
         </div>
     ),
 }));
 
 function createRequest(
     id: string,
-    taskClass: 'PICKUP_DELIVERY' | 'NON_DELIVERY' = 'PICKUP_DELIVERY',
-    status: string = 'OPEN',
+    status = 'OPEN',
 ): CustomerOwnMarketplaceRequest {
     return {
         request_id: id,
-        task_class: taskClass,
+        task_class: 'PICKUP_DELIVERY',
         description: `Penerangan ${id}`,
-        pickup_location_snapshot: taskClass === 'PICKUP_DELIVERY'
-            ? {
-                address: 'Kedai Tambalang',
-                contact_name: 'Ali',
-                phone: '0123456789',
-            }
-            : null,
-        delivery_location_snapshot: taskClass === 'PICKUP_DELIVERY'
-            ? {
-                address: 'Pekan Tuaran',
-                contact_name: 'Abu',
-                phone: '0198765432',
-            }
-            : null,
-        task_location_snapshot: taskClass === 'NON_DELIVERY'
-            ? {
-                address: 'Dewan Kampung',
-                contact_name: 'Ali',
-                phone: '0123456789',
-            }
-            : null,
+        pickup_location_snapshot: {
+            address: 'Kedai Tambalang',
+            contact_name: 'Ali',
+            phone: '0123456789',
+        },
+        delivery_location_snapshot: {
+            address: 'Pekan Tuaran',
+            contact_name: 'Abu',
+            phone: '0198765432',
+        },
+        task_location_snapshot: null,
         status,
-        expires_at: '2026-11-13T10:00:00.000Z',
+        expires_at: '2026-12-05T10:00:00.000Z',
         awarded_at: null,
         cancelled_at: null,
-        created_at: '2026-11-12T08:00:00.000Z',
-        updated_at: '2026-11-12T08:00:00.000Z',
+        created_at: '2026-12-04T08:00:00.000Z',
+        updated_at: '2026-12-04T08:00:00.000Z',
     } as CustomerOwnMarketplaceRequest;
 }
 
@@ -92,25 +87,25 @@ function renderRequestsPage(
     };
 }
 
-describe('RequestsPage', () => {
+describe('RequestsPage - Custom Delivery', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
     });
 
-    it('displays the page heading and total', () => {
+    it('displays page heading and total', () => {
         renderRequestsPage({
             total: 8,
         });
 
         expect(
             screen.getByRole('heading', {
-                name: 'Permintaan Saya',
+                name: 'Custom Delivery Saya',
             }),
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Jumlah permintaan: 8'),
+            screen.getByText('Jumlah rekod: 8'),
         ).toBeTruthy();
     });
 
@@ -120,67 +115,89 @@ describe('RequestsPage', () => {
         });
 
         expect(
-            screen.getByText('Memuatkan senarai permintaan...'),
+            screen.getByText(
+                'Memuatkan senarai Custom Delivery...',
+            ),
         ).toBeTruthy();
     });
 
-    it('displays an error state', () => {
+    it('displays loading notification detail state', () => {
         renderRequestsPage({
-            error: 'Gagal memuatkan permintaan.',
+            focusedRequestLoading: true,
+        });
+
+        expect(
+            screen.getByText(
+                'Memuatkan Custom Delivery daripada notifikasi...',
+            ),
+        ).toBeTruthy();
+    });
+
+    it('displays notification detail error', () => {
+        renderRequestsPage({
+            focusedRequestError: 'Rekod tidak dijumpai.',
         });
 
         expect(
             screen.getByRole('alert'),
-        ).toHaveTextContent('Gagal memuatkan permintaan.');
+        ).toHaveTextContent('Rekod tidak dijumpai.');
     });
 
-    it('displays an empty state', () => {
+    it('displays list error', () => {
+        renderRequestsPage({
+            error: 'Gagal memuatkan Custom Delivery.',
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Gagal memuatkan Custom Delivery.',
+        );
+    });
+
+    it('displays empty state when there are no deliveries', () => {
         renderRequestsPage();
 
         expect(
             screen.getByRole('heading', {
-                name: 'Belum ada permintaan',
+                name: 'Tiada Custom Delivery',
             }),
         ).toBeTruthy();
     });
 
     it('displays action success message', () => {
         renderRequestsPage({
-            actionMessage: 'Permintaan berjaya dibatalkan.',
+            actionMessage: 'Runner berjaya dipilih.',
         });
 
         expect(
             screen.getByRole('status'),
-        ).toHaveTextContent('Permintaan berjaya dibatalkan.');
+        ).toHaveTextContent('Runner berjaya dipilih.');
     });
 
     it('displays action error message', () => {
         renderRequestsPage({
-            actionError: 'Tidak dapat membatalkan permintaan.',
+            actionError: 'Pembatalan belum tersedia.',
         });
 
         expect(
             screen.getByRole('alert'),
-        ).toHaveTextContent('Tidak dapat membatalkan permintaan.');
+        ).toHaveTextContent('Pembatalan belum tersedia.');
     });
 
-    it('displays pickup and delivery request details', () => {
+    it('displays Custom Delivery details', () => {
         renderRequestsPage({
             requests: [
-                createRequest('request-001'),
+                createRequest('delivery-001'),
             ],
         });
 
         expect(
-            screen.getByText('Ambil dan Hantar'),
+            screen.getByText('CUSTOM DELIVERY'),
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Lokasi Pengambilan'),
-        ).toBeTruthy();
-
-        expect(
-            screen.getByText('Lokasi Penghantaran'),
+            screen.getByText('Penerangan delivery-001'),
         ).toBeTruthy();
 
         expect(
@@ -190,158 +207,80 @@ describe('RequestsPage', () => {
         expect(
             screen.getByText('Pekan Tuaran'),
         ).toBeTruthy();
+
+        expect(
+            screen.getByText('Lokasi Pickup'),
+        ).toBeTruthy();
+
+        expect(
+            screen.getByText('Lokasi Drop'),
+        ).toBeTruthy();
     });
 
-    it('displays non-delivery request details', () => {
+    it('displays OPEN status label', () => {
         renderRequestsPage({
             requests: [
-                createRequest(
-                    'request-002',
-                    'NON_DELIVERY',
-                ),
+                createRequest('delivery-002', 'OPEN'),
             ],
         });
 
         expect(
-            screen.getByText('Tugasan Bukan Penghantaran'),
+            screen.getByText('Status: Menunggu Quotation'),
         ).toBeTruthy();
-
-        expect(
-            screen.getByText('Lokasi Tugasan'),
-        ).toBeTruthy();
-
-        expect(
-            screen.getByText('Dewan Kampung'),
-        ).toBeTruthy();
-
-        expect(
-            screen.queryByText('Lokasi Pengambilan'),
-        ).toBeNull();
     });
 
-    it('displays request status and description', () => {
+    it('displays AWARDED status label', () => {
         renderRequestsPage({
             requests: [
-                createRequest('request-003'),
+                createRequest('delivery-003', 'AWARDED'),
             ],
         });
 
         expect(
-            screen.getByText('Penerangan request-003'),
-        ).toBeTruthy();
-
-        expect(
-            screen.getByText('Status: Menunggu sebut harga'),
+            screen.getByText('Status: Runner Dipilih'),
         ).toBeTruthy();
     });
 
-    it('allows customer to cancel an open request', () => {
-        const request = createRequest('request-004');
-
-        const { props } = renderRequestsPage({
-            requests: [request],
-        });
-
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Batalkan Permintaan',
-            }),
-        );
-
-        expect(props.onCancel).toHaveBeenCalledWith(
-            'request-004',
-        );
-    });
-
-    it('shows cancellation loading state for the selected request', () => {
+    it('displays COMPLETED status label', () => {
         renderRequestsPage({
             requests: [
-                createRequest('request-005'),
-            ],
-            cancellingRequestId: 'request-005',
-        });
-
-        expect(
-            screen.getByRole('button', {
-                name: 'Sedang membatalkan...',
-            }),
-        ).toBeDisabled();
-    });
-
-    it('disables cancellation buttons while another cancellation is running', () => {
-        renderRequestsPage({
-            requests: [
-                createRequest('request-006'),
-                createRequest('request-007'),
-            ],
-            cancellingRequestId: 'request-006',
-        });
-
-        const cancelButtons = screen.getAllByRole('button', {
-            name: /membatalkan|Batalkan Permintaan/,
-        });
-
-        expect(cancelButtons).toHaveLength(2);
-
-        cancelButtons.forEach((button) => {
-            expect(button).toBeDisabled();
-        });
-    });
-
-    it('does not display cancellation button for awarded request', () => {
-        renderRequestsPage({
-            requests: [
-                createRequest(
-                    'request-008',
-                    'PICKUP_DELIVERY',
-                    'AWARDED',
-                ),
+                createRequest('delivery-004', 'COMPLETED'),
             ],
         });
 
         expect(
-            screen.queryByRole('button', {
-                name: 'Batalkan Permintaan',
-            }),
-        ).toBeNull();
+            screen.getByText('Status: Selesai'),
+        ).toBeTruthy();
     });
 
-    it('displays quotation section for open requests', () => {
+    it('displays CANCELLED status label', () => {
         renderRequestsPage({
             requests: [
-                createRequest('request-009'),
+                createRequest('delivery-005', 'CANCELLED'),
+            ],
+        });
+
+        expect(
+            screen.getByText('Status: Dibatalkan'),
+        ).toBeTruthy();
+    });
+
+    it('displays quotation section for open delivery', () => {
+        renderRequestsPage({
+            requests: [
+                createRequest('delivery-006', 'OPEN'),
             ],
         });
 
         expect(
             screen.getByTestId('customer-request-quotations'),
-        ).toBeTruthy();
+        ).toHaveTextContent('delivery-006');
     });
 
-    it('displays quotation section for awarded requests', () => {
+    it('does not display quotation section for awarded delivery', () => {
         renderRequestsPage({
             requests: [
-                createRequest(
-                    'request-010',
-                    'PICKUP_DELIVERY',
-                    'AWARDED',
-                ),
-            ],
-        });
-
-        expect(
-            screen.getByTestId('customer-request-quotations'),
-        ).toBeTruthy();
-    });
-
-    it('does not display quotation section for cancelled requests', () => {
-        renderRequestsPage({
-            requests: [
-                createRequest(
-                    'request-011',
-                    'PICKUP_DELIVERY',
-                    'CANCELLED',
-                ),
+                createRequest('delivery-007', 'AWARDED'),
             ],
         });
 
@@ -350,9 +289,87 @@ describe('RequestsPage', () => {
         ).toBeNull();
     });
 
-    it('navigates to the previous page', () => {
+    it('does not display quotation section for completed delivery', () => {
+        renderRequestsPage({
+            requests: [
+                createRequest('delivery-008', 'COMPLETED'),
+            ],
+        });
+
+        expect(
+            screen.queryByTestId('customer-request-quotations'),
+        ).toBeNull();
+    });
+
+    it('does not display quotation section for cancelled delivery', () => {
+        renderRequestsPage({
+            requests: [
+                createRequest('delivery-009', 'CANCELLED'),
+            ],
+        });
+
+        expect(
+            screen.queryByTestId('customer-request-quotations'),
+        ).toBeNull();
+    });
+
+    it('does not display cancellation button', () => {
+        renderRequestsPage({
+            requests: [
+                createRequest('delivery-010'),
+            ],
+        });
+
+        expect(
+            screen.queryByRole('button', {
+                name: /Batalkan Permintaan/,
+            }),
+        ).toBeNull();
+    });
+
+    it('displays focused notification delivery before other records', () => {
+        const focused = createRequest('delivery-focused');
+        const other = createRequest('delivery-other');
+
+        renderRequestsPage({
+            requests: [other],
+            focusedRequest: focused,
+        });
+
+        const cards = document.querySelectorAll(
+            '.customer-task-card',
+        );
+
+        expect(cards).toHaveLength(2);
+
+        expect(cards[0].textContent).toContain(
+            'delivery-focused',
+        );
+
+        expect(cards[1].textContent).toContain(
+            'delivery-other',
+        );
+    });
+
+    it('does not duplicate focused delivery in the list', () => {
+        const focused = createRequest('delivery-focused');
+
+        renderRequestsPage({
+            requests: [
+                focused,
+                createRequest('delivery-other'),
+            ],
+            focusedRequest: focused,
+        });
+
+        expect(
+            document.querySelectorAll('.customer-task-card'),
+        ).toHaveLength(2);
+    });
+
+    it('navigates to previous page', () => {
         const { props } = renderRequestsPage({
-            requests: [createRequest('request-012')],
+            requests: [createRequest('delivery-011')],
             currentPage: 2,
             lastPage: 3,
         });
@@ -366,9 +383,9 @@ describe('RequestsPage', () => {
         expect(props.onPageChange).toHaveBeenCalledWith(1);
     });
 
-    it('navigates to the next page', () => {
+    it('navigates to next page', () => {
         const { props } = renderRequestsPage({
-            requests: [createRequest('request-013')],
+            requests: [createRequest('delivery-012')],
             currentPage: 1,
             lastPage: 3,
         });
@@ -384,7 +401,7 @@ describe('RequestsPage', () => {
 
     it('disables previous page button on first page', () => {
         renderRequestsPage({
-            requests: [createRequest('request-014')],
+            requests: [createRequest('delivery-013')],
             currentPage: 1,
             lastPage: 3,
         });
@@ -398,7 +415,7 @@ describe('RequestsPage', () => {
 
     it('disables next page button on last page', () => {
         renderRequestsPage({
-            requests: [createRequest('request-015')],
+            requests: [createRequest('delivery-014')],
             currentPage: 3,
             lastPage: 3,
         });
@@ -410,17 +427,12 @@ describe('RequestsPage', () => {
         ).toBeDisabled();
     });
 
-    it('hides pagination while requests are loading', () => {
+    it('does not display pagination when there is only one page', () => {
         renderRequestsPage({
-            requests: [createRequest('request-016')],
-            currentPage: 2,
-            lastPage: 3,
-            loading: true,
+            requests: [createRequest('delivery-015')],
+            currentPage: 1,
+            lastPage: 1,
         });
-
-        expect(
-            screen.getByText('Memuatkan senarai permintaan...'),
-        ).toBeTruthy();
 
         expect(
             screen.queryByRole('button', {
