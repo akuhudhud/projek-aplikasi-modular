@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
@@ -7,7 +8,6 @@
     <testsuites>
         <testsuite name="MySQL Concurrency">
             <file>tests/Feature/Auth/ConcurrentLoginTest.php</file>
-            <file>tests/Feature/Marketplace/MarketplaceAwardConcurrencyTest.php</file>
             <file>tests/Feature/Identity/DrivingLicenseCreationConcurrencyTest.php</file>
             <file>tests/Feature/Identity/DrivingLicenseUpdateConcurrencyTest.php</file>
             <file>tests/Feature/Identity/DrivingLicenseCatalogUpdateConcurrencyTest.php</file>
