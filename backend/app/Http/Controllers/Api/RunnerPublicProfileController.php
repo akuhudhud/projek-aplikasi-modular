@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Account;
+use App\Models\CustomDelivery;
+use App\Models\CustomDeliveryQuotation;
 use App\Models\RunnerPublicProfile;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -39,6 +41,56 @@ class RunnerPublicProfileController extends Controller
                 'profile' => $profile !== null
                     ? $this->privatePayload($profile)
                     : null,
+            ],
+        ]);
+    }
+
+    public function analytics(Request $request): JsonResponse
+    {
+        /** @var Account|null $account */
+        $account = $request->attributes->get('account');
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        if (!$this->isEligibleRunner($account)) {
+            return $this->error(
+                'Only active and approved runners can view profile analytics.',
+                403
+            );
+        }
+
+        $profile = RunnerPublicProfile::query()
+            ->where('account_id', $account->id)
+            ->first();
+
+        $profileRequests = CustomDelivery::query()
+            ->where('target_runner_account_id', $account->id);
+
+        $requestCount = (clone $profileRequests)->count();
+
+        $deliveryIds = (clone $profileRequests)
+            ->select('custom_delivery_id');
+
+        $quotationCount = CustomDeliveryQuotation::query()
+            ->whereIn('custom_delivery_id', $deliveryIds)
+            ->count();
+
+        $completedCount = (clone $profileRequests)
+            ->where('assigned_runner_account_id', $account->id)
+            ->where('status', CustomDelivery::STATUS_COMPLETED)
+            ->count();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'analytics' => [
+                    'profile_views' => (int) ($profile?->views_count ?? 0),
+                    'requests_from_profile' => (int) $requestCount,
+                    'quotations_for_profile_requests' => (int) $quotationCount,
+                    'completed_tasks_from_profile_requests' => (int) $completedCount,
+                ],
             ],
         ]);
     }
@@ -113,7 +165,6 @@ class RunnerPublicProfileController extends Controller
 
         $values = [
             'public_slug' => $slug,
-
             'bio' => array_key_exists('bio', $validated)
                 ? (
                     $validated['bio'] === null
@@ -121,7 +172,6 @@ class RunnerPublicProfileController extends Controller
                         : trim($validated['bio'])
                 )
                 : ($profile !== null ? $profile->bio : null),
-
             'base_location' => array_key_exists(
                 'base_location',
                 $validated
@@ -132,7 +182,6 @@ class RunnerPublicProfileController extends Controller
                         : trim($validated['base_location'])
                 )
                 : ($profile !== null ? $profile->base_location : null),
-
             'service_area' => array_key_exists(
                 'service_area',
                 $validated
@@ -143,7 +192,6 @@ class RunnerPublicProfileController extends Controller
                         : trim($validated['service_area'])
                 )
                 : ($profile !== null ? $profile->service_area : null),
-
             'services' => array_key_exists('services', $validated)
                 ? ($validated['services'] ?? [])
                 : (
@@ -151,7 +199,6 @@ class RunnerPublicProfileController extends Controller
                         ? ($profile->services ?? [])
                         : []
                 ),
-
             'is_published' => $isPublished,
         ];
 
