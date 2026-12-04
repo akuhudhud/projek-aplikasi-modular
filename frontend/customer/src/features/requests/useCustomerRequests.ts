@@ -53,10 +53,12 @@ function mapDeliveryToRequest(
         request_id: delivery.custom_delivery_id,
         task_class: 'PICKUP_DELIVERY',
         description: delivery.description,
-        pickup_location_snapshot:
-            delivery.pickup_location_snapshot,
-        delivery_location_snapshot:
-            delivery.delivery_location_snapshot,
+        pickup_location_snapshot: {
+            ...delivery.pickup_location_snapshot,
+        },
+        delivery_location_snapshot: {
+            ...delivery.delivery_location_snapshot,
+        },
         task_location_snapshot: null,
         status: delivery.status,
         expires_at: delivery.expires_at,
@@ -86,9 +88,6 @@ export function useCustomerRequests({
     const [error, setError] = useState('');
 
     const [refreshKey, setRefreshKey] = useState(0);
-
-    const [cancellingRequestId, setCancellingRequestId] =
-        useState<string | null>(null);
 
     const [actionMessage, setActionMessage] = useState('');
     const [actionError, setActionError] = useState('');
@@ -203,7 +202,7 @@ export function useCustomerRequests({
         total,
         loading,
         error,
-        cancellingRequestId,
+        cancellingRequestId: null,
         actionMessage,
         actionError,
         setCurrentPage,
