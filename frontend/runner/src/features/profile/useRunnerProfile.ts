@@ -11,10 +11,12 @@ import {
     runnerApi,
     type RunnerAccount,
     type RunnerPublicProfile,
+    type RunnerProfileAnalytics,
 } from '../../api';
 
 interface UseRunnerProfileResult {
     profile: RunnerPublicProfile | null;
+    analytics: RunnerProfileAnalytics;
     loading: boolean;
     profileLoadFailed: boolean;
     saving: boolean;
@@ -36,9 +38,14 @@ interface UseRunnerProfileResult {
     saveProfile: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
-function createEmptyProfile(
-    account: RunnerAccount,
-): RunnerPublicProfile {
+const EMPTY_ANALYTICS: RunnerProfileAnalytics = {
+    profile_views: 0,
+    requests_from_profile: 0,
+    quotations_for_profile_requests: 0,
+    completed_tasks_from_profile_requests: 0,
+};
+
+function createEmptyProfile(account: RunnerAccount): RunnerPublicProfile {
     return {
         public_slug: '',
         profile_name: account.profile_name,
@@ -59,6 +66,9 @@ export function useRunnerProfile(
 ): UseRunnerProfileResult {
     const [profile, setProfile] =
         useState<RunnerPublicProfile | null>(null);
+
+    const [analytics, setAnalytics] =
+        useState<RunnerProfileAnalytics>(EMPTY_ANALYTICS);
 
     const [loading, setLoading] = useState(true);
     const [profileLoadFailed, setProfileLoadFailed] = useState(false);
@@ -87,29 +97,42 @@ export function useRunnerProfile(
         try {
             const result = await runnerApi.getProfile();
 
-            if (requestId !== profileRequestId.current) {
-                return;
-            }
+            if (requestId !== profileRequestId.current) return;
 
-            const currentProfile = result
-                ?? createEmptyProfile(account);
+            const currentProfile = result ?? createEmptyProfile(account);
 
             setProfile(result);
             setPublicSlug(currentProfile.public_slug);
             setBio(currentProfile.bio ?? '');
             setBaseLocation(currentProfile.base_location ?? '');
             setServiceArea(currentProfile.service_area ?? '');
-            setServicesText(
-                (currentProfile.services ?? []).join(', '),
-            );
+            setServicesText((currentProfile.services ?? []).join(', '));
             setIsPublished(currentProfile.is_published);
-        } catch {
-            if (requestId !== profileRequestId.current) {
-                return;
+
+            if (result) {
+                try {
+                    const statistics = await runnerApi.getProfileAnalytics();
+
+                    if (requestId !== profileRequestId.current) return;
+
+                    setAnalytics(statistics);
+                } catch {
+                    if (requestId !== profileRequestId.current) return;
+
+                    setAnalytics({
+                        ...EMPTY_ANALYTICS,
+                        profile_views: result.views_count,
+                    });
+                }
+            } else {
+                setAnalytics(EMPTY_ANALYTICS);
             }
+        } catch {
+            if (requestId !== profileRequestId.current) return;
 
             setProfileLoadFailed(true);
             setProfile(null);
+            setAnalytics(EMPTY_ANALYTICS);
             setError(
                 'Tidak berjaya mendapatkan profil Runner. Sila tekan SEGARKAN sebelum menyimpan profil.',
             );
@@ -133,9 +156,7 @@ export function useRunnerProfile(
     ): Promise<void> => {
         event.preventDefault();
 
-        if (saving || profileLoadFailed) {
-            return;
-        }
+        if (saving || profileLoadFailed) return;
 
         const normalizedSlug = publicSlug
             .trim()
@@ -171,9 +192,7 @@ export function useRunnerProfile(
                 is_published: isPublished,
             });
 
-            if (requestId !== saveRequestId.current) {
-                return;
-            }
+            if (requestId !== saveRequestId.current) return;
 
             setProfile(saved);
             setPublicSlug(saved.public_slug);
@@ -182,13 +201,24 @@ export function useRunnerProfile(
             setServiceArea(saved.service_area ?? '');
             setServicesText((saved.services ?? []).join(', '));
             setIsPublished(saved.is_published);
-
             setSuccess('Profil Runner berjaya disimpan.');
-        } catch {
-            if (requestId !== saveRequestId.current) {
-                return;
-            }
 
+            try {
+                const statistics = await runnerApi.getProfileAnalytics();
+
+                if (requestId !== saveRequestId.current) return;
+
+                setAnalytics(statistics);
+            } catch {
+                if (requestId !== saveRequestId.current) return;
+
+                setAnalytics((current) => ({
+                    ...current,
+                    profile_views: saved.views_count,
+                }));
+            }
+        } catch {
+            if (requestId !== saveRequestId.current) return;
             setError(SAVE_PROFILE_ERROR);
         } finally {
             if (requestId === saveRequestId.current) {
@@ -214,6 +244,7 @@ export function useRunnerProfile(
 
     return {
         profile,
+        analytics,
         loading,
         profileLoadFailed,
         saving,
