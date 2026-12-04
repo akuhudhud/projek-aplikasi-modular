@@ -4,8 +4,7 @@ namespace Tests\Feature\Marketplace;
 
 use App\Http\Middleware\AuthenticateWebSession;
 use App\Models\Account;
-use App\Models\CoreTask;
-use App\Models\MarketplaceRequest;
+use App\Models\CustomDelivery;
 use App\Models\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -15,11 +14,11 @@ class RunnerTaskRatingWebApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createAccount(): Account
+    private function createAccount(string $name): Account
     {
         return Account::create([
             'id' => (string) Str::uuid(),
-            'profile_name' => 'Rating Web Test',
+            'profile_name' => $name,
             'password' => 'Password1',
             'role' => 'USER',
             'status' => 'ACTIVE',
@@ -28,7 +27,7 @@ class RunnerTaskRatingWebApiTest extends TestCase
 
     private function authenticateWeb(Account $account): void
     {
-        $token = Str::random(64);
+        $token = 'web-rating-'.Str::random(40);
 
         Session::create([
             'id' => (string) Str::uuid(),
@@ -45,70 +44,54 @@ class RunnerTaskRatingWebApiTest extends TestCase
         ]);
     }
 
-    private function createCompletedTask(
+    private function createCompletedDelivery(
         Account $customer,
         Account $runner
-    ): CoreTask {
-        $requestId = (string) Str::uuid();
-
-        MarketplaceRequest::query()->create([
-            'request_id' => $requestId,
+    ): CustomDelivery {
+        return CustomDelivery::query()->create([
+            'custom_delivery_id' => (string) Str::uuid(),
             'customer_account_id' => $customer->id,
-            'target_runner_account_id' => $runner->id,
-            'source_type' => MarketplaceRequest::SOURCE_MARKETPLACE,
-            'task_class' => MarketplaceRequest::TASK_CLASS_PICKUP_DELIVERY,
+            'assigned_runner_account_id' => $runner->id,
+            'source_type' => CustomDelivery::SOURCE_CUSTOMER_APP,
+            'task_class' => CustomDelivery::TASK_CLASS_PICKUP_DELIVERY,
+            'description' => 'Rating web test delivery.',
             'pickup_location_snapshot' => [
-                'address' => 'Pickup location',
+                'address' => 'Pickup, Tuaran',
             ],
             'delivery_location_snapshot' => [
-                'address' => 'Delivery location',
+                'address' => 'Drop, Tuaran',
             ],
-            'description' => 'Rating web test request.',
-            'status' => MarketplaceRequest::STATUS_AWARDED,
-            'awarded_at' => now(),
-            'expires_at' => now()->addHours(2),
-        ]);
-
-        return CoreTask::query()->create([
-            'task_id' => (string) Str::uuid(),
-            'module_key' => 'Marketplace',
-            'task_type' => 'MARKETPLACE_SERVICE_REQUEST',
-            'source_type' => 'marketplace_request',
-            'source_id' => $requestId,
-            'created_by_account_id' => $customer->id,
-            'assigned_account_id' => $runner->id,
-            'generic_status' => CoreTask::STATUS_COMPLETED,
-            'assigned_at' => now(),
-            'started_at' => now(),
+            'status' => CustomDelivery::STATUS_COMPLETED,
             'completed_at' => now(),
         ]);
     }
 
+    private function ratingUrl(CustomDelivery $delivery): string
+    {
+        return '/web/customer/custom-deliveries/'
+            .$delivery->custom_delivery_id
+            .'/rating';
+    }
+
     public function test_customer_can_submit_rating_through_web_endpoint(): void
     {
-        $customer = $this->createAccount();
-        $runner = $this->createAccount();
+        $customer = $this->createAccount('Web Customer');
+        $runner = $this->createAccount('Web Runner');
 
-        $task = $this->createCompletedTask(
+        $delivery = $this->createCompletedDelivery(
             $customer,
             $runner
         );
 
         $this->authenticateWeb($customer);
 
-        $this->postJson(
-            '/web/customer/tasks/'.$task->task_id.'/rating',
-            [
-                'rating' => 5,
-                'review' => 'Runner sangat membantu.',
-            ]
-        )
+        $this->postJson($this->ratingUrl($delivery), [
+            'rating' => 5,
+            'review' => 'Runner sangat membantu.',
+        ])
             ->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonPath(
-                'data.rating.rating',
-                5
-            )
+            ->assertJsonPath('data.rating.rating', 5)
             ->assertJsonPath(
                 'data.rating.review',
                 'Runner sangat membantu.'
@@ -121,7 +104,7 @@ class RunnerTaskRatingWebApiTest extends TestCase
             );
 
         $this->assertDatabaseHas('runner_task_ratings', [
-            'task_id' => $task->task_id,
+            'custom_delivery_id' => $delivery->custom_delivery_id,
             'customer_account_id' => $customer->id,
             'runner_account_id' => $runner->id,
             'rating' => 5,
@@ -131,28 +114,32 @@ class RunnerTaskRatingWebApiTest extends TestCase
         $this->assertDatabaseCount('runner_task_ratings', 1);
     }
 
-    public function test_customer_can_update_rating_through_web_endpoint(): void
+    public function test_customer_can_update_existing_rating_through_web_endpoint(): void
     {
-        $customer = $this->createAccount();
-        $runner = $this->createAccount();
+        $customer = $this->createAccount('Web Customer');
+        $runner = $this->createAccount('Web Runner');
 
-        $task = $this->createCompletedTask(
+        $delivery = $this->createCompletedDelivery(
             $customer,
             $runner
         );
 
         $this->authenticateWeb($customer);
 
-        $this->postJson(
-            '/web/customer/tasks/'.$task->task_id.'/rating',
+        $firstResponse = $this->postJson(
+            $this->ratingUrl($delivery),
             [
                 'rating' => 3,
                 'review' => 'Pengalaman sederhana.',
             ]
         )->assertCreated();
 
+        $ratingId = $firstResponse->json(
+            'data.rating.rating_id'
+        );
+
         $this->patchJson(
-            '/web/customer/tasks/'.$task->task_id.'/rating',
+            $this->ratingUrl($delivery),
             [
                 'rating' => 5,
                 'review' => 'Pengalaman sangat baik.',
@@ -161,9 +148,10 @@ class RunnerTaskRatingWebApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath(
-                'data.rating.rating',
-                5
+                'data.rating.rating_id',
+                $ratingId
             )
+            ->assertJsonPath('data.rating.rating', 5)
             ->assertJsonPath(
                 'data.rating.review',
                 'Pengalaman sangat baik.'
@@ -172,7 +160,8 @@ class RunnerTaskRatingWebApiTest extends TestCase
         $this->assertDatabaseCount('runner_task_ratings', 1);
 
         $this->assertDatabaseHas('runner_task_ratings', [
-            'task_id' => $task->task_id,
+            'rating_id' => $ratingId,
+            'custom_delivery_id' => $delivery->custom_delivery_id,
             'customer_account_id' => $customer->id,
             'runner_account_id' => $runner->id,
             'rating' => 5,
@@ -182,20 +171,37 @@ class RunnerTaskRatingWebApiTest extends TestCase
 
     public function test_web_rating_endpoints_require_customer_session(): void
     {
-        $taskId = (string) Str::uuid();
+        $url = '/web/customer/custom-deliveries/'
+            .Str::uuid()
+            .'/rating';
 
-        $this->postJson(
-            '/web/customer/tasks/'.$taskId.'/rating',
-            [
-                'rating' => 5,
-            ]
-        )->assertUnauthorized();
+        $this->postJson($url, [
+            'rating' => 5,
+        ])->assertUnauthorized();
 
-        $this->patchJson(
-            '/web/customer/tasks/'.$taskId.'/rating',
-            [
-                'rating' => 5,
-            ]
-        )->assertUnauthorized();
+        $this->patchJson($url, [
+            'rating' => 5,
+        ])->assertUnauthorized();
+    }
+
+    public function test_another_customer_cannot_rate_delivery_through_web_endpoint(): void
+    {
+        $customer = $this->createAccount('Delivery Owner');
+        $otherCustomer = $this->createAccount('Other Customer');
+        $runner = $this->createAccount('Assigned Runner');
+
+        $delivery = $this->createCompletedDelivery(
+            $customer,
+            $runner
+        );
+
+        $this->authenticateWeb($otherCustomer);
+
+        $this->postJson($this->ratingUrl($delivery), [
+            'rating' => 1,
+            'review' => 'Ulasan tanpa kebenaran.',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('runner_task_ratings', 0);
     }
 }
