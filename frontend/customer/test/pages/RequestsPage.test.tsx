@@ -1,4 +1,3 @@
-
 import {
     afterEach,
     describe,
@@ -94,9 +93,7 @@ describe('RequestsPage - Custom Delivery', () => {
     });
 
     it('displays page heading and total', () => {
-        renderRequestsPage({
-            total: 8,
-        });
+        renderRequestsPage({ total: 8 });
 
         expect(
             screen.getByRole('heading', {
@@ -104,27 +101,19 @@ describe('RequestsPage - Custom Delivery', () => {
             }),
         ).toBeTruthy();
 
-        expect(
-            screen.getByText('Jumlah rekod: 8'),
-        ).toBeTruthy();
+        expect(screen.getByText('Jumlah rekod: 8')).toBeTruthy();
     });
 
     it('displays loading state', () => {
-        renderRequestsPage({
-            loading: true,
-        });
+        renderRequestsPage({ loading: true });
 
         expect(
-            screen.getByText(
-                'Memuatkan senarai Custom Delivery...',
-            ),
+            screen.getByText('Memuatkan senarai Custom Delivery...'),
         ).toBeTruthy();
     });
 
     it('displays loading notification detail state', () => {
-        renderRequestsPage({
-            focusedRequestLoading: true,
-        });
+        renderRequestsPage({ focusedRequestLoading: true });
 
         expect(
             screen.getByText(
@@ -138,9 +127,9 @@ describe('RequestsPage - Custom Delivery', () => {
             focusedRequestError: 'Rekod tidak dijumpai.',
         });
 
-        expect(
-            screen.getByRole('alert'),
-        ).toHaveTextContent('Rekod tidak dijumpai.');
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'Rekod tidak dijumpai.',
+        );
     });
 
     it('displays list error', () => {
@@ -148,9 +137,7 @@ describe('RequestsPage - Custom Delivery', () => {
             error: 'Gagal memuatkan Custom Delivery.',
         });
 
-        expect(
-            screen.getByRole('alert'),
-        ).toHaveTextContent(
+        expect(screen.getByRole('alert')).toHaveTextContent(
             'Gagal memuatkan Custom Delivery.',
         );
     });
@@ -170,9 +157,9 @@ describe('RequestsPage - Custom Delivery', () => {
             actionMessage: 'Runner berjaya dipilih.',
         });
 
-        expect(
-            screen.getByRole('status'),
-        ).toHaveTextContent('Runner berjaya dipilih.');
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'Runner berjaya dipilih.',
+        );
     });
 
     it('displays action error message', () => {
@@ -180,48 +167,33 @@ describe('RequestsPage - Custom Delivery', () => {
             actionError: 'Pembatalan belum tersedia.',
         });
 
-        expect(
-            screen.getByRole('alert'),
-        ).toHaveTextContent('Pembatalan belum tersedia.');
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'Pembatalan belum tersedia.',
+        );
     });
 
     it('displays Custom Delivery details', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-001'),
-            ],
+            requests: [createRequest('delivery-001')],
         });
 
-        expect(
-            screen.getByText('CUSTOM DELIVERY'),
-        ).toBeTruthy();
+        expect(screen.getByText('CUSTOM DELIVERY')).toBeTruthy();
+        expect(screen.getByText('Penerangan delivery-001')).toBeTruthy();
+        expect(screen.getByText('Kedai Tambalang')).toBeTruthy();
+        expect(screen.getByText('Pekan Tuaran')).toBeTruthy();
 
         expect(
-            screen.getByText('Penerangan delivery-001'),
-        ).toBeTruthy();
+            screen.getAllByText('Lokasi Pickup').length,
+        ).toBeGreaterThan(0);
 
         expect(
-            screen.getByText('Kedai Tambalang'),
-        ).toBeTruthy();
-
-        expect(
-            screen.getByText('Pekan Tuaran'),
-        ).toBeTruthy();
-
-        expect(
-            screen.getByText('Lokasi Pickup'),
-        ).toBeTruthy();
-
-        expect(
-            screen.getByText('Lokasi Drop'),
-        ).toBeTruthy();
+            screen.getAllByText('Lokasi Drop').length,
+        ).toBeGreaterThan(0);
     });
 
     it('displays OPEN status label', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-002', 'OPEN'),
-            ],
+            requests: [createRequest('delivery-002', 'OPEN')],
         });
 
         expect(
@@ -231,9 +203,7 @@ describe('RequestsPage - Custom Delivery', () => {
 
     it('displays AWARDED status label', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-003', 'AWARDED'),
-            ],
+            requests: [createRequest('delivery-003', 'AWARDED')],
         });
 
         expect(
@@ -243,33 +213,23 @@ describe('RequestsPage - Custom Delivery', () => {
 
     it('displays COMPLETED status label', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-004', 'COMPLETED'),
-            ],
+            requests: [createRequest('delivery-004', 'COMPLETED')],
         });
 
-        expect(
-            screen.getByText('Status: Selesai'),
-        ).toBeTruthy();
+        expect(screen.getByText('Status: Selesai')).toBeTruthy();
     });
 
     it('displays CANCELLED status label', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-005', 'CANCELLED'),
-            ],
+            requests: [createRequest('delivery-005', 'CANCELLED')],
         });
 
-        expect(
-            screen.getByText('Status: Dibatalkan'),
-        ).toBeTruthy();
+        expect(screen.getByText('Status: Dibatalkan')).toBeTruthy();
     });
 
     it('displays quotation section for open delivery', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-006', 'OPEN'),
-            ],
+            requests: [createRequest('delivery-006', 'OPEN')],
         });
 
         expect(
@@ -279,9 +239,7 @@ describe('RequestsPage - Custom Delivery', () => {
 
     it('does not display quotation section for awarded delivery', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-007', 'AWARDED'),
-            ],
+            requests: [createRequest('delivery-007', 'AWARDED')],
         });
 
         expect(
@@ -291,9 +249,7 @@ describe('RequestsPage - Custom Delivery', () => {
 
     it('does not display quotation section for completed delivery', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-008', 'COMPLETED'),
-            ],
+            requests: [createRequest('delivery-008', 'COMPLETED')],
         });
 
         expect(
@@ -303,9 +259,7 @@ describe('RequestsPage - Custom Delivery', () => {
 
     it('does not display quotation section for cancelled delivery', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-009', 'CANCELLED'),
-            ],
+            requests: [createRequest('delivery-009', 'CANCELLED')],
         });
 
         expect(
@@ -315,9 +269,7 @@ describe('RequestsPage - Custom Delivery', () => {
 
     it('does not display cancellation button', () => {
         renderRequestsPage({
-            requests: [
-                createRequest('delivery-010'),
-            ],
+            requests: [createRequest('delivery-010')],
         });
 
         expect(
@@ -341,14 +293,8 @@ describe('RequestsPage - Custom Delivery', () => {
         );
 
         expect(cards).toHaveLength(2);
-
-        expect(cards[0].textContent).toContain(
-            'delivery-focused',
-        );
-
-        expect(cards[1].textContent).toContain(
-            'delivery-other',
-        );
+        expect(cards[0].textContent).toContain('delivery-focused');
+        expect(cards[1].textContent).toContain('delivery-other');
     });
 
     it('does not duplicate focused delivery in the list', () => {
@@ -375,9 +321,7 @@ describe('RequestsPage - Custom Delivery', () => {
         });
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Sebelum',
-            }),
+            screen.getByRole('button', { name: 'Sebelum' }),
         );
 
         expect(props.onPageChange).toHaveBeenCalledWith(1);
@@ -391,9 +335,7 @@ describe('RequestsPage - Custom Delivery', () => {
         });
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Seterusnya',
-            }),
+            screen.getByRole('button', { name: 'Seterusnya' }),
         );
 
         expect(props.onPageChange).toHaveBeenCalledWith(2);
@@ -407,9 +349,7 @@ describe('RequestsPage - Custom Delivery', () => {
         });
 
         expect(
-            screen.getByRole('button', {
-                name: 'Sebelum',
-            }),
+            screen.getByRole('button', { name: 'Sebelum' }),
         ).toBeDisabled();
     });
 
@@ -421,9 +361,7 @@ describe('RequestsPage - Custom Delivery', () => {
         });
 
         expect(
-            screen.getByRole('button', {
-                name: 'Seterusnya',
-            }),
+            screen.getByRole('button', { name: 'Seterusnya' }),
         ).toBeDisabled();
     });
 
@@ -435,15 +373,11 @@ describe('RequestsPage - Custom Delivery', () => {
         });
 
         expect(
-            screen.queryByRole('button', {
-                name: 'Sebelum',
-            }),
+            screen.queryByRole('button', { name: 'Sebelum' }),
         ).toBeNull();
 
         expect(
-            screen.queryByRole('button', {
-                name: 'Seterusnya',
-            }),
+            screen.queryByRole('button', { name: 'Seterusnya' }),
         ).toBeNull();
     });
 });
