@@ -1,14 +1,16 @@
-
 import type {
     CustomerOwnMarketplaceRequest,
-    CustomerAwardQuotationResult,
 } from '../api';
 
+import type {
+    CustomerCustomDelivery,
+} from '../features/custom-delivery/customerCustomDeliveryApi';
+
 import CustomerRequestQuotations from '../CustomerRequestQuotations';
+
 import {
     LocationSnapshotPanel,
     formatCustomerDate,
-    formatCustomerRequestStatus,
 } from '../customerPresentation';
 
 type RequestsPageProps = {
@@ -28,14 +30,25 @@ type RequestsPageProps = {
     onPageChange: (page: number) => void;
     onQuotationAwarded: (
         requestId: string,
-        result: CustomerAwardQuotationResult,
+        result: CustomerCustomDelivery,
     ) => void;
 };
 
-function taskClassLabel(taskClass: string): string {
-    return taskClass === 'PICKUP_DELIVERY'
-        ? 'Ambil dan Hantar'
-        : 'Tugasan Bukan Penghantaran';
+function statusLabel(status: string): string {
+    const labels: Record<string, string> = {
+        OPEN: 'Menunggu Quotation',
+        AWARDED: 'Runner Dipilih',
+        ASSIGNED: 'Runner Ditugaskan',
+        TO_PICKUP: 'Runner Menuju Pickup',
+        ARRIVED_PICKUP: 'Runner Tiba di Pickup',
+        TO_DROP: 'Dalam Penghantaran',
+        ARRIVED_DROP: 'Tiba di Lokasi Drop',
+        COMPLETED: 'Selesai',
+        CANCELLED: 'Dibatalkan',
+        EXPIRED: 'Tamat Tempoh',
+    };
+
+    return labels[status] ?? status.replaceAll('_', ' ');
 }
 
 export default function RequestsPage({
@@ -48,10 +61,8 @@ export default function RequestsPage({
     total,
     loading,
     error,
-    cancellingRequestId,
     actionMessage,
     actionError,
-    onCancel,
     onPageChange,
     onQuotationAwarded,
 }: RequestsPageProps) {
@@ -59,7 +70,8 @@ export default function RequestsPage({
         ? [
             focusedRequest,
             ...requests.filter(
-                (request) => request.request_id !== focusedRequest.request_id,
+                (request) =>
+                    request.request_id !== focusedRequest.request_id,
             ),
         ]
         : requests;
@@ -69,14 +81,14 @@ export default function RequestsPage({
             <section className="customer-panel">
                 <div className="customer-section-heading">
                     <div>
-                        <h2>Permintaan Saya</h2>
-                        <p>Jumlah permintaan: {total}</p>
+                        <h2>Custom Delivery Saya</h2>
+                        <p>Jumlah rekod: {total}</p>
                     </div>
                 </div>
 
                 {focusedRequestLoading && (
                     <p role="status">
-                        Memuatkan permintaan daripada notifikasi...
+                        Memuatkan Custom Delivery daripada notifikasi...
                     </p>
                 )}
 
@@ -98,14 +110,14 @@ export default function RequestsPage({
                 )}
 
                 {loading && !focusedRequest ? (
-                    <p>Memuatkan senarai permintaan...</p>
+                    <p>Memuatkan senarai Custom Delivery...</p>
                 ) : error && !focusedRequest ? (
                     <p role="alert">{error}</p>
                 ) : visibleRequests.length === 0 ? (
                     <section className="customer-empty">
-                        <h3>Belum ada permintaan</h3>
+                        <h3>Tiada Custom Delivery</h3>
                         <p>
-                            Permintaan yang anda cipta akan dipaparkan di sini.
+                            Custom Delivery yang anda cipta akan dipaparkan di sini.
                         </p>
                     </section>
                 ) : (
@@ -121,16 +133,13 @@ export default function RequestsPage({
                                     key={request.request_id}
                                 >
                                     <span className="customer-task-card-top">
-                                        {taskClassLabel(request.task_class)}
+                                        CUSTOM DELIVERY
                                     </span>
 
                                     <strong>{request.description}</strong>
 
                                     <span>
-                                        Status:{' '}
-                                        {formatCustomerRequestStatus(
-                                            request.status,
-                                        )}
+                                        Status: {statusLabel(request.status)}
                                     </span>
 
                                     <span>
@@ -143,61 +152,29 @@ export default function RequestsPage({
                                         {formatCustomerDate(request.created_at)}
                                     </span>
 
-                                    {request.task_class === 'PICKUP_DELIVERY' && (
-                                        <div className="customer-location-grid">
-                                            <LocationSnapshotPanel
-                                                title="Lokasi Pengambilan"
-                                                snapshot={
-                                                    request.pickup_location_snapshot
-                                                }
-                                            />
-
-                                            <LocationSnapshotPanel
-                                                title="Lokasi Penghantaran"
-                                                snapshot={
-                                                    request.delivery_location_snapshot
-                                                }
-                                            />
-                                        </div>
-                                    )}
-
-                                    {request.task_class === 'NON_DELIVERY' && (
-                                        <div className="customer-location-grid">
-                                            <LocationSnapshotPanel
-                                                title="Lokasi Tugasan"
-                                                snapshot={
-                                                    request.task_location_snapshot
-                                                }
-                                            />
-                                        </div>
-                                    )}
-
-                                    {request.cancelled_at && (
-                                        <span>
-                                            Dibatalkan:{' '}
-                                            {formatCustomerDate(request.cancelled_at)}
-                                        </span>
-                                    )}
-
-                                    {request.status === 'OPEN' && (
-                                        <button
-                                            type="button"
-                                            disabled={
-                                                cancellingRequestId !== null
+                                    <div className="customer-location-grid">
+                                        <LocationSnapshotPanel
+                                            title="Lokasi Pickup"
+                                            snapshot={
+                                                request.pickup_location_snapshot
                                             }
-                                            onClick={() =>
-                                                onCancel(request.request_id)
-                                            }
-                                        >
-                                            {cancellingRequestId ===
-                                            request.request_id
-                                                ? 'Sedang membatalkan...'
-                                                : 'Batalkan Permintaan'}
-                                        </button>
-                                    )}
+                                        />
 
-                                    {(request.status === 'OPEN' ||
-                                        request.status === 'AWARDED') && (
+                                        <LocationSnapshotPanel
+                                            title="Lokasi Drop"
+                                            snapshot={
+                                                request.delivery_location_snapshot
+                                            }
+                                        />
+                                    </div>
+
+                                    {(request.status === 'OPEN'
+                                        || request.status === 'AWARDED'
+                                        || request.status === 'ASSIGNED'
+                                        || request.status === 'TO_PICKUP'
+                                        || request.status === 'ARRIVED_PICKUP'
+                                        || request.status === 'TO_DROP'
+                                        || request.status === 'ARRIVED_DROP') && (
                                         <CustomerRequestQuotations
                                             requestId={request.request_id}
                                             requestStatus={request.status}
@@ -216,9 +193,7 @@ export default function RequestsPage({
                             <button
                                 type="button"
                                 disabled={currentPage <= 1 || loading}
-                                onClick={() =>
-                                    onPageChange(currentPage - 1)
-                                }
+                                onClick={() => onPageChange(currentPage - 1)}
                             >
                                 Sebelum
                             </button>
@@ -229,12 +204,8 @@ export default function RequestsPage({
 
                             <button
                                 type="button"
-                                disabled={
-                                    currentPage >= lastPage || loading
-                                }
-                                onClick={() =>
-                                    onPageChange(currentPage + 1)
-                                }
+                                disabled={currentPage >= lastPage || loading}
+                                onClick={() => onPageChange(currentPage + 1)}
                             >
                                 Seterusnya
                             </button>
