@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Services;
@@ -41,13 +42,16 @@ class CreditWalletService
     }
 
     /**
-     * Only positive Credit balance permits new task access.
+     * Task access requires an active wallet and positive Credit.
      */
     public function hasPositiveBalance(string $accountId): bool
     {
-        return $this->decimalToMinorUnits(
-            $this->getBalance($accountId)
-        ) > 0;
+        $wallet = $this->getOrCreateWallet($accountId);
+
+        return $wallet->isActive()
+            && $this->decimalToMinorUnits(
+                (string) $wallet->balance
+            ) > 0;
     }
 
     /**
@@ -167,7 +171,6 @@ class CreditWalletService
                     'status' => CreditWallet::STATUS_ACTIVE,
                 ]);
 
-                // Lock the newly created wallet row.
                 $wallet = CreditWallet::query()
                     ->where('wallet_id', $wallet->wallet_id)
                     ->lockForUpdate()
@@ -212,7 +215,6 @@ class CreditWalletService
                     'description' => 'Platform Fee deduction for Custom Delivery',
                 ]);
             } else {
-                // Zero fee: no financial transaction is necessary.
                 $transaction = null;
             }
 
@@ -224,9 +226,6 @@ class CreditWalletService
         }, 3);
     }
 
-    /**
-     * Convert a decimal amount into integer sen.
-     */
     private function decimalToMinorUnits(string $amount): int
     {
         $amount = trim($amount);
@@ -256,9 +255,6 @@ class CreditWalletService
         return $negative ? -$minorUnits : $minorUnits;
     }
 
-    /**
-     * Convert integer sen into a two-decimal monetary string.
-     */
     private function minorUnitsToDecimal(int $minorUnits): string
     {
         $negative = $minorUnits < 0;
