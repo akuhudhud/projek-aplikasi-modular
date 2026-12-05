@@ -6,6 +6,7 @@ type TopAppBarProps = {
     activePage: CustomerPage;
     accountName: string;
     onLogout: () => void;
+    onOpenMenu: () => void;
     loading?: boolean;
     unreadNotificationTotal: number;
     onOpenNotifications: () => void;
@@ -15,12 +16,26 @@ export default function TopAppBar({
     activePage,
     accountName,
     onLogout,
+    onOpenMenu,
     loading = false,
     unreadNotificationTotal,
     onOpenNotifications,
 }: TopAppBarProps) {
     return (
         <header className="sr-top-app-bar">
+            <button
+                type="button"
+                className="sr-top-app-bar__menu"
+                aria-label="Buka menu"
+                aria-controls="customer-navigation-drawer"
+                aria-expanded="false"
+                onClick={onOpenMenu}
+            >
+                <span />
+                <span />
+                <span />
+            </button>
+
             <div className="sr-top-app-bar__brand">
                 <div className="sr-top-app-bar__logo">
                     SR
