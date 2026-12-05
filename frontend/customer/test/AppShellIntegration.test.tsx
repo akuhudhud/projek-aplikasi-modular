@@ -14,7 +14,6 @@ import {
     fireEvent,
     render,
     screen,
-    within,
 } from '@testing-library/react';
 
 import { useState } from 'react';
@@ -23,7 +22,9 @@ import AppShell from '../src/app/AppShell';
 
 import type { CustomerNotification } from '../src/api';
 import type { CustomerPage } from '../src/app/navigation';
-import type { CustomerNotifications } from '../src/features/notifications/useCustomerNotifications';
+import type {
+    CustomerNotifications,
+} from '../src/features/notifications/useCustomerNotifications';
 
 function createNotifications(): CustomerNotifications {
     return {
@@ -83,174 +84,223 @@ describe('Integrasi AppShell Pelanggan', () => {
         vi.restoreAllMocks();
     });
 
-    it(
-        'memaparkan lima destinasi navigasi dan mengemas kini halaman aktif',
-        () => {
-            const onLogout = vi.fn();
+    it('tidak memaparkan bottom navigation', () => {
+        render(
+            <AppShellHarness onLogout={vi.fn()} />,
+        );
 
-            const { container } = render(
-                <AppShellHarness onLogout={onLogout} />,
-            );
+        expect(
+            screen.queryByRole('navigation', {
+                name: 'Navigasi utama',
+            }),
+        ).not.toBeInTheDocument();
 
-            const navigation = screen.getByRole(
-                'navigation',
-                {
-                    name: 'Navigasi utama',
-                },
-            );
+        expect(
+            screen.queryByRole('button', {
+                name: 'Cipta Tugasan',
+            }),
+        ).not.toBeInTheDocument();
+    });
 
-            const navigationButtons =
-                within(navigation).getAllByRole('button');
+    it('membuka drawer melalui hamburger menu', () => {
+        render(
+            <AppShellHarness onLogout={vi.fn()} />,
+        );
 
-            expect(navigationButtons).toHaveLength(5);
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Buka menu',
+            }),
+        );
 
-            expect(
-                screen.getByText('Super Runner'),
-            ).toBeTruthy();
+        expect(
+            screen.getByRole('dialog', {
+                name: 'Menu pelanggan',
+            }),
+        ).toBeInTheDocument();
 
-            expect(
-                screen.getByText('Pelanggan'),
-            ).toBeTruthy();
+        expect(
+            screen.getByRole('button', {
+                name: /Utama/,
+            }),
+        ).toBeInTheDocument();
 
-            expect(
-                screen.getByText('Customer Test'),
-            ).toBeTruthy();
+        expect(
+            screen.getByRole('button', {
+                name: /Pesanan Saya/,
+            }),
+        ).toBeInTheDocument();
 
-            expect(
-                screen.getByRole('heading', {
-                    name: 'Kandungan Ruang Kerja',
-                }),
-            ).toBeTruthy();
+        expect(
+            screen.getByRole('button', {
+                name: /Akaun Saya/,
+            }),
+        ).toBeInTheDocument();
+    });
 
-            const pageTitle = container.querySelector(
-                '.sr-top-app-bar__page',
-            );
+    it('menavigasi ke Pesanan Saya dan menutup drawer', () => {
+        render(
+            <AppShellHarness onLogout={vi.fn()} />,
+        );
 
-            expect(pageTitle).not.toBeNull();
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Buka menu',
+            }),
+        );
 
-            const destinations: Array<{
-                page: CustomerPage;
-                accessibleLabel: string;
-                pageTitle: string;
-            }> = [
-                {
-                    page: 'dashboard',
-                    accessibleLabel: 'Utama',
-                    pageTitle: 'Utama',
-                },
-                {
-                    page: 'requests',
-                    accessibleLabel: 'Permintaan',
-                    pageTitle: 'Senarai Permintaan',
-                },
-                {
-                    page: 'create',
-                    accessibleLabel: 'Cipta Tugasan',
-                    pageTitle: 'Cipta Tugasan',
-                },
-                {
-                    page: 'tasks',
-                    accessibleLabel: 'Tugasan',
-                    pageTitle: 'Tugasan Saya',
-                },
-                {
-                    page: 'profile',
-                    accessibleLabel: 'Profil',
-                    pageTitle: 'Profil Saya',
-                },
-            ];
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: /Pesanan Saya/,
+            }),
+        );
 
-            for (const destination of destinations) {
-                const button = within(navigation).getByRole(
-                    'button',
-                    {
-                        name: destination.accessibleLabel,
-                    },
-                );
+        expect(
+            screen.queryByRole('dialog', {
+                name: 'Menu pelanggan',
+            }),
+        ).not.toBeInTheDocument();
 
-                fireEvent.click(button);
+        expect(
+            screen.getByText('Senarai Permintaan'),
+        ).toBeInTheDocument();
+    });
 
-                expect(pageTitle?.textContent).toBe(
-                    destination.pageTitle,
-                );
+    it('menavigasi ke Akaun Saya dan menutup drawer', () => {
+        render(
+            <AppShellHarness onLogout={vi.fn()} />,
+        );
 
-                expect(
-                    button.getAttribute('aria-current'),
-                ).toBe('page');
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Buka menu',
+            }),
+        );
 
-                for (const other of destinations) {
-                    if (other.page === destination.page) {
-                        continue;
-                    }
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: /Akaun Saya/,
+            }),
+        );
 
-                    const otherButton =
-                        within(navigation).getByRole(
-                            'button',
-                            {
-                                name: other.accessibleLabel,
-                            },
-                        );
+        expect(
+            screen.queryByRole('dialog', {
+                name: 'Menu pelanggan',
+            }),
+        ).not.toBeInTheDocument();
 
-                    expect(
-                        otherButton.getAttribute('aria-current'),
-                    ).toBeNull();
-                }
-            }
+        expect(
+            screen.getByText('Profil Saya'),
+        ).toBeInTheDocument();
+    });
 
-            expect(onLogout).not.toHaveBeenCalled();
-        },
-    );
+    it('menutup drawer menggunakan butang tutup', () => {
+        render(
+            <AppShellHarness onLogout={vi.fn()} />,
+        );
 
-    it(
-        'memanggil fungsi log keluar apabila butang ditekan',
-        () => {
-            const onLogout = vi.fn();
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Buka menu',
+            }),
+        );
 
-            render(
-                <AppShellHarness onLogout={onLogout} />,
-            );
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Tutup menu',
+            }),
+        );
 
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: 'Keluar',
-                }),
-            );
+        expect(
+            screen.queryByRole('dialog', {
+                name: 'Menu pelanggan',
+            }),
+        ).not.toBeInTheDocument();
+    });
 
-            expect(onLogout).toHaveBeenCalledTimes(1);
-        },
-    );
+    it('menutup drawer apabila pengguna menekan Escape', () => {
+        render(
+            <AppShellHarness onLogout={vi.fn()} />,
+        );
 
-    it(
-        'menyahaktifkan butang log keluar semasa proses sedang berjalan',
-        () => {
-            const onLogout = vi.fn();
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Buka menu',
+            }),
+        );
 
-            render(
-                <AppShell
-                    activePage="dashboard"
-                    accountName="Customer Test"
-                    onNavigate={vi.fn()}
-                    onLogout={onLogout}
-                    onOpenNotification={vi.fn()}
-                    loading
-                    notifications={createNotifications()}
-                >
-                    <p>Kandungan Ruang Kerja</p>
-                </AppShell>,
-            );
+        fireEvent.keyDown(document, {
+            key: 'Escape',
+        });
 
-            const logoutButton = screen.getByRole(
-                'button',
-                {
-                    name: 'Keluar',
-                },
-            );
+        expect(
+            screen.queryByRole('dialog', {
+                name: 'Menu pelanggan',
+            }),
+        ).not.toBeInTheDocument();
+    });
 
-            expect(
-                (logoutButton as HTMLButtonElement).disabled,
-            ).toBe(true);
+    it('membuka notifikasi dan memanggil refresh', () => {
+        const notifications = createNotifications();
 
-            expect(logoutButton.textContent).toBe('...');
-        },
-    );
+        render(
+            <AppShell
+                activePage="dashboard"
+                accountName="Customer Test"
+                onNavigate={vi.fn()}
+                onLogout={vi.fn()}
+                onOpenNotification={vi.fn()}
+                notifications={notifications}
+            >
+                <p>Kandungan Ruang Kerja</p>
+            </AppShell>,
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Notifikasi',
+            }),
+        );
+
+        expect(notifications.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('memanggil fungsi log keluar apabila butang ditekan', () => {
+        const onLogout = vi.fn();
+
+        render(
+            <AppShellHarness onLogout={onLogout} />,
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Keluar',
+            }),
+        );
+
+        expect(onLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('menyahaktifkan butang log keluar semasa proses sedang berjalan', () => {
+        render(
+            <AppShell
+                activePage="dashboard"
+                accountName="Customer Test"
+                onNavigate={vi.fn()}
+                onLogout={vi.fn()}
+                onOpenNotification={vi.fn()}
+                loading
+                notifications={createNotifications()}
+            >
+                <p>Kandungan Ruang Kerja</p>
+            </AppShell>,
+        );
+
+        const logoutButton = screen.getByRole('button', {
+            name: 'Keluar',
+        });
+
+        expect(logoutButton).toBeDisabled();
+        expect(logoutButton).toHaveTextContent('...');
+    });
 });
