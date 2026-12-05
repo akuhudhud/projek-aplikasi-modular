@@ -28,6 +28,7 @@ describe('TopAppBar', () => {
             activePage: 'dashboard',
             accountName: 'Nazim',
             onLogout: vi.fn(),
+            onOpenMenu: vi.fn(),
             unreadNotificationTotal: 0,
             onOpenNotifications: vi.fn(),
         };
@@ -72,6 +73,40 @@ describe('TopAppBar', () => {
         expect(
             screen.getByText('Nazim Hud'),
         ).toHaveAttribute('title', 'Nazim Hud');
+    });
+
+    it('opens the hamburger menu', () => {
+        const onOpenMenu = vi.fn();
+
+        renderTopAppBar({
+            onOpenMenu,
+        });
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Buka menu',
+            }),
+        );
+
+        expect(onOpenMenu).toHaveBeenCalledTimes(1);
+    });
+
+    it('provides drawer accessibility attributes', () => {
+        renderTopAppBar();
+
+        const menuButton = screen.getByRole('button', {
+            name: 'Buka menu',
+        });
+
+        expect(menuButton).toHaveAttribute(
+            'aria-controls',
+            'customer-navigation-drawer',
+        );
+
+        expect(menuButton).toHaveAttribute(
+            'aria-expanded',
+            'false',
+        );
     });
 
     it('calls onLogout when the logout button is clicked', () => {
