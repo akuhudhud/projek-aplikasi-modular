@@ -62,10 +62,8 @@ class CustomDeliveryQuotationAccessTest extends TestCase
         return $token;
     }
 
-    private function createDelivery(
-        Account $customer,
-        string $token
-    ): string {
+    private function createDelivery(string $token): string
+    {
         $response = $this->withHeader(
             'Authorization',
             'Bearer '.$token
@@ -133,10 +131,7 @@ class CustomDeliveryQuotationAccessTest extends TestCase
         $anotherCustomerToken = $this->authenticate($anotherCustomer);
         $runnerToken = $this->authenticate($runner);
 
-        $deliveryId = $this->createDelivery(
-            $customer,
-            $customerToken
-        );
+        $deliveryId = $this->createDelivery($customerToken);
 
         $quotationId = $this->submitQuotation(
             $deliveryId,
@@ -167,10 +162,7 @@ class CustomDeliveryQuotationAccessTest extends TestCase
         $customerToken = $this->authenticate($customer);
         $runnerToken = $this->authenticate($runner);
 
-        $deliveryId = $this->createDelivery(
-            $customer,
-            $customerToken
-        );
+        $deliveryId = $this->createDelivery($customerToken);
 
         $quotationId = $this->submitQuotation(
             $deliveryId,
@@ -183,11 +175,6 @@ class CustomDeliveryQuotationAccessTest extends TestCase
         )->getJson(
             '/api/custom-deliveries/'.$deliveryId
             .'/quotations/'.$quotationId.'/preview'
-        )
-            ->assertForbidden()
-            ->assertJsonPath(
-                'success',
-                false
-            );
+        )->assertNotFound();
     }
 }
