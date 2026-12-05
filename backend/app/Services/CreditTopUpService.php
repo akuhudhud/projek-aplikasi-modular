@@ -54,6 +54,12 @@ class CreditTopUpService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($wallet->account_id !== $accountId) {
+                throw new RuntimeException(
+                    'Credit wallet ownership mismatch.'
+                );
+            }
+
             if (!$wallet->isActive()) {
                 throw new RuntimeException(
                     'Credit wallet is not active.'
@@ -98,6 +104,18 @@ class CreditTopUpService
                 ->where('wallet_id', $topUp->wallet_id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($wallet->account_id !== $topUp->account_id) {
+                throw new RuntimeException(
+                    'Top Up wallet ownership mismatch.'
+                );
+            }
+
+            if ($wallet->currency !== $topUp->currency) {
+                throw new RuntimeException(
+                    'Top Up wallet currency mismatch.'
+                );
+            }
 
             if (!$wallet->isActive()) {
                 throw new RuntimeException(
@@ -259,7 +277,6 @@ class CreditTopUpService
         $ringgitText = ltrim($parts[0], '0');
         $ringgitText = $ringgitText === '' ? '0' : $ringgitText;
 
-        // DECIMAL(12,2) hanya menerima maksimum 10 digit Ringgit.
         if (strlen($ringgitText) > 10) {
             throw new RuntimeException(
                 'Monetary amount exceeds the supported limit.'
