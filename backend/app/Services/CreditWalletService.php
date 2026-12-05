@@ -274,7 +274,6 @@ class CreditWalletService
 
         if (
             $amount !== $expectedFeeMinorUnits
-            || $amount <= 0
             || $balanceAfter !== ($balanceBefore - $amount)
         ) {
             throw new RuntimeException(
@@ -304,7 +303,7 @@ class CreditWalletService
         $ringgit = (int) $parts[0];
 
         $sen = isset($parts[1])
-            ? (int) str_pad($parts[1], 2, '0')
+            ? (int) str_pad($parts[1], 2, '0', STR_PAD_RIGHT)
             : 0;
 
         $minorUnits = ($ringgit * 100) + $sen;
