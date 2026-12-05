@@ -34,8 +34,6 @@ interface GeocodingResult {
 const DEFAULT_CENTER: L.LatLngExpression = [5.5, 116.5];
 const DEFAULT_ZOOM = 6;
 
-// Pastikan permintaan Nominatim bermula sekurang-kurangnya
-// satu saat antara satu sama lain untuk semua LocationPicker.
 let nominatimQueue: Promise<void> = Promise.resolve();
 let lastNominatimRequestAt = 0;
 
@@ -109,6 +107,7 @@ export default function LocationPicker({
 
     useEffect(() => {
         addressRef.current = address;
+        setSearch(address);
     }, [address]);
 
     useEffect(() => {
@@ -172,6 +171,42 @@ export default function LocationPicker({
         setResults([]);
         setError('');
     }, [updateMarker]);
+
+    const handleUseManualAddress = useCallback(() => {
+        if (disabledRef.current) {
+            return;
+        }
+
+        const selectedAddress = search.trim();
+
+        if (!selectedAddress) {
+            setError('Masukkan alamat manual terlebih dahulu.');
+            return;
+        }
+
+        if (
+            latitude === null
+            || longitude === null
+            || !isValidCoordinates(latitude, longitude)
+        ) {
+            setError(
+                'Pilih pin lokasi pada peta sebelum menggunakan alamat manual.',
+            );
+            return;
+        }
+
+        addressRef.current = selectedAddress;
+
+        callbackRef.current({
+            address: selectedAddress,
+            latitude,
+            longitude,
+        });
+
+        setSearch(selectedAddress);
+        setResults([]);
+        setError('');
+    }, [search, latitude, longitude]);
 
     useEffect(() => {
         if (!mapElementRef.current || mapRef.current) {
@@ -239,7 +274,6 @@ export default function LocationPicker({
             setError('');
             setResults([]);
 
-            // Simpan koordinat walaupun reverse geocoding gagal.
             callbackRef.current({
                 address: addressRef.current.trim(),
                 latitude: lat,
@@ -298,8 +332,6 @@ export default function LocationPicker({
 
         map.on('click', handleMapClick);
 
-        // Membantu paparan peta apabila komponen berada dalam layout
-        // yang saiznya berubah selepas peta dimulakan.
         const resizeObserver = new ResizeObserver(() => {
             map.invalidateSize();
         });
@@ -359,7 +391,7 @@ export default function LocationPicker({
 
             if (!Array.isArray(data) || data.length === 0) {
                 setError(
-                    'Lokasi tidak dijumpai. Cuba alamat yang lebih lengkap.',
+                    'Lokasi tidak dijumpai. Pilih pin pada peta dan gunakan alamat manual.',
                 );
                 return;
             }
@@ -370,7 +402,9 @@ export default function LocationPicker({
                 selectResult(data[0]);
             }
         } catch {
-            setError('Tidak berjaya mencari lokasi. Sila cuba semula.');
+            setError(
+                'Tidak berjaya mencari lokasi. Pilih pin pada peta dan gunakan alamat manual.',
+            );
         } finally {
             setSearching(false);
         }
@@ -385,6 +419,11 @@ export default function LocationPicker({
             void searchLocation();
         }
     };
+
+    const hasValidCoordinates =
+        latitude !== null
+        && longitude !== null
+        && isValidCoordinates(latitude, longitude);
 
     return (
         <section className="customer-location-picker">
@@ -402,6 +441,7 @@ export default function LocationPicker({
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                         placeholder="Contoh: Pekan Tuaran, Sabah"
+                        maxLength={500}
                         disabled={disabled || searching}
                     />
                 </label>
@@ -413,6 +453,20 @@ export default function LocationPicker({
                     {searching ? 'Mencari...' : 'Cari Lokasi'}
                 </button>
             </form>
+
+            <button
+                type="button"
+                className="customer-location-picker__manual-button"
+                disabled={disabled || searching || !hasValidCoordinates}
+                onClick={handleUseManualAddress}
+            >
+                Gunakan alamat manual
+            </button>
+
+            <p className="customer-location-picker__hint">
+                Jika alamat tidak ditemui, pilih pin pada peta,
+                masukkan alamat sendiri dan tekan “Gunakan alamat manual”.
+            </p>
 
             {results.length > 0 && (
                 <div className="customer-location-picker__results">
@@ -438,18 +492,13 @@ export default function LocationPicker({
                 </p>
             )}
 
-            <p className="customer-location-picker__hint">
-                Pilih hasil carian atau tekan pada peta untuk
-                menetapkan pin lokasi yang tepat.
-            </p>
-
             <div
                 ref={mapElementRef}
                 className="customer-location-picker__map"
                 aria-label={`Peta ${title}`}
             />
 
-            {latitude !== null && longitude !== null && (
+            {hasValidCoordinates && (
                 <div className="customer-location-picker__coordinates">
                     <span>Lokasi dipilih</span>
                     <strong>
