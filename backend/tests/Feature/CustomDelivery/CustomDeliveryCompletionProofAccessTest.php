@@ -200,7 +200,10 @@ class CustomDeliveryCompletionProofAccessTest extends TestCase
         )
             ->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg')
-            ->assertHeader('Cache-Control', 'private, no-store, max-age=0');
+            ->assertHeader(
+                'Cache-Control',
+                'max-age=0, no-store, private'
+            );
     }
 
     public function test_assigned_runner_can_view_completion_proof(): void
