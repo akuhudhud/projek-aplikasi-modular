@@ -1,7 +1,5 @@
 
-import {
-    useEffect,
-} from 'react';
+import { useEffect } from 'react';
 
 import type { CustomerPage } from '../app/navigation';
 
@@ -61,7 +59,7 @@ export default function CustomerNavigationDrawer({
             <button
                 type="button"
                 className="sr-customer-drawer-backdrop"
-                aria-label="Tutup menu"
+                aria-label="Tutup menu melalui latar"
                 onClick={onClose}
             />
 
