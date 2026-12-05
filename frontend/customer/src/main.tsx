@@ -9,6 +9,7 @@ import RunnerPublicReviews from './RunnerPublicReviews';
 import '../styles/customer.css';
 import '../styles/app-shell.css';
 import '../styles/app-shell-integration.css';
+import '../styles/customer-drawer.css';
 
 import './features/notifications/CustomerNotifications.css';
 
