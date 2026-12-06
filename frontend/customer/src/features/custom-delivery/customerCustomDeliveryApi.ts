@@ -1,3 +1,4 @@
+
 import axios from 'axios';
 
 export interface CustomerDeliveryLocation {
@@ -8,13 +9,20 @@ export interface CustomerDeliveryLocation {
     phone?: string | null;
 }
 
+export interface CustomerCustomDeliveryRating {
+    rating: number;
+    review: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface CustomerCustomDelivery {
     custom_delivery_id: string;
     customer_account_id: string;
     target_runner_account_id: string | null;
     assigned_runner_account_id: string | null;
     source_type: string;
-    task_class: string;
+    task_class: 'PICKUP_DELIVERY';
     description: string;
     pickup_location_snapshot: CustomerDeliveryLocation;
     delivery_location_snapshot: CustomerDeliveryLocation;
@@ -32,6 +40,7 @@ export interface CustomerCustomDelivery {
     platform_fee_rate: string | null;
     platform_fee_amount: string | null;
     customer_total: string | null;
+    rating?: CustomerCustomDeliveryRating | null;
     created_at: string;
     updated_at: string;
     quotations_count: number;
@@ -80,6 +89,11 @@ export interface CustomerQuotationPreview {
     currency: string;
 }
 
+export interface CustomerCustomDeliveryRatingPayload {
+    rating: number;
+    review?: string | null;
+}
+
 interface ApiResponse<T> {
     success: boolean;
     message?: string;
@@ -121,6 +135,34 @@ export const customerCustomDeliveryApi = {
         );
 
         return response.data.data;
+    },
+
+    async submitRating(
+        customDeliveryId: string,
+        payload: CustomerCustomDeliveryRatingPayload,
+    ): Promise<CustomerCustomDeliveryRating> {
+        const response = await api.post<
+            ApiResponse<{ rating: CustomerCustomDeliveryRating }>
+        >(
+            `/web/customer/custom-deliveries/${encodeURIComponent(customDeliveryId)}/rating`,
+            payload,
+        );
+
+        return response.data.data.rating;
+    },
+
+    async updateRating(
+        customDeliveryId: string,
+        payload: CustomerCustomDeliveryRatingPayload,
+    ): Promise<CustomerCustomDeliveryRating> {
+        const response = await api.patch<
+            ApiResponse<{ rating: CustomerCustomDeliveryRating }>
+        >(
+            `/web/customer/custom-deliveries/${encodeURIComponent(customDeliveryId)}/rating`,
+            payload,
+        );
+
+        return response.data.data.rating;
     },
 
     async create(payload: {
