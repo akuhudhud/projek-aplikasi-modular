@@ -1,3 +1,4 @@
+
 import type {
     CustomerAccount,
     CustomerTaskItem,
@@ -151,6 +152,14 @@ export default function HomePage({
                                         delivery.created_at,
                                     )}
                                 </span>
+
+                                <button
+                                    type="button"
+                                    onClick={onNavigateRequests}
+                                    aria-label={`Lihat butiran ${delivery.description || 'Custom Delivery'}`}
+                                >
+                                    Lihat Butiran
+                                </button>
                             </article>
                         ))}
                     </div>
