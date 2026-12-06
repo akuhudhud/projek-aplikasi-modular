@@ -1,3 +1,4 @@
+
 import {
     useCallback,
     useEffect,
@@ -22,7 +23,6 @@ type CustomerRequestsState = {
     total: number;
     loading: boolean;
     error: string;
-    cancellingRequestId: string | null;
     actionMessage: string;
     actionError: string;
 };
@@ -30,7 +30,6 @@ type CustomerRequestsState = {
 type CustomerRequestsActions = {
     setCurrentPage: (page: number) => void;
     refresh: () => void;
-    cancelRequest: (requestId: string) => Promise<void>;
     handleQuotationAwarded: (
         requestId: string,
         result: CustomerCustomDelivery,
@@ -157,15 +156,6 @@ export function useCustomerRequests({
         setActionError('');
     }, []);
 
-    const cancelRequest = useCallback(
-        async (_requestId: string): Promise<void> => {
-            setActionError(
-                'Pembatalan Custom Delivery belum tersedia.',
-            );
-        },
-        [],
-    );
-
     const handleQuotationAwarded = useCallback(
         (
             requestId: string,
@@ -202,12 +192,10 @@ export function useCustomerRequests({
         total,
         loading,
         error,
-        cancellingRequestId: null,
         actionMessage,
         actionError,
         setCurrentPage,
         refresh,
-        cancelRequest,
         handleQuotationAwarded,
         clearActionMessages,
     };
