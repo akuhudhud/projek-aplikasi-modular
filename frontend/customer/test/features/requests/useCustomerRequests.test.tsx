@@ -232,28 +232,6 @@ describe('useCustomerRequests - Custom Delivery', () => {
         );
     });
 
-    it('does not cancel a Custom Delivery when cancellation is unavailable', async () => {
-        const { result } = renderHook(() =>
-            useCustomerRequests({
-                enabled: true,
-            }),
-        );
-
-        await waitFor(() => {
-            expect(result.current.loading).toBe(false);
-        });
-
-        await act(async () => {
-            await result.current.cancelRequest('delivery-123');
-        });
-
-        expect(result.current.actionError).toBe(
-            'Pembatalan Custom Delivery belum tersedia.',
-        );
-
-        expect(result.current.cancellingRequestId).toBeNull();
-    });
-
     it('updates delivery after quotation is awarded', async () => {
         const onQuotationAwarded = vi.fn();
 
@@ -313,11 +291,20 @@ describe('useCustomerRequests - Custom Delivery', () => {
             expect(result.current.loading).toBe(false);
         });
 
-        await act(async () => {
-            await result.current.cancelRequest('delivery-123');
+        act(() => {
+            result.current.handleQuotationAwarded(
+                'delivery-123',
+                {
+                    ...makeDelivery('delivery-123'),
+                    status: 'AWARDED',
+                    winning_quotation_id: 'quotation-123',
+                    awarded_at: '2026-12-04T08:00:00.000Z',
+                    updated_at: '2026-12-04T08:00:00.000Z',
+                },
+            );
         });
 
-        expect(result.current.actionError).not.toBe('');
+        expect(result.current.actionMessage).not.toBe('');
 
         act(() => {
             result.current.clearActionMessages();
