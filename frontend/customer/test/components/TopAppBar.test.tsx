@@ -29,6 +29,7 @@ describe('TopAppBar', () => {
             accountName: 'Nazim',
             onLogout: vi.fn(),
             onOpenMenu: vi.fn(),
+            drawerOpen: false,
             unreadNotificationTotal: 0,
             onOpenNotifications: vi.fn(),
         };
@@ -55,7 +56,7 @@ describe('TopAppBar', () => {
         });
 
         expect(
-            screen.getByText('Senarai Permintaan'),
+            screen.getByText('Pesanan Saya'),
         ).toBeInTheDocument();
     });
 
@@ -91,7 +92,7 @@ describe('TopAppBar', () => {
         expect(onOpenMenu).toHaveBeenCalledTimes(1);
     });
 
-    it('provides drawer accessibility attributes', () => {
+    it('provides drawer accessibility attributes when closed', () => {
         renderTopAppBar();
 
         const menuButton = screen.getByRole('button', {
@@ -106,6 +107,21 @@ describe('TopAppBar', () => {
         expect(menuButton).toHaveAttribute(
             'aria-expanded',
             'false',
+        );
+    });
+
+    it('reports the drawer as expanded when open', () => {
+        renderTopAppBar({
+            drawerOpen: true,
+        });
+
+        const menuButton = screen.getByRole('button', {
+            name: 'Tutup menu',
+        });
+
+        expect(menuButton).toHaveAttribute(
+            'aria-expanded',
+            'true',
         );
     });
 
