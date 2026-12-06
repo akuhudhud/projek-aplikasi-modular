@@ -1,9 +1,12 @@
 
 import type {
     CustomerAccount,
-    CustomerTaskItem,
     CustomerOwnMarketplaceRequest,
 } from '../api';
+
+import type {
+    CustomerTaskItem,
+} from '../features/tasks/useCustomerTasks';
 
 import {
     formatCustomerDate,
@@ -71,10 +74,7 @@ export default function HomePage({
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={onNavigateCreate}
-                >
+                <button type="button" onClick={onNavigateCreate}>
                     + Cipta Custom Delivery
                 </button>
             </section>
@@ -135,22 +135,17 @@ export default function HomePage({
                                 </span>
 
                                 <strong>
-                                    {delivery.description
-                                        || 'Custom Delivery'}
+                                    {delivery.description || 'Custom Delivery'}
                                 </strong>
 
                                 <span>
                                     Status:{' '}
-                                    {formatCustomerRequestStatus(
-                                        delivery.status,
-                                    )}
+                                    {formatCustomerRequestStatus(delivery.status)}
                                 </span>
 
                                 <span>
                                     Dicipta:{' '}
-                                    {formatCustomerDate(
-                                        delivery.created_at,
-                                    )}
+                                    {formatCustomerDate(delivery.created_at)}
                                 </span>
 
                                 <button
