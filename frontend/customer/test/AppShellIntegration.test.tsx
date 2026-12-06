@@ -12,6 +12,7 @@ import {
     fireEvent,
     render,
     screen,
+    within,
 } from '@testing-library/react';
 
 import { useState } from 'react';
@@ -95,7 +96,7 @@ describe('Integrasi AppShell Pelanggan', () => {
 
         expect(
             screen.queryByRole('button', {
-                name: 'Cipta Tugasan',
+                name: 'Custom Delivery',
             }),
         ).not.toBeInTheDocument();
     });
@@ -113,32 +114,33 @@ describe('Integrasi AppShell Pelanggan', () => {
 
         fireEvent.click(menuButton);
 
-        expect(
-            screen.getByRole('dialog', {
-                name: 'Menu pelanggan',
-            }),
-        ).toBeInTheDocument();
+        const drawer = screen.getByRole('dialog', {
+            name: 'Menu pelanggan',
+        });
+
+        expect(drawer).toBeInTheDocument();
+
+        const topMenuButton = document.querySelector(
+            '.sr-top-app-bar__menu',
+        );
+
+        expect(topMenuButton).toHaveAttribute('aria-expanded', 'true');
+        expect(topMenuButton).toHaveAttribute('aria-label', 'Tutup menu');
 
         expect(
-            screen.getByRole('button', {
-                name: 'Tutup menu',
-            }),
-        ).toHaveAttribute('aria-expanded', 'true');
-
-        expect(
-            screen.getByRole('button', {
+            within(drawer).getByRole('button', {
                 name: /Utama/,
             }),
         ).toBeInTheDocument();
 
         expect(
-            screen.getByRole('button', {
+            within(drawer).getByRole('button', {
                 name: /Pesanan Saya/,
             }),
         ).toBeInTheDocument();
 
         expect(
-            screen.getByRole('button', {
+            within(drawer).getByRole('button', {
                 name: /Akaun Saya/,
             }),
         ).toBeInTheDocument();
@@ -155,8 +157,12 @@ describe('Integrasi AppShell Pelanggan', () => {
             }),
         );
 
+        const drawer = screen.getByRole('dialog', {
+            name: 'Menu pelanggan',
+        });
+
         fireEvent.click(
-            screen.getByRole('button', {
+            within(drawer).getByRole('button', {
                 name: /Pesanan Saya/,
             }),
         );
@@ -183,8 +189,12 @@ describe('Integrasi AppShell Pelanggan', () => {
             }),
         );
 
+        const drawer = screen.getByRole('dialog', {
+            name: 'Menu pelanggan',
+        });
+
         fireEvent.click(
-            screen.getByRole('button', {
+            within(drawer).getByRole('button', {
                 name: /Akaun Saya/,
             }),
         );
@@ -211,8 +221,12 @@ describe('Integrasi AppShell Pelanggan', () => {
             }),
         );
 
+        const drawer = screen.getByRole('dialog', {
+            name: 'Menu pelanggan',
+        });
+
         fireEvent.click(
-            screen.getByRole('button', {
+            within(drawer).getByRole('button', {
                 name: 'Tutup menu',
             }),
         );
