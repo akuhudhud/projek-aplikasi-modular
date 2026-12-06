@@ -22,6 +22,10 @@ import {
     CUSTOMER_SESSION_EXPIRED_EVENT,
 } from '../api';
 
+import {
+    customerCustomDeliveryApi,
+} from '../features/custom-delivery/customerCustomDeliveryApi';
+
 import type { CustomerSelectedLocation } from '../components/LocationPicker';
 
 import AppShell from './AppShell';
@@ -190,22 +194,31 @@ export default function CustomerWorkspace({
                 await notifications.markAsRead(notification.id);
             }
 
-            const taskId = notification.data.task_id;
+            const customDeliveryId =
+                notification.data.custom_delivery_id;
+
             const requestId = notification.data.request_id;
 
-            if (typeof taskId === 'string' && taskId.trim() !== '') {
+            if (
+                typeof customDeliveryId === 'string' &&
+                customDeliveryId.trim() !== ''
+            ) {
                 focusedRequestLoadIdRef.current = null;
                 setFocusedRequest(null);
                 setFocusedRequestLoading(false);
                 setFocusedRequestError('');
                 setRatingError('');
                 setRatingMessage('');
+
                 handleNavigate('tasks');
-                tasks.openTaskById(taskId);
+                tasks.openTaskById(customDeliveryId.trim());
                 return;
             }
 
-            if (typeof requestId === 'string' && requestId.trim() !== '') {
+            if (
+                typeof requestId === 'string' &&
+                requestId.trim() !== ''
+            ) {
                 const targetRequestId = requestId.trim();
 
                 focusedRequestLoadIdRef.current = targetRequestId;
@@ -218,19 +231,30 @@ export default function CustomerWorkspace({
                 requests.refresh();
 
                 try {
-                    const detail = await customerApi.getRequest(targetRequestId);
+                    const detail = await customerApi.getRequest(
+                        targetRequestId,
+                    );
 
-                    if (focusedRequestLoadIdRef.current === targetRequestId) {
+                    if (
+                        focusedRequestLoadIdRef.current ===
+                        targetRequestId
+                    ) {
                         setFocusedRequest(detail.request);
                     }
                 } catch {
-                    if (focusedRequestLoadIdRef.current === targetRequestId) {
+                    if (
+                        focusedRequestLoadIdRef.current ===
+                        targetRequestId
+                    ) {
                         setFocusedRequestError(
                             'Tidak berjaya memuatkan permintaan daripada notifikasi. Sila cuba semula melalui senarai permintaan.',
                         );
                     }
                 } finally {
-                    if (focusedRequestLoadIdRef.current === targetRequestId) {
+                    if (
+                        focusedRequestLoadIdRef.current ===
+                        targetRequestId
+                    ) {
                         setFocusedRequestLoading(false);
                     }
                 }
@@ -246,12 +270,24 @@ export default function CustomerWorkspace({
     );
 
     const handleSubmitTaskRating = useCallback(
-        async (payload: CustomerTaskRatingPayload): Promise<void> => {
+        async (
+            payload: CustomerTaskRatingPayload,
+        ): Promise<void> => {
             const selectedTask = tasks.selectedTask;
 
             if (!selectedTask) {
                 setRatingError(
-                    'Butiran tugasan tidak tersedia. Sila cuba semula.',
+                    'Butiran Custom Delivery tidak tersedia. Sila cuba semula.',
+                );
+                return;
+            }
+
+            const customDeliveryId =
+                selectedTask.custom_delivery_id;
+
+            if (!customDeliveryId) {
+                setRatingError(
+                    'ID Custom Delivery tidak sah.',
                 );
                 return;
             }
@@ -262,8 +298,8 @@ export default function CustomerWorkspace({
 
             try {
                 if (selectedTask.rating) {
-                    await customerApi.updateTaskRating(
-                        selectedTask.task.task_id,
+                    await customerCustomDeliveryApi.updateRating(
+                        customDeliveryId,
                         payload,
                     );
 
@@ -271,8 +307,8 @@ export default function CustomerWorkspace({
                         'Penilaian berjaya dikemaskini.',
                     );
                 } else {
-                    await customerApi.submitTaskRating(
-                        selectedTask.task.task_id,
+                    await customerCustomDeliveryApi.submitRating(
+                        customDeliveryId,
                         payload,
                     );
 
@@ -347,14 +383,18 @@ export default function CustomerWorkspace({
     );
 
     const handleRequestPhoneChange = useCallback(
-        async (payload: ChangePhonePayload): Promise<boolean> => {
+        async (
+            payload: ChangePhonePayload,
+        ): Promise<boolean> => {
             return await profile.requestPhoneChange(payload);
         },
         [profile.requestPhoneChange],
     );
 
     const handleVerifyPhoneChange = useCallback(
-        async (payload: ContactChangeVerifyPayload): Promise<boolean> => {
+        async (
+            payload: ContactChangeVerifyPayload,
+        ): Promise<boolean> => {
             return await profile.verifyPhoneChange(payload);
         },
         [profile.verifyPhoneChange],
@@ -368,14 +408,18 @@ export default function CustomerWorkspace({
     );
 
     const handleRequestEmailChange = useCallback(
-        async (payload: ChangeEmailPayload): Promise<boolean> => {
+        async (
+            payload: ChangeEmailPayload,
+        ): Promise<boolean> => {
             return await profile.requestEmailChange(payload);
         },
         [profile.requestEmailChange],
     );
 
     const handleVerifyEmailChange = useCallback(
-        async (payload: ContactChangeVerifyPayload): Promise<boolean> => {
+        async (
+            payload: ContactChangeVerifyPayload,
+        ): Promise<boolean> => {
             return await profile.verifyEmailChange(payload);
         },
         [profile.verifyEmailChange],
@@ -543,7 +587,9 @@ export default function CustomerWorkspace({
                         hasInvalidRunnerSlug={
                             navigation.hasInvalidRunnerSlug
                         }
-                        onTaskClassChange={createRequest.setTaskClass}
+                        onTaskClassChange={
+                            createRequest.setTaskClass
+                        }
                         onDescriptionChange={
                             createRequest.setDescription
                         }
@@ -617,24 +663,46 @@ export default function CustomerWorkspace({
                         phoneChangeVerificationId={
                             profile.phoneChangeVerification?.verification_id ?? null
                         }
-                        phoneChangeVerified={Boolean(profile.phoneChangeToken)}
+                        phoneChangeVerified={
+                            Boolean(profile.phoneChangeToken)
+                        }
                         emailChangeVerificationId={
                             profile.emailChangeVerification?.verification_id ?? null
                         }
-                        emailChangeVerified={Boolean(profile.emailChangeToken)}
-                        accountActionSaving={profile.accountActionSaving}
-                        accountActionError={profile.accountActionError}
+                        emailChangeVerified={
+                            Boolean(profile.emailChangeToken)
+                        }
+                        accountActionSaving={
+                            profile.accountActionSaving
+                        }
+                        accountActionError={
+                            profile.accountActionError
+                        }
                         onNameChange={handleProfileNameChange}
                         onSubmit={handleProfileSubmit}
                         onPictureSelect={handleProfilePictureSelect}
                         onChangePassword={handleChangePassword}
-                        onRequestPhoneChange={handleRequestPhoneChange}
-                        onVerifyPhoneChange={handleVerifyPhoneChange}
-                        onCompletePhoneChange={handleCompletePhoneChange}
-                        onRequestEmailChange={handleRequestEmailChange}
-                        onVerifyEmailChange={handleVerifyEmailChange}
-                        onCompleteEmailChange={handleCompleteEmailChange}
-                        onDeactivateAccount={handleDeactivateAccount}
+                        onRequestPhoneChange={
+                            handleRequestPhoneChange
+                        }
+                        onVerifyPhoneChange={
+                            handleVerifyPhoneChange
+                        }
+                        onCompletePhoneChange={
+                            handleCompletePhoneChange
+                        }
+                        onRequestEmailChange={
+                            handleRequestEmailChange
+                        }
+                        onVerifyEmailChange={
+                            handleVerifyEmailChange
+                        }
+                        onCompleteEmailChange={
+                            handleCompleteEmailChange
+                        }
+                        onDeactivateAccount={
+                            handleDeactivateAccount
+                        }
                         onDeleteAccount={handleDeleteAccount}
                         onReturnToLogin={handleReturnToLogin}
                     />
