@@ -23,26 +23,26 @@ export const CUSTOMER_NAVIGATION: CustomerNavigationItem[] = [
     },
     {
         id: 'requests',
-        label: 'Permintaan',
+        label: 'Pesanan Saya',
         icon: 'clipboard-list',
-        description: 'Senarai permintaan tugasan anda',
+        description: 'Senarai Custom Delivery anda',
     },
     {
         id: 'create',
-        label: 'Cipta Tugasan',
+        label: 'Custom Delivery',
         icon: 'plus-circle',
-        description: 'Cipta tugasan baharu',
+        description: 'Cipta Custom Delivery baharu',
         primary: true,
     },
     {
         id: 'tasks',
-        label: 'Tugasan',
+        label: 'Tugasan Saya',
         icon: 'package',
-        description: 'Senarai tugasan anda',
+        description: 'Butiran tugasan penghantaran anda',
     },
     {
         id: 'profile',
-        label: 'Profil',
+        label: 'Akaun Saya',
         icon: 'user-round',
         description: 'Profil dan tetapan akaun',
     },
@@ -50,10 +50,10 @@ export const CUSTOMER_NAVIGATION: CustomerNavigationItem[] = [
 
 export const CUSTOMER_PAGE_LABELS: Record<CustomerPage, string> = {
     dashboard: 'Utama',
-    requests: 'Senarai Permintaan',
-    create: 'Cipta Tugasan',
+    requests: 'Pesanan Saya',
+    create: 'Custom Delivery',
     tasks: 'Tugasan Saya',
-    profile: 'Profil Saya',
+    profile: 'Akaun Saya',
 };
 
 export function isCustomerPage(
