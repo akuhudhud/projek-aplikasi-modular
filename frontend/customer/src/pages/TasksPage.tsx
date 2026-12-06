@@ -1,5 +1,5 @@
 
-import type { CustomerTaskItem } from '../api';
+import type { CustomerTaskItem } from '../features/tasks/useCustomerTasks';
 
 import {
     formatCustomerDate,
@@ -15,18 +15,6 @@ type TasksPageProps = {
     onOpenTask: (item: CustomerTaskItem) => void;
     onPageChange: (page: number) => void;
 };
-
-function taskClassLabel(taskClass: string): string {
-    if (taskClass === 'PICKUP_DELIVERY') {
-        return 'Ambil dan Hantar';
-    }
-
-    if (taskClass === 'NON_DELIVERY') {
-        return 'Tugasan Bukan Penghantaran';
-    }
-
-    return taskClass;
-}
 
 export default function TasksPage({
     tasks,
@@ -44,24 +32,23 @@ export default function TasksPage({
                     <div>
                         <h2>Tugasan Saya</h2>
                         <p>
-                            Senarai tugasan yang telah berjaya diwujudkan
-                            daripada Permintaan Terbuka.
+                            Senarai Custom Delivery anda. Setiap pesanan
+                            menggunakan ID yang sama dari permintaan hingga selesai.
                         </p>
                     </div>
 
-                    <span>{tasks.length} tugasan</span>
+                    <span>{tasks.length} pesanan</span>
                 </div>
 
                 {tasksLoading ? (
-                    <p>Memuatkan tugasan...</p>
+                    <p>Memuatkan Custom Delivery...</p>
                 ) : tasksError ? (
                     <p role="alert">{tasksError}</p>
                 ) : tasks.length === 0 ? (
                     <section className="customer-empty">
-                        <h3>Belum ada tugasan</h3>
+                        <h3>Belum ada Custom Delivery</h3>
                         <p>
-                            Tugasan yang berjaya diwujudkan akan
-                            dipaparkan di sini.
+                            Pesanan yang anda buat akan dipaparkan di sini.
                         </p>
                     </section>
                 ) : (
@@ -71,28 +58,25 @@ export default function TasksPage({
                                 <button
                                     className="customer-task-card"
                                     type="button"
-                                    key={item.task.task_id}
+                                    key={item.custom_delivery_id}
                                     onClick={() => onOpenTask(item)}
                                 >
                                     <span className="customer-task-card-top">
-                                        {taskClassLabel(
-                                            item.request.task_class,
-                                        )}
+                                        Ambil dan Hantar
                                     </span>
 
-                                    <strong>
-                                        {item.request.description}
-                                    </strong>
+                                    <strong>{item.description}</strong>
 
                                     <span>
-                                        Status:{' '}
-                                        {formatCustomerTaskStatus(
-                                            item.task.generic_status,
-                                        )}
+                                        ID Custom Delivery: {item.custom_delivery_id}
                                     </span>
 
                                     <span>
-                                        {formatCustomerDate(item.task.created_at)}
+                                        Status: {formatCustomerTaskStatus(item.status)}
+                                    </span>
+
+                                    <span>
+                                        {formatCustomerDate(item.created_at)}
                                     </span>
                                 </button>
                             ))}
@@ -101,29 +85,20 @@ export default function TasksPage({
                         <div className="customer-pagination">
                             <button
                                 type="button"
-                                disabled={
-                                    taskPage <= 1 || tasksLoading
-                                }
-                                onClick={() =>
-                                    onPageChange(taskPage - 1)
-                                }
+                                disabled={taskPage <= 1 || tasksLoading}
+                                onClick={() => onPageChange(taskPage - 1)}
                             >
                                 Sebelum
                             </button>
 
-                            <span>
-                                {taskPage} / {taskLastPage}
-                            </span>
+                            <span>{taskPage} / {taskLastPage}</span>
 
                             <button
                                 type="button"
                                 disabled={
-                                    taskPage >= taskLastPage ||
-                                    tasksLoading
+                                    taskPage >= taskLastPage || tasksLoading
                                 }
-                                onClick={() =>
-                                    onPageChange(taskPage + 1)
-                                }
+                                onClick={() => onPageChange(taskPage + 1)}
                             >
                                 Seterusnya
                             </button>
