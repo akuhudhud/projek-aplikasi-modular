@@ -8,6 +8,7 @@ import type {
 } from '../features/custom-delivery/customerCustomDeliveryApi';
 
 import CustomerRequestQuotations from '../CustomerRequestQuotations';
+import CustomerCustomDeliveryAwardSummary from '../CustomerCustomDeliveryAwardSummary';
 
 import {
     LocationSnapshotPanel,
@@ -118,7 +119,8 @@ export default function RequestsPage({
                     <section className="customer-empty">
                         <h3>Tiada Custom Delivery</h3>
                         <p>
-                            Custom Delivery yang anda cipta akan dipaparkan di sini.
+                            Custom Delivery yang anda cipta akan
+                            dipaparkan di sini.
                         </p>
                     </section>
                 ) : (
@@ -176,6 +178,11 @@ export default function RequestsPage({
                                             onAwarded={onQuotationAwarded}
                                         />
                                     )}
+
+                                    <CustomerCustomDeliveryAwardSummary
+                                        requestId={request.request_id}
+                                        requestStatus={request.status}
+                                    />
                                 </article>
                             ))}
                         </div>
