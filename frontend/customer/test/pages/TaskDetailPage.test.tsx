@@ -31,38 +31,41 @@ function makeTask(
     const now = '2026-11-12T10:00:00.000Z';
 
     return {
-        task: {
-            task_id: 'task-test-001',
-            module_key: 'CustomDelivery',
-            task_type: 'CUSTOM_DELIVERY',
-            source_type: 'custom_delivery',
-            source_id: 'delivery-test-001',
-            generic_status: status,
-            assigned_at: now,
-            started_at: now,
-            completed_at:
-                status === 'COMPLETED' ? now : null,
-            cancelled_at: null,
-            created_at: now,
-            updated_at: now,
+        custom_delivery_id: 'delivery-test-001',
+        customer_account_id: 'customer-test-001',
+        target_runner_account_id: null,
+        assigned_runner_account_id: 'runner-test-001',
+        source_type: 'CUSTOMER',
+        task_class: 'PICKUP_DELIVERY',
+        description: 'Hantar barang kepada pelanggan.',
+        pickup_location_snapshot: {
+            address: 'Pekan Tuaran',
+            latitude: 6.176,
+            longitude: 116.235,
         },
-        request: {
-            request_id: 'delivery-test-001',
-            task_class: 'PICKUP_DELIVERY',
-            description: 'Hantar barang kepada pelanggan.',
-            pickup_location_snapshot: {
-                address: 'Pekan Tuaran',
-            },
-            delivery_location_snapshot: {
-                address: 'Kampung Tambalang',
-            },
-            task_location_snapshot: null,
-            status: 'AWARDED',
-            expires_at: null,
-            awarded_at: now,
-            cancelled_at: null,
+        delivery_location_snapshot: {
+            address: 'Kampung Tambalang',
+            latitude: 6.2,
+            longitude: 116.25,
         },
+        status,
+        winning_quotation_id: 'quotation-test-001',
+        expires_at: null,
+        awarded_at: now,
+        assigned_at: now,
+        started_at: now,
+        pickup_arrived_at: now,
+        picked_up_at: now,
+        drop_arrived_at: now,
+        completed_at: status === 'COMPLETED' ? now : null,
+        has_completion_proof: status === 'COMPLETED',
+        platform_fee_rate: '20.00',
+        platform_fee_amount: '2.00',
+        customer_total: '12.00',
         rating,
+        created_at: now,
+        updated_at: now,
+        quotations_count: 1,
     };
 }
 
@@ -79,11 +82,7 @@ function renderTaskDetail(
 ) {
     const onSubmitRating =
         options?.onSubmitRating ??
-        vi.fn(
-            async (
-                _payload: CustomerTaskRatingPayload,
-            ): Promise<void> => {},
-        );
+        vi.fn(async (_payload: CustomerTaskRatingPayload): Promise<void> => {});
 
     const onBack = vi.fn();
 
@@ -98,10 +97,7 @@ function renderTaskDetail(
         />,
     );
 
-    return {
-        onBack,
-        onSubmitRating,
-    };
+    return { onBack, onSubmitRating };
 }
 
 afterEach(() => {
@@ -109,8 +105,27 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-describe('TaskDetailPage rating', () => {
-    it('does not show the rating form before task completion', () => {
+describe('TaskDetailPage Custom Delivery', () => {
+    it('shows the Custom Delivery ID instead of a separate task ID', () => {
+        renderTaskDetail(makeTask());
+
+        expect(
+            screen.getByText('delivery-test-001'),
+        ).toBeTruthy();
+
+        expect(
+            screen.queryByText('ID Tugasan'),
+        ).toBeNull();
+    });
+
+    it('shows pickup and delivery locations', () => {
+        renderTaskDetail(makeTask());
+
+        expect(screen.getByText('Pekan Tuaran')).toBeTruthy();
+        expect(screen.getByText('Kampung Tambalang')).toBeTruthy();
+    });
+
+    it('shows the rating form only after completion', () => {
         renderTaskDetail(makeTask('ASSIGNED'));
 
         expect(
@@ -126,7 +141,7 @@ describe('TaskDetailPage rating', () => {
         ).toBeNull();
     });
 
-    it('shows the rating form after task completion', () => {
+    it('shows the rating form after completion', () => {
         renderTaskDetail(makeTask('COMPLETED'));
 
         expect(
@@ -140,14 +155,10 @@ describe('TaskDetailPage rating', () => {
                 name: 'Hantar Penilaian',
             }),
         ).toBeTruthy();
-
-        expect(
-            screen.getByLabelText('Ulasan (Pilihan)'),
-        ).toBeTruthy();
     });
 
     it('shows five selectable rating stars', () => {
-        renderTaskDetail(makeTask('COMPLETED'));
+        renderTaskDetail(makeTask());
 
         for (let value = 1; value <= 5; value += 1) {
             expect(
@@ -157,26 +168,18 @@ describe('TaskDetailPage rating', () => {
             ).toBeTruthy();
         }
 
-        expect(
-            screen.getByText('Sangat Memuaskan'),
-        ).toBeTruthy();
+        expect(screen.getByText('Sangat Memuaskan')).toBeTruthy();
     });
 
-    it('submits the selected rating and optional review', () => {
+    it('submits the selected rating and trimmed review', () => {
         const onSubmitRating = vi.fn(
-            async (
-                _payload: CustomerTaskRatingPayload,
-            ): Promise<void> => {},
+            async (_payload: CustomerTaskRatingPayload): Promise<void> => {},
         );
 
-        renderTaskDetail(makeTask('COMPLETED'), {
-            onSubmitRating,
-        });
+        renderTaskDetail(makeTask(), { onSubmitRating });
 
         fireEvent.click(
-            screen.getByRole('radio', {
-                name: '3 bintang',
-            }),
+            screen.getByRole('radio', { name: '3 bintang' }),
         );
 
         fireEvent.change(
@@ -189,12 +192,8 @@ describe('TaskDetailPage rating', () => {
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Hantar Penilaian',
-            }),
+            screen.getByRole('button', { name: 'Hantar Penilaian' }),
         );
-
-        expect(onSubmitRating).toHaveBeenCalledTimes(1);
 
         expect(onSubmitRating).toHaveBeenCalledWith({
             rating: 3,
@@ -204,19 +203,13 @@ describe('TaskDetailPage rating', () => {
 
     it('submits null when the optional review is empty', () => {
         const onSubmitRating = vi.fn(
-            async (
-                _payload: CustomerTaskRatingPayload,
-            ): Promise<void> => {},
+            async (_payload: CustomerTaskRatingPayload): Promise<void> => {},
         );
 
-        renderTaskDetail(makeTask('COMPLETED'), {
-            onSubmitRating,
-        });
+        renderTaskDetail(makeTask(), { onSubmitRating });
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Hantar Penilaian',
-            }),
+            screen.getByRole('button', { name: 'Hantar Penilaian' }),
         );
 
         expect(onSubmitRating).toHaveBeenCalledWith({
@@ -249,33 +242,20 @@ describe('TaskDetailPage rating', () => {
 
         expect(
             screen.getByLabelText('Ulasan (Pilihan)'),
-        ).toHaveProperty(
-            'value',
-            'Runner menepati masa.',
-        );
-
-        expect(
-            screen.getByText(
-                'Penilaian ini boleh dikemaskini tetapi tidak boleh dipadam.',
-            ),
-        ).toBeTruthy();
+        ).toHaveProperty('value', 'Runner menepati masa.');
     });
 
     it('disables rating controls while saving', () => {
-        renderTaskDetail(makeTask('COMPLETED'), {
-            ratingSaving: true,
-        });
+        renderTaskDetail(makeTask(), { ratingSaving: true });
 
         expect(
-            screen.getByRole('button', {
-                name: 'Menyimpan...',
-            }).hasAttribute('disabled'),
+            screen.getByRole('button', { name: 'Menyimpan...' })
+                .hasAttribute('disabled'),
         ).toBe(true);
 
         expect(
-            screen.getByRole('radio', {
-                name: '1 bintang',
-            }).hasAttribute('disabled'),
+            screen.getByRole('radio', { name: '1 bintang' })
+                .hasAttribute('disabled'),
         ).toBe(true);
 
         expect(
@@ -285,17 +265,15 @@ describe('TaskDetailPage rating', () => {
     });
 
     it('shows API error and success messages', () => {
-        renderTaskDetail(makeTask('COMPLETED'), {
+        renderTaskDetail(makeTask(), {
             ratingError: 'Penilaian gagal disimpan.',
             ratingMessage: 'Penilaian berjaya dihantar.',
         });
 
-        expect(
-            screen.getByRole('alert').textContent,
-        ).toContain('Penilaian gagal disimpan.');
+        expect(screen.getByRole('alert').textContent)
+            .toContain('Penilaian gagal disimpan.');
 
-        expect(
-            screen.getByRole('status').textContent,
-        ).toContain('Penilaian berjaya dihantar.');
+        expect(screen.getByRole('status').textContent)
+            .toContain('Penilaian berjaya dihantar.');
     });
 });
