@@ -1,3 +1,4 @@
+
 import {
     useCallback,
     useEffect,
@@ -5,13 +6,15 @@ import {
 } from 'react';
 
 import {
-    customerApi,
-    type CustomerTaskItem,
-    type CustomerTaskRating,
-} from '../../api';
+    customerCustomDeliveryApi,
+    type CustomerCustomDelivery,
+    type CustomerCustomDeliveryRating,
+} from '../custom-delivery/customerCustomDeliveryApi';
 
-export type CustomerTaskDetailItem = CustomerTaskItem & {
-    rating: CustomerTaskRating | null;
+export type CustomerTaskItem = CustomerCustomDelivery;
+
+export type CustomerTaskDetailItem = CustomerCustomDelivery & {
+    rating: CustomerCustomDeliveryRating | null;
 };
 
 type CustomerTasksState = {
@@ -33,16 +36,25 @@ type CustomerTasksActions = {
     refresh: () => void;
     refreshSelectedTask: () => void;
     openTask: (item: CustomerTaskItem) => void;
-    openTaskById: (taskId: string) => void;
+    openTaskById: (customDeliveryId: string) => void;
     closeTask: () => void;
 };
 
-export type CustomerTasks = CustomerTasksState &
-    CustomerTasksActions;
+export type CustomerTasks = CustomerTasksState & CustomerTasksActions;
 
 type UseCustomerTasksOptions = {
     enabled: boolean;
 };
+
+const ACTIVE_STATUSES = [
+    'OPEN',
+    'AWARDED',
+    'ASSIGNED',
+    'TO_PICKUP',
+    'ARRIVED_PICKUP',
+    'TO_DROP',
+    'ARRIVED_DROP',
+];
 
 export function useCustomerTasks({
     enabled,
@@ -50,13 +62,10 @@ export function useCustomerTasks({
     const [tasks, setTasks] = useState<CustomerTaskItem[]>([]);
     const [total, setTotal] = useState(0);
     const [activeTotal, setActiveTotal] = useState(0);
-
     const [currentPage, setCurrentPageState] = useState(1);
     const [lastPage, setLastPage] = useState(1);
-
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-
     const [refreshKey, setRefreshKey] = useState(0);
     const [detailRefreshKey, setDetailRefreshKey] = useState(0);
 
@@ -70,40 +79,36 @@ export function useCustomerTasks({
     const [detailError, setDetailError] = useState('');
 
     useEffect(() => {
-        if (!enabled) {
-            return;
-        }
+        if (!enabled) return;
 
         let mounted = true;
 
         setLoading(true);
         setError('');
 
-        customerApi.getTasks(currentPage)
+        customerCustomDeliveryApi.list(currentPage)
             .then((result) => {
-                if (!mounted) {
-                    return;
-                }
+                if (!mounted) return;
 
-                setTasks(result.tasks);
+                setTasks(result.custom_deliveries);
                 setTotal(result.pagination.total);
-                setActiveTotal(result.summary.active_total);
+                setActiveTotal(
+                    result.custom_deliveries.filter((item) =>
+                        ACTIVE_STATUSES.includes(item.status),
+                    ).length,
+                );
                 setLastPage(result.pagination.last_page);
             })
             .catch(() => {
-                if (!mounted) {
-                    return;
-                }
+                if (!mounted) return;
 
                 setTasks([]);
-                setError(
-                    'Tidak berjaya memuatkan senarai tugasan.',
-                );
+                setTotal(0);
+                setActiveTotal(0);
+                setError('Tidak berjaya memuatkan senarai Custom Delivery.');
             })
             .finally(() => {
-                if (mounted) {
-                    setLoading(false);
-                }
+                if (mounted) setLoading(false);
             });
 
         return () => {
@@ -112,9 +117,7 @@ export function useCustomerTasks({
     }, [enabled, currentPage, refreshKey]);
 
     useEffect(() => {
-        if (!selectedTaskId) {
-            return;
-        }
+        if (!selectedTaskId) return;
 
         let mounted = true;
 
@@ -122,29 +125,24 @@ export function useCustomerTasks({
         setDetailError('');
         setDetailLoading(true);
 
-        customerApi.getTask(selectedTaskId)
+        customerCustomDeliveryApi.get(selectedTaskId)
             .then((result) => {
-                if (!mounted) {
-                    return;
-                }
+                if (!mounted) return;
 
                 setSelectedTask({
-                    task: result.task,
-                    request: result.request,
-                    rating: result.rating,
+                    ...result.custom_delivery,
+                    rating: result.custom_delivery.rating ?? null,
                 });
             })
             .catch(() => {
-                if (mounted) {
-                    setDetailError(
-                        'Tidak berjaya memuatkan butiran tugasan. Sila cuba semula.',
-                    );
-                }
+                if (!mounted) return;
+
+                setDetailError(
+                    'Tidak berjaya memuatkan butiran Custom Delivery. Sila cuba semula.',
+                );
             })
             .finally(() => {
-                if (mounted) {
-                    setDetailLoading(false);
-                }
+                if (mounted) setDetailLoading(false);
             });
 
         return () => {
@@ -166,12 +164,10 @@ export function useCustomerTasks({
         }
     }, [selectedTaskId]);
 
-    const openTaskById = useCallback((taskId: string) => {
-        const normalizedId = taskId.trim();
+    const openTaskById = useCallback((customDeliveryId: string) => {
+        const normalizedId = customDeliveryId.trim();
 
-        if (!normalizedId) {
-            return;
-        }
+        if (!normalizedId) return;
 
         setSelectedTask(null);
         setDetailError('');
@@ -179,7 +175,7 @@ export function useCustomerTasks({
     }, []);
 
     const openTask = useCallback((item: CustomerTaskItem) => {
-        openTaskById(item.task.task_id);
+        openTaskById(item.custom_delivery_id);
     }, [openTaskById]);
 
     const closeTask = useCallback(() => {
