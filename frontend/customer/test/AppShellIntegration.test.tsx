@@ -1,6 +1,4 @@
 
-// @vitest-environment jsdom
-
 import {
     afterEach,
     describe,
@@ -102,22 +100,30 @@ describe('Integrasi AppShell Pelanggan', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('membuka drawer melalui hamburger menu', () => {
+    it('membuka drawer melalui hamburger menu dan mengemas kini aria-expanded', () => {
         render(
             <AppShellHarness onLogout={vi.fn()} />,
         );
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Buka menu',
-            }),
-        );
+        const menuButton = screen.getByRole('button', {
+            name: 'Buka menu',
+        });
+
+        expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+
+        fireEvent.click(menuButton);
 
         expect(
             screen.getByRole('dialog', {
                 name: 'Menu pelanggan',
             }),
         ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Tutup menu',
+            }),
+        ).toHaveAttribute('aria-expanded', 'true');
 
         expect(
             screen.getByRole('button', {
@@ -162,7 +168,7 @@ describe('Integrasi AppShell Pelanggan', () => {
         ).not.toBeInTheDocument();
 
         expect(
-            screen.getByText('Senarai Permintaan'),
+            screen.getByText('Pesanan Saya'),
         ).toBeInTheDocument();
     });
 
@@ -190,7 +196,7 @@ describe('Integrasi AppShell Pelanggan', () => {
         ).not.toBeInTheDocument();
 
         expect(
-            screen.getByText('Profil Saya'),
+            screen.getByText('Akaun Saya'),
         ).toBeInTheDocument();
     });
 
@@ -216,6 +222,12 @@ describe('Integrasi AppShell Pelanggan', () => {
                 name: 'Menu pelanggan',
             }),
         ).not.toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Buka menu',
+            }),
+        ).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('menutup drawer apabila pengguna menekan Escape', () => {
