@@ -78,6 +78,7 @@ export default function AppShell({
                 accountName={accountName}
                 onLogout={onLogout}
                 onOpenMenu={handleOpenMenu}
+                drawerOpen={showDrawer}
                 loading={loading}
                 unreadNotificationTotal={notifications.unreadTotal}
                 onOpenNotifications={handleOpenNotifications}
