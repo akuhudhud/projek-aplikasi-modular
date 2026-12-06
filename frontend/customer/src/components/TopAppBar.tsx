@@ -7,6 +7,7 @@ type TopAppBarProps = {
     accountName: string;
     onLogout: () => void;
     onOpenMenu: () => void;
+    drawerOpen: boolean;
     loading?: boolean;
     unreadNotificationTotal: number;
     onOpenNotifications: () => void;
@@ -17,6 +18,7 @@ export default function TopAppBar({
     accountName,
     onLogout,
     onOpenMenu,
+    drawerOpen,
     loading = false,
     unreadNotificationTotal,
     onOpenNotifications,
@@ -26,9 +28,9 @@ export default function TopAppBar({
             <button
                 type="button"
                 className="sr-top-app-bar__menu"
-                aria-label="Buka menu"
+                aria-label={drawerOpen ? 'Tutup menu' : 'Buka menu'}
                 aria-controls="customer-navigation-drawer"
-                aria-expanded="false"
+                aria-expanded={drawerOpen}
                 onClick={onOpenMenu}
             >
                 <span />
