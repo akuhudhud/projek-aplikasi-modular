@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CustomDelivery extends Model
 {
@@ -137,6 +138,18 @@ class CustomDelivery extends Model
     {
         return $this->hasMany(
             CustomDeliveryQuotation::class,
+            'custom_delivery_id',
+            'custom_delivery_id'
+        );
+    }
+
+    /**
+     * @return HasOne<RunnerTaskRating, $this>
+     */
+    public function rating(): HasOne
+    {
+        return $this->hasOne(
+            RunnerTaskRating::class,
             'custom_delivery_id',
             'custom_delivery_id'
         );
