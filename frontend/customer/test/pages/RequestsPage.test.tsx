@@ -1,3 +1,4 @@
+
 import {
     afterEach,
     describe,
@@ -71,10 +72,8 @@ function renderRequestsPage(
         total: 0,
         loading: false,
         error: '',
-        cancellingRequestId: null,
         actionMessage: '',
         actionError: '',
-        onCancel: vi.fn(),
         onPageChange: vi.fn(),
         onQuotationAwarded: vi.fn(),
         ...overrides,
@@ -164,11 +163,11 @@ describe('RequestsPage - Custom Delivery', () => {
 
     it('displays action error message', () => {
         renderRequestsPage({
-            actionError: 'Pembatalan belum tersedia.',
+            actionError: 'Tindakan tidak berjaya.',
         });
 
         expect(screen.getByRole('alert')).toHaveTextContent(
-            'Pembatalan belum tersedia.',
+            'Tindakan tidak berjaya.',
         );
     });
 
