@@ -1,3 +1,4 @@
+
 import {
     afterEach,
     describe,
@@ -143,6 +144,22 @@ describe('HomePage - Custom Delivery', () => {
         expect(
             screen.getByText('CUSTOM DELIVERY'),
         ).toBeTruthy();
+    });
+
+    it('opens Pesanan Saya from an active delivery card', () => {
+        const { props } = renderHomePage({
+            ownRequests: [createDelivery(1)],
+        });
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Lihat butiran Custom Delivery 1',
+            }),
+        );
+
+        expect(
+            props.onNavigateRequests,
+        ).toHaveBeenCalledTimes(1);
     });
 
     it('does not display completed deliveries', () => {
