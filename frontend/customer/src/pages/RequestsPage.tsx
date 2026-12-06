@@ -25,10 +25,8 @@ type RequestsPageProps = {
     total: number;
     loading: boolean;
     error: string;
-    cancellingRequestId: string | null;
     actionMessage: string;
     actionError: string;
-    onCancel: (requestId: string) => void;
     onPageChange: (page: number) => void;
     onQuotationAwarded: (
         requestId: string,
