@@ -508,12 +508,8 @@ export default function CustomerWorkspace({
                         total={requests.total}
                         loading={requests.loading}
                         error={requests.error}
-                        cancellingRequestId={
-                            requests.cancellingRequestId
-                        }
                         actionMessage={requests.actionMessage}
                         actionError={requests.actionError}
-                        onCancel={requests.cancelRequest}
                         onPageChange={requests.setCurrentPage}
                         onQuotationAwarded={
                             requests.handleQuotationAwarded
