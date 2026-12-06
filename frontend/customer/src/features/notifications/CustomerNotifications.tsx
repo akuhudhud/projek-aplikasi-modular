@@ -18,7 +18,7 @@ function getNotificationTitle(notification: CustomerNotification): string {
         'App\\Notifications\\CustomerRequestNotification': 'Kemaskini permintaan',
         request: 'Kemaskini permintaan',
         quotation: 'Sebut harga diterima',
-        task: 'Kemaskini tugasan',
+        task: 'Kemaskini Custom Delivery',
     };
 
     return titles[notification.type] ?? 'Notifikasi Super Runner';
@@ -42,8 +42,12 @@ function hasDestination(notification: CustomerNotification): boolean {
     const data = notification.data;
 
     return (
-        (typeof data.task_id === 'string' && data.task_id.trim() !== '') ||
-        (typeof data.request_id === 'string' && data.request_id.trim() !== '')
+        (typeof data.custom_delivery_id === 'string' &&
+            data.custom_delivery_id.trim() !== '') ||
+        (typeof data.task_id === 'string' &&
+            data.task_id.trim() !== '') ||
+        (typeof data.request_id === 'string' &&
+            data.request_id.trim() !== '')
     );
 }
 
@@ -170,7 +174,7 @@ export default function CustomerNotifications({
                                     </time>
                                 </div>
 
-                                <div className="sr-notifications__actions">
+                                <div className="sr-notifications__item-actions">
                                     {canOpen && (
                                         <button
                                             type="button"
