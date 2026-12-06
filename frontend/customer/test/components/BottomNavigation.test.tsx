@@ -36,10 +36,10 @@ describe('BottomNavigation', () => {
         ).toBeInTheDocument();
 
         expect(screen.getByRole('button', { name: 'Utama' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Permintaan' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Cipta Tugasan' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Tugasan' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Profil' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Pesanan Saya' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Custom Delivery' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Tugasan Saya' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Akaun Saya' })).toBeInTheDocument();
     });
 
     it('marks the active page with aria-current', () => {
@@ -51,7 +51,7 @@ describe('BottomNavigation', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: 'Permintaan' }),
+            screen.getByRole('button', { name: 'Pesanan Saya' }),
         ).toHaveAttribute('aria-current', 'page');
 
         expect(
@@ -59,11 +59,11 @@ describe('BottomNavigation', () => {
         ).not.toHaveAttribute('aria-current');
 
         expect(
-            screen.getByRole('button', { name: 'Profil' }),
+            screen.getByRole('button', { name: 'Akaun Saya' }),
         ).not.toHaveAttribute('aria-current');
     });
 
-    it('marks the create button as the primary navigation item', () => {
+    it('marks the Custom Delivery button as the primary navigation item', () => {
         render(
             <BottomNavigation
                 activePage="dashboard"
@@ -72,7 +72,7 @@ describe('BottomNavigation', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: 'Cipta Tugasan' }),
+            screen.getByRole('button', { name: 'Custom Delivery' }),
         ).toHaveClass('is-primary');
     });
 
@@ -87,14 +87,14 @@ describe('BottomNavigation', () => {
         );
 
         fireEvent.click(
-            screen.getByRole('button', { name: 'Permintaan' }),
+            screen.getByRole('button', { name: 'Pesanan Saya' }),
         );
 
         expect(onNavigate).toHaveBeenCalledTimes(1);
         expect(onNavigate).toHaveBeenCalledWith('requests');
     });
 
-    it('calls onNavigate when the create button is clicked', () => {
+    it('calls onNavigate when Custom Delivery is clicked', () => {
         const onNavigate = vi.fn();
 
         render(
@@ -105,7 +105,7 @@ describe('BottomNavigation', () => {
         );
 
         fireEvent.click(
-            screen.getByRole('button', { name: 'Cipta Tugasan' }),
+            screen.getByRole('button', { name: 'Custom Delivery' }),
         );
 
         expect(onNavigate).toHaveBeenCalledTimes(1);
@@ -125,11 +125,11 @@ describe('BottomNavigation', () => {
         ).toHaveAttribute('title', 'Halaman utama pelanggan');
 
         expect(
-            screen.getByRole('button', { name: 'Permintaan' }),
-        ).toHaveAttribute('title', 'Senarai permintaan tugasan anda');
+            screen.getByRole('button', { name: 'Pesanan Saya' }),
+        ).toHaveAttribute('title', 'Senarai Custom Delivery anda');
 
         expect(
-            screen.getByRole('button', { name: 'Cipta Tugasan' }),
-        ).toHaveAttribute('title', 'Cipta tugasan baharu');
+            screen.getByRole('button', { name: 'Custom Delivery' }),
+        ).toHaveAttribute('title', 'Cipta Custom Delivery baharu');
     });
 });
