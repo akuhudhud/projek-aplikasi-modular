@@ -16,7 +16,7 @@ import type {
 
 import {
     LocationSnapshotPanel,
-    formatCustomerRequestStatus,
+    formatCustomerDate,
     formatCustomerTaskStatus,
 } from '../customerPresentation';
 
@@ -30,31 +30,6 @@ type TaskDetailPageProps = {
     ratingError: string;
     ratingMessage: string;
 };
-
-function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) return '—';
-
-    return new Intl.DateTimeFormat('ms-MY', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(date);
-}
-
-function taskClassLabel(taskClass: string): string {
-    if (taskClass === 'PICKUP_DELIVERY') {
-        return 'Ambil dan Hantar';
-    }
-
-    if (taskClass === 'NON_DELIVERY') {
-        return 'Tugasan Bukan Penghantaran';
-    }
-
-    return taskClass;
-}
 
 function ratingLabel(rating: number): string {
     const labels: Record<number, string> = {
@@ -76,23 +51,20 @@ export default function TaskDetailPage({
     ratingError,
     ratingMessage,
 }: TaskDetailPageProps) {
-    const { task, request, rating } = item;
-
     const [selectedRating, setSelectedRating] = useState(
-        rating?.rating ?? 5,
+        item.rating?.rating ?? 5,
     );
 
     const [review, setReview] = useState(
-        rating?.review ?? '',
+        item.rating?.review ?? '',
     );
 
     useEffect(() => {
-        setSelectedRating(rating?.rating ?? 5);
-        setReview(rating?.review ?? '');
-    }, [rating]);
+        setSelectedRating(item.rating?.rating ?? 5);
+        setReview(item.rating?.review ?? '');
+    }, [item.rating]);
 
-    const taskIsCompleted =
-        task.generic_status === 'COMPLETED';
+    const taskIsCompleted = item.status === 'COMPLETED';
 
     async function handleRatingSubmit(
         event: FormEvent<HTMLFormElement>,
@@ -119,86 +91,105 @@ export default function TaskDetailPage({
                 <div className="customer-section-heading">
                     <div>
                         <p className="customer-task-class">
-                            {taskClassLabel(request.task_class)}
+                            CUSTOM DELIVERY
                         </p>
-
-                        <h2>Butiran Tugasan</h2>
+                        <h2>Butiran Custom Delivery</h2>
                     </div>
                 </div>
 
-                <h3>{request.description}</h3>
+                <h3>{item.description}</h3>
 
                 <dl className="customer-detail-list">
                     <div>
-                        <dt>ID Tugasan</dt>
-                        <dd>{task.task_id}</dd>
+                        <dt>ID Custom Delivery</dt>
+                        <dd>{item.custom_delivery_id}</dd>
                     </div>
 
                     <div>
-                        <dt>Status Tugasan</dt>
-                        <dd>
-                            {formatCustomerTaskStatus(
-                                task.generic_status,
-                            )}
-                        </dd>
-                    </div>
-
-                    <div>
-                        <dt>Status Permintaan</dt>
-                        <dd>
-                            {formatCustomerRequestStatus(
-                                request.status,
-                            )}
-                        </dd>
+                        <dt>Status</dt>
+                        <dd>{formatCustomerTaskStatus(item.status)}</dd>
                     </div>
 
                     <div>
                         <dt>Dicipta</dt>
-                        <dd>{formatDate(task.created_at)}</dd>
+                        <dd>{formatCustomerDate(item.created_at)}</dd>
                     </div>
 
                     <div>
-                        <dt>Runner Ditugaskan</dt>
-                        <dd>{formatDate(task.assigned_at)}</dd>
+                        <dt>Quotation diterima</dt>
+                        <dd>{formatCustomerDate(item.awarded_at)}</dd>
                     </div>
 
                     <div>
-                        <dt>Waktu Mula</dt>
-                        <dd>{formatDate(task.started_at)}</dd>
+                        <dt>Runner ditugaskan</dt>
+                        <dd>{formatCustomerDate(item.assigned_at)}</dd>
                     </div>
 
                     <div>
-                        <dt>Waktu Selesai</dt>
-                        <dd>{formatDate(task.completed_at)}</dd>
+                        <dt>Tugasan bermula</dt>
+                        <dd>{formatCustomerDate(item.started_at)}</dd>
                     </div>
 
                     <div>
-                        <dt>Tarikh Luput Permintaan</dt>
-                        <dd>{formatDate(request.expires_at)}</dd>
+                        <dt>Tiba di lokasi pickup</dt>
+                        <dd>{formatCustomerDate(item.pickup_arrived_at)}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Barang diambil</dt>
+                        <dd>{formatCustomerDate(item.picked_up_at)}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Tiba di lokasi penghantaran</dt>
+                        <dd>{formatCustomerDate(item.drop_arrived_at)}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Selesai</dt>
+                        <dd>{formatCustomerDate(item.completed_at)}</dd>
                     </div>
                 </dl>
 
-                {request.task_class === 'PICKUP_DELIVERY' && (
-                    <div className="customer-location-grid">
-                        <LocationSnapshotPanel
-                            title="Lokasi Pengambilan"
-                            snapshot={request.pickup_location_snapshot}
-                        />
+                <div className="customer-location-grid">
+                    <LocationSnapshotPanel
+                        title="Lokasi Pengambilan"
+                        snapshot={item.pickup_location_snapshot}
+                    />
 
-                        <LocationSnapshotPanel
-                            title="Lokasi Penghantaran"
-                            snapshot={request.delivery_location_snapshot}
-                        />
-                    </div>
-                )}
+                    <LocationSnapshotPanel
+                        title="Lokasi Penghantaran"
+                        snapshot={item.delivery_location_snapshot}
+                    />
+                </div>
 
-                {request.task_class === 'NON_DELIVERY' && (
-                    <div className="customer-location-grid">
-                        <LocationSnapshotPanel
-                            title="Lokasi Tugasan"
-                            snapshot={request.task_location_snapshot}
-                        />
-                    </div>
+                {item.winning_quotation_id && (
+                    <section className="customer-panel">
+                        <h3>Ringkasan Bayaran</h3>
+
+                        <dl className="customer-detail-list">
+                            <div>
+                                <dt>Kadar Platform Fee</dt>
+                                <dd>
+                                    {item.platform_fee_rate ?? '—'}%
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt>Platform Fee</dt>
+                                <dd>
+                                    RM {item.platform_fee_amount ?? '—'}
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt>Jumlah Bayaran</dt>
+                                <dd>
+                                    RM {item.customer_total ?? '—'}
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
                 )}
 
                 {taskIsCompleted && (
@@ -213,7 +204,7 @@ export default function TaskDetailPage({
                                 </p>
 
                                 <h2 id="customer-rating-title">
-                                    {rating
+                                    {item.rating
                                         ? 'Kemaskini Penilaian'
                                         : 'Nilai Pengalaman Anda'}
                                 </h2>
@@ -222,7 +213,7 @@ export default function TaskDetailPage({
 
                         <p>
                             Berikan penilaian berdasarkan pengalaman
-                            anda dengan Runner untuk tugasan ini.
+                            anda dengan Runner untuk Custom Delivery ini.
                         </p>
 
                         <form
@@ -314,13 +305,13 @@ export default function TaskDetailPage({
                             >
                                 {ratingSaving
                                     ? 'Menyimpan...'
-                                    : rating
+                                    : item.rating
                                         ? 'Kemaskini Penilaian'
                                         : 'Hantar Penilaian'}
                             </button>
                         </form>
 
-                        {rating && (
+                        {item.rating && (
                             <p className="customer-rating-note">
                                 Penilaian ini boleh dikemaskini tetapi
                                 tidak boleh dipadam.
