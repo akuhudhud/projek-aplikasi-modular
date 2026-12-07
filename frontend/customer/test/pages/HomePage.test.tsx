@@ -1,4 +1,3 @@
-
 import {
     afterEach,
     describe,
@@ -14,10 +13,8 @@ import {
     screen,
 } from '@testing-library/react';
 
-import type {
-    CustomerAccount,
-    CustomerOwnMarketplaceRequest,
-} from '../../src/api';
+import type { CustomerAccount } from '../../src/api';
+import type { CustomerTaskItem } from '../../src/features/tasks/useCustomerTasks';
 
 import HomePage from '../../src/pages/HomePage';
 
@@ -34,20 +31,43 @@ const account: CustomerAccount = {
 function createDelivery(
     index: number,
     status = 'OPEN',
-): CustomerOwnMarketplaceRequest {
+): CustomerTaskItem {
     return {
-        request_id: `delivery-${index}`,
+        custom_delivery_id: `delivery-${index}`,
+        customer_account_id: 'customer-001',
+        target_runner_account_id: null,
+        assigned_runner_account_id: null,
+        source_type: 'CUSTOMER',
         task_class: 'PICKUP_DELIVERY',
         description: `Custom Delivery ${index}`,
-        pickup_location_snapshot: null,
-        delivery_location_snapshot: null,
-        task_location_snapshot: null,
+        pickup_location_snapshot: {
+            address: 'Pekan Tuaran',
+            latitude: 6.176,
+            longitude: 116.235,
+        },
+        delivery_location_snapshot: {
+            address: 'Kampung Tambalang',
+            latitude: 6.2,
+            longitude: 116.25,
+        },
         status,
-        expires_at: '2026-12-05T10:00:00.000Z',
+        winning_quotation_id: null,
+        expires_at: '2026-12-08T10:00:00.000Z',
         awarded_at: null,
-        cancelled_at: null,
-        created_at: '2026-12-04T10:00:00.000Z',
-        updated_at: '2026-12-04T10:00:00.000Z',
+        assigned_at: null,
+        started_at: null,
+        pickup_arrived_at: null,
+        picked_up_at: null,
+        drop_arrived_at: null,
+        completed_at: null,
+        has_completion_proof: false,
+        platform_fee_rate: null,
+        platform_fee_amount: null,
+        customer_total: null,
+        rating: null,
+        created_at: '2026-12-07T08:00:00.000Z',
+        updated_at: '2026-12-07T08:00:00.000Z',
+        quotations_count: 0,
     };
 }
 
@@ -134,7 +154,7 @@ describe('HomePage - Custom Delivery', () => {
 
     it('displays active Custom Delivery', () => {
         renderHomePage({
-            ownRequests: [createDelivery(1)],
+            tasks: [createDelivery(1)],
         });
 
         expect(
@@ -146,9 +166,10 @@ describe('HomePage - Custom Delivery', () => {
         ).toBeTruthy();
     });
 
-    it('opens Pesanan Saya from an active delivery card', () => {
+    it('opens Custom Delivery details from an active card', () => {
+        const delivery = createDelivery(1);
         const { props } = renderHomePage({
-            ownRequests: [createDelivery(1)],
+            tasks: [delivery],
         });
 
         fireEvent.click(
@@ -157,14 +178,12 @@ describe('HomePage - Custom Delivery', () => {
             }),
         );
 
-        expect(
-            props.onNavigateRequests,
-        ).toHaveBeenCalledTimes(1);
+        expect(props.onOpenTask).toHaveBeenCalledWith(delivery);
     });
 
     it('does not display completed deliveries', () => {
         renderHomePage({
-            ownRequests: [
+            tasks: [
                 createDelivery(1, 'COMPLETED'),
             ],
         });
@@ -182,7 +201,7 @@ describe('HomePage - Custom Delivery', () => {
 
     it('does not display cancelled deliveries', () => {
         renderHomePage({
-            ownRequests: [
+            tasks: [
                 createDelivery(1, 'CANCELLED'),
             ],
         });
@@ -200,7 +219,7 @@ describe('HomePage - Custom Delivery', () => {
 
     it('displays only active deliveries', () => {
         renderHomePage({
-            ownRequests: [
+            tasks: [
                 createDelivery(1, 'OPEN'),
                 createDelivery(2, 'COMPLETED'),
                 createDelivery(3, 'AWARDED'),
@@ -217,7 +236,7 @@ describe('HomePage - Custom Delivery', () => {
 
     it('limits the active delivery list to five records', () => {
         renderHomePage({
-            ownRequests: [
+            tasks: [
                 createDelivery(1),
                 createDelivery(2),
                 createDelivery(3),
@@ -234,7 +253,7 @@ describe('HomePage - Custom Delivery', () => {
 
     it('displays loading state', () => {
         renderHomePage({
-            ownRequestsLoading: true,
+            tasksLoading: true,
         });
 
         expect(
@@ -244,7 +263,7 @@ describe('HomePage - Custom Delivery', () => {
 
     it('displays loading error', () => {
         renderHomePage({
-            ownRequestsError: 'Tidak dapat memuatkan Custom Delivery.',
+            tasksError: 'Tidak dapat memuatkan Custom Delivery.',
         });
 
         expect(
@@ -263,7 +282,7 @@ describe('HomePage - Custom Delivery', () => {
             }),
         );
 
-        expect(props.onNavigateRequests).toHaveBeenCalledTimes(1);
+        expect(props.onNavigateTasks).toHaveBeenCalledTimes(1);
     });
 
     it('creates Custom Delivery from empty state', () => {
@@ -280,7 +299,7 @@ describe('HomePage - Custom Delivery', () => {
 
     it('displays fallback when description is empty', () => {
         renderHomePage({
-            ownRequests: [
+            tasks: [
                 {
                     ...createDelivery(1),
                     description: '',
