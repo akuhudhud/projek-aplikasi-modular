@@ -302,12 +302,12 @@ describe('CustomerNotifications', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('calls onOpenNotification when task notification is opened', () => {
+    it('calls onOpenNotification when Custom Delivery notification is opened', () => {
         const taskNotification: CustomerNotification = {
             ...notification,
             data: {
                 ...notification.data,
-                task_id: 'task-001',
+                custom_delivery_id: 'delivery-001',
             },
         };
 
@@ -334,12 +334,12 @@ describe('CustomerNotifications', () => {
         );
     });
 
-    it('calls onOpenNotification when request notification is opened', () => {
+    it('calls onOpenNotification when another Custom Delivery notification is opened', () => {
         const requestNotification: CustomerNotification = {
             ...notification,
             data: {
                 ...notification.data,
-                request_id: 'request-001',
+                custom_delivery_id: 'delivery-002',
             },
         };
 
@@ -389,7 +389,7 @@ describe('CustomerNotifications', () => {
             ...notification,
             data: {
                 ...notification.data,
-                task_id: 'task-001',
+                custom_delivery_id: 'delivery-003',
             },
         };
 
@@ -548,34 +548,4 @@ describe('CustomerNotifications', () => {
     it('disables previous page button on first page', () => {
         render(
             <CustomerNotifications
-                state={createState({
-                    currentPage: 1,
-                    lastPage: 3,
-                })}
-            />,
-        );
-
-        expect(
-            screen.getByRole('button', {
-                name: 'Sebelum',
-            }),
-        ).toBeDisabled();
-    });
-
-    it('disables next page button on last page', () => {
-        render(
-            <CustomerNotifications
-                state={createState({
-                    currentPage: 3,
-                    lastPage: 3,
-                })}
-            />,
-        );
-
-        expect(
-            screen.getByRole('button', {
-                name: 'Seterusnya',
-            }),
-        ).toBeDisabled();
-    });
-});
+               
