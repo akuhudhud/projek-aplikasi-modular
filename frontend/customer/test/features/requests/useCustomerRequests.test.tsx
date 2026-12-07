@@ -17,6 +17,10 @@ import {
     waitFor,
 } from '@testing-library/react';
 
+import type {
+    CustomerCustomDelivery,
+} from '../../../src/features/custom-delivery/customerCustomDeliveryApi';
+
 const {
     listMock,
     isAxiosErrorMock,
@@ -41,7 +45,7 @@ import {
     useCustomerRequests,
 } from '../../../src/features/requests/useCustomerRequests';
 
-function makeDelivery(id = 'delivery-123') {
+function makeDelivery(id = 'delivery-123'): CustomerCustomDelivery {
     const now = '2026-12-04T07:00:00.000Z';
 
     return {
@@ -86,7 +90,7 @@ function makeDelivery(id = 'delivery-123') {
     };
 }
 
-function makeListResult(deliveries = [makeDelivery()]) {
+function makeListResult(deliveries: CustomerCustomDelivery[] = [makeDelivery()]) {
     return {
         custom_deliveries: deliveries,
         pagination: {
@@ -246,7 +250,7 @@ describe('useCustomerRequests - Custom Delivery', () => {
             expect(result.current.loading).toBe(false);
         });
 
-        const awarded = {
+        const awarded: CustomerCustomDelivery = {
             ...makeDelivery('delivery-123'),
             status: 'AWARDED',
             winning_quotation_id: 'quotation-123',
