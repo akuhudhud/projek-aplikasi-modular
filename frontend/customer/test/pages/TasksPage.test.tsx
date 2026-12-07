@@ -16,42 +16,47 @@ import {
 
 import type {
     CustomerTaskItem,
-} from '../../src/api';
+} from '../../src/features/tasks/useCustomerTasks';
 
 import TasksPage from '../../src/pages/TasksPage';
 
 function createTask(id: string): CustomerTaskItem {
     return {
-        task: {
-            task_id: id,
-            module_key: 'CustomDelivery',
-            task_type: 'CUSTOM_DELIVERY',
-            source_type: 'custom_delivery',
-            source_id: `delivery-${id}`,
-            generic_status: 'IN_PROGRESS',
-            assigned_at: null,
-            started_at: null,
-            completed_at: null,
-            cancelled_at: null,
-            created_at: '2026-11-12T08:00:00.000Z',
-            updated_at: '2026-11-12T08:00:00.000Z',
+        custom_delivery_id: id,
+        customer_account_id: 'customer-001',
+        target_runner_account_id: null,
+        assigned_runner_account_id: null,
+        source_type: 'CUSTOM_DELIVERY',
+        task_class: 'PICKUP_DELIVERY',
+        description: `Penerangan pesanan ${id}`,
+        pickup_location_snapshot: {
+            address: 'Pekan Tuaran',
+            latitude: 6.176,
+            longitude: 116.235,
         },
-        request: {
-            request_id: `delivery-${id}`,
-            task_class: 'PICKUP_DELIVERY',
-            description: `Penerangan tugasan ${id}`,
-            pickup_location_snapshot: {
-                address: 'Pekan Tuaran',
-            },
-            delivery_location_snapshot: {
-                address: 'Kampung Tambalang',
-            },
-            task_location_snapshot: null,
-            status: 'AWARDED',
-            expires_at: '2026-11-13T10:00:00.000Z',
-            awarded_at: null,
-            cancelled_at: null,
+        delivery_location_snapshot: {
+            address: 'Kampung Tambalang',
+            latitude: 6.2,
+            longitude: 116.25,
         },
+        status: 'IN_PROGRESS',
+        winning_quotation_id: null,
+        expires_at: null,
+        awarded_at: null,
+        assigned_at: null,
+        started_at: null,
+        pickup_arrived_at: null,
+        picked_up_at: null,
+        drop_arrived_at: null,
+        completed_at: null,
+        has_completion_proof: false,
+        platform_fee_rate: null,
+        platform_fee_amount: null,
+        customer_total: null,
+        rating: null,
+        created_at: '2026-11-12T08:00:00.000Z',
+        updated_at: '2026-11-12T08:00:00.000Z',
+        quotations_count: 0,
     };
 }
 
@@ -81,31 +86,31 @@ describe('TasksPage', () => {
         vi.restoreAllMocks();
     });
 
-    it('displays the page heading and description', () => {
+    it('displays Pesanan Saya heading and description', () => {
         renderTasksPage();
 
         expect(
             screen.getByRole('heading', {
-                name: 'Tugasan Saya',
+                name: 'Pesanan Saya',
             }),
         ).toBeTruthy();
 
         expect(
             screen.getByText(
-                'Senarai tugasan yang telah berjaya diwujudkan daripada Permintaan Terbuka.',
+                'Semua Custom Delivery yang telah anda buat, termasuk pesanan aktif dan yang telah selesai.',
             ),
         ).toBeTruthy();
     });
 
-    it('displays the number of tasks', () => {
+    it('displays the number of orders', () => {
         renderTasksPage({
             tasks: [
-                createTask('task-001'),
-                createTask('task-002'),
+                createTask('delivery-001'),
+                createTask('delivery-002'),
             ],
         });
 
-        expect(screen.getByText('2 tugasan')).toBeTruthy();
+        expect(screen.getByText('2 pesanan')).toBeTruthy();
     });
 
     it('displays loading state', () => {
@@ -114,53 +119,53 @@ describe('TasksPage', () => {
         });
 
         expect(
-            screen.getByText('Memuatkan tugasan...'),
+            screen.getByText('Memuatkan senarai pesanan...'),
         ).toBeTruthy();
     });
 
     it('displays error state', () => {
         renderTasksPage({
-            tasksError: 'Gagal memuatkan tugasan.',
+            tasksError: 'Gagal memuatkan senarai pesanan.',
         });
 
         expect(
             screen.getByRole('alert'),
-        ).toHaveTextContent('Gagal memuatkan tugasan.');
+        ).toHaveTextContent('Gagal memuatkan senarai pesanan.');
     });
 
-    it('displays empty state when there are no tasks', () => {
+    it('displays empty state when there are no orders', () => {
         renderTasksPage();
 
         expect(
             screen.getByRole('heading', {
-                name: 'Belum ada tugasan',
+                name: 'Belum Ada Pesanan',
             }),
         ).toBeTruthy();
 
         expect(
             screen.getByText(
-                'Tugasan yang berjaya diwujudkan akan dipaparkan di sini.',
+                'Custom Delivery yang anda buat akan dipaparkan di sini.',
             ),
         ).toBeTruthy();
     });
 
-    it('displays pickup and delivery task class label', () => {
+    it('displays Custom Delivery label', () => {
         renderTasksPage({
-            tasks: [createTask('task-003')],
+            tasks: [createTask('delivery-003')],
         });
 
         expect(
-            screen.getByText('Ambil dan Hantar'),
+            screen.getByText('CUSTOM DELIVERY'),
         ).toBeTruthy();
     });
 
-    it('displays task description and localized status', () => {
+    it('displays order description and status', () => {
         renderTasksPage({
-            tasks: [createTask('task-005')],
+            tasks: [createTask('delivery-005')],
         });
 
         expect(
-            screen.getByText('Penerangan tugasan task-005'),
+            screen.getByText('Penerangan pesanan delivery-005'),
         ).toBeTruthy();
 
         expect(
@@ -168,8 +173,8 @@ describe('TasksPage', () => {
         ).toBeTruthy();
     });
 
-    it('opens task when its card is clicked', () => {
-        const task = createTask('task-006');
+    it('opens order when its card is clicked', () => {
+        const task = createTask('delivery-006');
 
         const { props } = renderTasksPage({
             tasks: [task],
@@ -177,38 +182,38 @@ describe('TasksPage', () => {
 
         fireEvent.click(
             screen.getByRole('button', {
-                name: /Penerangan tugasan task-006/,
+                name: /Penerangan pesanan delivery-006/,
             }),
         );
 
         expect(props.onOpenTask).toHaveBeenCalledWith(task);
     });
 
-    it('displays multiple tasks', () => {
+    it('displays multiple orders', () => {
         renderTasksPage({
             tasks: [
-                createTask('task-007'),
-                createTask('task-008'),
-                createTask('task-009'),
+                createTask('delivery-007'),
+                createTask('delivery-008'),
+                createTask('delivery-009'),
             ],
         });
 
         expect(
-            screen.getByText('Penerangan tugasan task-007'),
+            screen.getByText('Penerangan pesanan delivery-007'),
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Penerangan tugasan task-008'),
+            screen.getByText('Penerangan pesanan delivery-008'),
         ).toBeTruthy();
 
         expect(
-            screen.getByText('Penerangan tugasan task-009'),
+            screen.getByText('Penerangan pesanan delivery-009'),
         ).toBeTruthy();
     });
 
     it('displays current pagination page', () => {
         renderTasksPage({
-            tasks: [createTask('task-010')],
+            tasks: [createTask('delivery-010')],
             taskPage: 2,
             taskLastPage: 5,
         });
@@ -218,7 +223,7 @@ describe('TasksPage', () => {
 
     it('navigates to previous page', () => {
         const { props } = renderTasksPage({
-            tasks: [createTask('task-011')],
+            tasks: [createTask('delivery-011')],
             taskPage: 2,
             taskLastPage: 5,
         });
@@ -234,7 +239,7 @@ describe('TasksPage', () => {
 
     it('navigates to next page', () => {
         const { props } = renderTasksPage({
-            tasks: [createTask('task-012')],
+            tasks: [createTask('delivery-012')],
             taskPage: 2,
             taskLastPage: 5,
         });
@@ -250,7 +255,7 @@ describe('TasksPage', () => {
 
     it('disables previous button on first page', () => {
         renderTasksPage({
-            tasks: [createTask('task-013')],
+            tasks: [createTask('delivery-013')],
             taskPage: 1,
             taskLastPage: 3,
         });
@@ -264,7 +269,7 @@ describe('TasksPage', () => {
 
     it('disables next button on last page', () => {
         renderTasksPage({
-            tasks: [createTask('task-014')],
+            tasks: [createTask('delivery-014')],
             taskPage: 3,
             taskLastPage: 3,
         });
@@ -276,16 +281,16 @@ describe('TasksPage', () => {
         ).toBeDisabled();
     });
 
-    it('hides pagination while tasks are loading', () => {
+    it('hides pagination while orders are loading', () => {
         renderTasksPage({
-            tasks: [createTask('task-015')],
+            tasks: [createTask('delivery-015')],
             tasksLoading: true,
             taskPage: 2,
             taskLastPage: 3,
         });
 
         expect(
-            screen.getByText('Memuatkan tugasan...'),
+            screen.getByText('Memuatkan senarai pesanan...'),
         ).toBeTruthy();
 
         expect(
