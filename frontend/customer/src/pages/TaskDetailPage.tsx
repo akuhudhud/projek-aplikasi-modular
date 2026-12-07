@@ -154,12 +154,20 @@ export default function TaskDetailPage({
                 <div className="customer-location-grid">
                     <LocationSnapshotPanel
                         title="Lokasi Pengambilan"
-                        snapshot={item.pickup_location_snapshot}
+                        snapshot={{
+                            address: item.pickup_location_snapshot.address,
+                            contact_name: item.pickup_location_snapshot.contact_name,
+                            phone: item.pickup_location_snapshot.phone,
+                        }}
                     />
 
                     <LocationSnapshotPanel
                         title="Lokasi Penghantaran"
-                        snapshot={item.delivery_location_snapshot}
+                        snapshot={{
+                            address: item.delivery_location_snapshot.address,
+                            contact_name: item.delivery_location_snapshot.contact_name,
+                            phone: item.delivery_location_snapshot.phone,
+                        }}
                     />
                 </div>
 
