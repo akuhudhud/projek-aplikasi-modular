@@ -1,8 +1,4 @@
-
-import type {
-    CustomerAccount,
-    CustomerOwnMarketplaceRequest,
-} from '../api';
+import type { CustomerAccount } from '../api';
 
 import type {
     CustomerTaskItem,
@@ -10,7 +6,7 @@ import type {
 
 import {
     formatCustomerDate,
-    formatCustomerRequestStatus,
+    formatCustomerTaskStatus,
 } from '../customerPresentation';
 
 type HomePageProps = {
@@ -19,7 +15,7 @@ type HomePageProps = {
     activeTaskTotal: number;
     ownRequestTotal: number;
     tasks: CustomerTaskItem[];
-    ownRequests: CustomerOwnMarketplaceRequest[];
+    ownRequests: unknown[];
     tasksLoading: boolean;
     tasksError: string;
     ownRequestsLoading: boolean;
@@ -42,14 +38,15 @@ const ACTIVE_STATUSES = new Set([
 
 export default function HomePage({
     account,
-    ownRequests,
-    ownRequestsLoading,
-    ownRequestsError,
-    onNavigateRequests,
+    tasks,
+    tasksLoading,
+    tasksError,
+    onOpenTask,
+    onNavigateTasks,
     onNavigateCreate,
 }: HomePageProps) {
-    const activeDeliveries = ownRequests.filter((request) =>
-        ACTIVE_STATUSES.has(request.status),
+    const activeDeliveries = tasks.filter((delivery) =>
+        ACTIVE_STATUSES.has(delivery.status),
     );
 
     return (
@@ -74,7 +71,10 @@ export default function HomePage({
                     </p>
                 </div>
 
-                <button type="button" onClick={onNavigateCreate}>
+                <button
+                    type="button"
+                    onClick={onNavigateCreate}
+                >
                     + Cipta Custom Delivery
                 </button>
             </section>
@@ -82,7 +82,9 @@ export default function HomePage({
             <section className="customer-summary-grid">
                 <article className="customer-summary-card">
                     <span>Custom Delivery Aktif</span>
-                    <strong>{activeDeliveries.length}</strong>
+                    <strong>
+                        {tasksLoading ? '—' : activeDeliveries.length}
+                    </strong>
                 </article>
             </section>
 
@@ -92,22 +94,22 @@ export default function HomePage({
                         <h2>Pesanan Aktif</h2>
                         <p>
                             Hanya Custom Delivery yang belum selesai
-                            dipaparkan di sini.
+                            atau dibatalkan dipaparkan di sini.
                         </p>
                     </div>
 
                     <button
                         type="button"
-                        onClick={onNavigateRequests}
+                        onClick={onNavigateTasks}
                     >
                         Lihat Semua
                     </button>
                 </div>
 
-                {ownRequestsLoading ? (
+                {tasksLoading ? (
                     <p>Sedang memuatkan Custom Delivery...</p>
-                ) : ownRequestsError ? (
-                    <p role="alert">{ownRequestsError}</p>
+                ) : tasksError ? (
+                    <p role="alert">{tasksError}</p>
                 ) : activeDeliveries.length === 0 ? (
                     <section className="customer-empty">
                         <h3>Tiada Pesanan Aktif</h3>
@@ -128,7 +130,7 @@ export default function HomePage({
                         {activeDeliveries.slice(0, 5).map((delivery) => (
                             <article
                                 className="customer-task-card"
-                                key={delivery.request_id}
+                                key={delivery.custom_delivery_id}
                             >
                                 <span className="customer-task-card-top">
                                     CUSTOM DELIVERY
@@ -140,7 +142,7 @@ export default function HomePage({
 
                                 <span>
                                     Status:{' '}
-                                    {formatCustomerRequestStatus(delivery.status)}
+                                    {formatCustomerTaskStatus(delivery.status)}
                                 </span>
 
                                 <span>
@@ -150,7 +152,7 @@ export default function HomePage({
 
                                 <button
                                     type="button"
-                                    onClick={onNavigateRequests}
+                                    onClick={() => onOpenTask(delivery)}
                                     aria-label={`Lihat butiran ${delivery.description || 'Custom Delivery'}`}
                                 >
                                     Lihat Butiran
