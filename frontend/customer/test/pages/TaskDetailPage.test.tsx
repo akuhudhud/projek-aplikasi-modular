@@ -222,8 +222,6 @@ describe('TaskDetailPage Custom Delivery', () => {
         const item = makeTask('COMPLETED', {
             rating: 4,
             review: 'Runner menepati masa.',
-            created_at: '2026-11-12T10:00:00.000Z',
-            updated_at: '2026-11-12T10:00:00.000Z',
         });
 
         renderTaskDetail(item);
