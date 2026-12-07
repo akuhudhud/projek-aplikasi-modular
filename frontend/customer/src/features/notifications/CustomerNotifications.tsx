@@ -14,14 +14,7 @@ function getNotificationTitle(notification: CustomerNotification): string {
         return data.title;
     }
 
-    const titles: Record<string, string> = {
-        'App\\Notifications\\CustomerRequestNotification': 'Kemaskini permintaan',
-        request: 'Kemaskini permintaan',
-        quotation: 'Sebut harga diterima',
-        task: 'Kemaskini Custom Delivery',
-    };
-
-    return titles[notification.type] ?? 'Notifikasi Super Runner';
+    return 'Kemaskini Custom Delivery';
 }
 
 function getNotificationMessage(notification: CustomerNotification): string {
@@ -39,15 +32,11 @@ function getNotificationMessage(notification: CustomerNotification): string {
 }
 
 function hasDestination(notification: CustomerNotification): boolean {
-    const data = notification.data;
+    const customDeliveryId = notification.data.custom_delivery_id;
 
     return (
-        (typeof data.custom_delivery_id === 'string' &&
-            data.custom_delivery_id.trim() !== '') ||
-        (typeof data.task_id === 'string' &&
-            data.task_id.trim() !== '') ||
-        (typeof data.request_id === 'string' &&
-            data.request_id.trim() !== '')
+        typeof customDeliveryId === 'string' &&
+        customDeliveryId.trim() !== ''
     );
 }
 
@@ -153,7 +142,9 @@ export default function CustomerNotifications({
                                 key={notification.id}
                                 className={[
                                     'sr-notifications__item',
-                                    notification.read_at === null ? 'is-unread' : '',
+                                    notification.read_at === null
+                                        ? 'is-unread'
+                                        : '',
                                 ].filter(Boolean).join(' ')}
                             >
                                 <div className="sr-notifications__item-content">
@@ -178,7 +169,9 @@ export default function CustomerNotifications({
                                     {canOpen && (
                                         <button
                                             type="button"
-                                            onClick={() => onOpenNotification?.(notification)}
+                                            onClick={() =>
+                                                onOpenNotification?.(notification)
+                                            }
                                             disabled={busy}
                                         >
                                             Lihat
@@ -188,7 +181,9 @@ export default function CustomerNotifications({
                                     {notification.read_at === null && (
                                         <button
                                             type="button"
-                                            onClick={() => void state.markAsRead(notification.id)}
+                                            onClick={() =>
+                                                void state.markAsRead(notification.id)
+                                            }
                                             disabled={busy}
                                         >
                                             Tandakan dibaca
@@ -197,7 +192,9 @@ export default function CustomerNotifications({
 
                                     <button
                                         type="button"
-                                        onClick={() => void state.deleteNotification(notification.id)}
+                                        onClick={() =>
+                                            void state.deleteNotification(notification.id)
+                                        }
                                         disabled={busy}
                                     >
                                         Padam
@@ -216,7 +213,9 @@ export default function CustomerNotifications({
                 >
                     <button
                         type="button"
-                        onClick={() => state.setCurrentPage(state.currentPage - 1)}
+                        onClick={() =>
+                            state.setCurrentPage(state.currentPage - 1)
+                        }
                         disabled={state.currentPage <= 1 || state.loading}
                     >
                         Sebelum
@@ -228,7 +227,9 @@ export default function CustomerNotifications({
 
                     <button
                         type="button"
-                        onClick={() => state.setCurrentPage(state.currentPage + 1)}
+                        onClick={() =>
+                            state.setCurrentPage(state.currentPage + 1)
+                        }
                         disabled={
                             state.currentPage >= state.lastPage ||
                             state.loading
