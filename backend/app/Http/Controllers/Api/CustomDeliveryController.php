@@ -186,6 +186,10 @@ class CustomDeliveryController extends Controller
                     ->findAvailableForRunner($account, $customDeliveryId);
             }
 
+            if ($delivery->customer_account_id === $account->id) {
+                $delivery->load('rating');
+            }
+
             $quotations = $delivery->quotations
                 ->map(fn (CustomDeliveryQuotation $quotation): array => [
                     'quotation_id' => $quotation->quotation_id,
@@ -491,6 +495,14 @@ class CustomDeliveryController extends Controller
             'fee_debited_at' => $delivery->fee_debited_at,
             'created_at' => $delivery->created_at,
             'updated_at' => $delivery->updated_at,
+            'rating' => $isCustomer
+                && $delivery->relationLoaded('rating')
+                && $delivery->rating
+                    ? [
+                        'rating' => (int) $delivery->rating->rating,
+                        'review' => $delivery->rating->review,
+                    ]
+                    : null,
             'quotations_count' => $delivery->quotations_count,
         ];
     }
