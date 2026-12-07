@@ -144,7 +144,7 @@ export const customerCustomDeliveryApi = {
         const response = await api.post<
             ApiResponse<{ rating: CustomerCustomDeliveryRating }>
         >(
-            `/web/customer/custom-deliveries/${encodeURIComponent(customDeliveryId)}/rating`,
+            `/api/custom-deliveries/${encodeURIComponent(customDeliveryId)}/rating`,
             payload,
         );
 
@@ -158,7 +158,7 @@ export const customerCustomDeliveryApi = {
         const response = await api.patch<
             ApiResponse<{ rating: CustomerCustomDeliveryRating }>
         >(
-            `/web/customer/custom-deliveries/${encodeURIComponent(customDeliveryId)}/rating`,
+            `/api/custom-deliveries/${encodeURIComponent(customDeliveryId)}/rating`,
             payload,
         );
 
