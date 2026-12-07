@@ -1,4 +1,3 @@
-
 import type { CustomerTaskItem } from '../features/tasks/useCustomerTasks';
 
 import {
@@ -30,10 +29,10 @@ export default function TasksPage({
             <section className="customer-panel">
                 <div className="customer-section-heading">
                     <div>
-                        <h2>Tugasan Saya</h2>
+                        <h2>Pesanan Saya</h2>
                         <p>
-                            Senarai Custom Delivery anda. Setiap pesanan
-                            menggunakan ID yang sama dari permintaan hingga selesai.
+                            Semua Custom Delivery yang telah anda buat,
+                            termasuk pesanan aktif dan yang telah selesai.
                         </p>
                     </div>
 
@@ -41,14 +40,15 @@ export default function TasksPage({
                 </div>
 
                 {tasksLoading ? (
-                    <p>Memuatkan Custom Delivery...</p>
+                    <p>Memuatkan senarai pesanan...</p>
                 ) : tasksError ? (
                     <p role="alert">{tasksError}</p>
                 ) : tasks.length === 0 ? (
                     <section className="customer-empty">
-                        <h3>Belum ada Custom Delivery</h3>
+                        <h3>Belum Ada Pesanan</h3>
                         <p>
-                            Pesanan yang anda buat akan dipaparkan di sini.
+                            Custom Delivery yang anda buat akan
+                            dipaparkan di sini.
                         </p>
                     </section>
                 ) : (
@@ -62,10 +62,12 @@ export default function TasksPage({
                                     onClick={() => onOpenTask(item)}
                                 >
                                     <span className="customer-task-card-top">
-                                        Ambil dan Hantar
+                                        CUSTOM DELIVERY
                                     </span>
 
-                                    <strong>{item.description}</strong>
+                                    <strong>
+                                        {item.description || 'Custom Delivery'}
+                                    </strong>
 
                                     <span>
                                         ID Custom Delivery: {item.custom_delivery_id}
@@ -91,7 +93,9 @@ export default function TasksPage({
                                 Sebelum
                             </button>
 
-                            <span>{taskPage} / {taskLastPage}</span>
+                            <span>
+                                {taskPage} / {taskLastPage}
+                            </span>
 
                             <button
                                 type="button"
