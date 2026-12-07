@@ -62,66 +62,46 @@ describe('CustomerNotifications', () => {
     });
 
     it('renders the notification heading', () => {
-        render(
-            <CustomerNotifications
-                state={createState()}
-            />,
-        );
+        render(<CustomerNotifications state={createState()} />);
 
         expect(
-            screen.getByRole('heading', {
-                name: 'Notifikasi',
-            }),
+            screen.getByRole('heading', { name: 'Notifikasi' }),
         ).toBeInTheDocument();
     });
 
     it('displays notification title and message', () => {
-        render(
-            <CustomerNotifications
-                state={createState()}
-            />,
-        );
+        render(<CustomerNotifications state={createState()} />);
 
         expect(
             screen.getByText('Permintaan dikemaskini'),
         ).toBeInTheDocument();
 
         expect(
-            screen.getByText(
-                'Permintaan anda telah dikemaskini.',
-            ),
+            screen.getByText('Permintaan anda telah dikemaskini.'),
         ).toBeInTheDocument();
     });
 
     it('displays unread notification count', () => {
         render(
             <CustomerNotifications
-                state={createState({
-                    unreadTotal: 3,
-                })}
+                state={createState({ unreadTotal: 3 })}
             />,
         );
 
         expect(
-            screen.getByText(
-                '3 notifikasi belum dibaca',
-            ),
+            screen.getByText('3 notifikasi belum dibaca'),
         ).toBeInTheDocument();
     });
 
     it('displays read status when there are no unread notifications', () => {
         render(
             <CustomerNotifications
-                state={createState({
-                    unreadTotal: 0,
-                })}
+                state={createState({ unreadTotal: 0 })}
             />,
         );
 
         expect(
-            screen.getByText(
-                'Semua notifikasi telah dibaca',
-            ),
+            screen.getByText('Semua notifikasi telah dibaca'),
         ).toBeInTheDocument();
     });
 
@@ -136,30 +116,22 @@ describe('CustomerNotifications', () => {
             />,
         );
 
-        expect(
-            screen.getByText('Tiada notifikasi'),
-        ).toBeInTheDocument();
+        expect(screen.getByText('Tiada notifikasi')).toBeInTheDocument();
 
         expect(
-            screen.getByText(
-                'Notifikasi baharu akan dipaparkan di sini.',
-            ),
+            screen.getByText('Notifikasi baharu akan dipaparkan di sini.'),
         ).toBeInTheDocument();
     });
 
     it('displays loading state', () => {
         render(
             <CustomerNotifications
-                state={createState({
-                    loading: true,
-                })}
+                state={createState({ loading: true })}
             />,
         );
 
         expect(
-            screen.getByText(
-                'Memuatkan notifikasi...',
-            ),
+            screen.getByText('Memuatkan notifikasi...'),
         ).toBeInTheDocument();
     });
 
@@ -168,16 +140,12 @@ describe('CustomerNotifications', () => {
 
         render(
             <CustomerNotifications
-                state={createState({
-                    refresh,
-                })}
+                state={createState({ refresh })}
             />,
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Muat semula',
-            }),
+            screen.getByRole('button', { name: 'Muat semula' }),
         );
 
         expect(refresh).toHaveBeenCalledTimes(1);
@@ -186,16 +154,12 @@ describe('CustomerNotifications', () => {
     it('disables reload button while loading', () => {
         render(
             <CustomerNotifications
-                state={createState({
-                    loading: true,
-                })}
+                state={createState({ loading: true })}
             />,
         );
 
         expect(
-            screen.getByRole('button', {
-                name: 'Muat semula',
-            }),
+            screen.getByRole('button', { name: 'Muat semula' }),
         ).toBeDisabled();
     });
 
@@ -211,16 +175,12 @@ describe('CustomerNotifications', () => {
             />,
         );
 
-        expect(
-            screen.getByRole('alert'),
-        ).toHaveTextContent(
+        expect(screen.getByRole('alert')).toHaveTextContent(
             'Tidak berjaya memuatkan notifikasi.',
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Cuba lagi',
-            }),
+            screen.getByRole('button', { name: 'Cuba lagi' }),
         );
 
         expect(refresh).toHaveBeenCalledTimes(1);
@@ -235,9 +195,7 @@ describe('CustomerNotifications', () => {
             />,
         );
 
-        expect(
-            screen.getByRole('status'),
-        ).toHaveTextContent(
+        expect(screen.getByRole('status')).toHaveTextContent(
             'Notifikasi berjaya dikemaskini.',
         );
     });
@@ -251,9 +209,7 @@ describe('CustomerNotifications', () => {
             />,
         );
 
-        expect(
-            screen.getByRole('alert'),
-        ).toHaveTextContent(
+        expect(screen.getByRole('alert')).toHaveTextContent(
             'Tindakan tidak berjaya.',
         );
     });
@@ -263,21 +219,15 @@ describe('CustomerNotifications', () => {
 
         render(
             <CustomerNotifications
-                state={createState({
-                    markAsRead,
-                })}
+                state={createState({ markAsRead })}
             />,
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Tandakan dibaca',
-            }),
+            screen.getByRole('button', { name: 'Tandakan dibaca' }),
         );
 
-        expect(markAsRead).toHaveBeenCalledWith(
-            'notification-001',
-        );
+        expect(markAsRead).toHaveBeenCalledWith('notification-001');
     });
 
     it('does not display mark as read action for read notifications', () => {
@@ -296,13 +246,11 @@ describe('CustomerNotifications', () => {
         );
 
         expect(
-            screen.queryByRole('button', {
-                name: 'Tandakan dibaca',
-            }),
+            screen.queryByRole('button', { name: 'Tandakan dibaca' }),
         ).not.toBeInTheDocument();
     });
 
-    it('calls onOpenNotification when Custom Delivery notification is opened', () => {
+    it('opens a Custom Delivery notification', () => {
         const taskNotification: CustomerNotification = {
             ...notification,
             data: {
@@ -322,19 +270,13 @@ describe('CustomerNotifications', () => {
             />,
         );
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Lihat',
-            }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Lihat' }));
 
         expect(onOpenNotification).toHaveBeenCalledTimes(1);
-        expect(onOpenNotification).toHaveBeenCalledWith(
-            taskNotification,
-        );
+        expect(onOpenNotification).toHaveBeenCalledWith(taskNotification);
     });
 
-    it('calls onOpenNotification when another Custom Delivery notification is opened', () => {
+    it('opens another Custom Delivery notification', () => {
         const requestNotification: CustomerNotification = {
             ...notification,
             data: {
@@ -354,11 +296,7 @@ describe('CustomerNotifications', () => {
             />,
         );
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Lihat',
-            }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Lihat' }));
 
         expect(onOpenNotification).toHaveBeenCalledWith(
             requestNotification,
@@ -376,9 +314,7 @@ describe('CustomerNotifications', () => {
         );
 
         expect(
-            screen.queryByRole('button', {
-                name: 'Lihat',
-            }),
+            screen.queryByRole('button', { name: 'Lihat' }),
         ).not.toBeInTheDocument();
 
         expect(onOpenNotification).not.toHaveBeenCalled();
@@ -402,9 +338,7 @@ describe('CustomerNotifications', () => {
         );
 
         expect(
-            screen.queryByRole('button', {
-                name: 'Lihat',
-            }),
+            screen.queryByRole('button', { name: 'Lihat' }),
         ).not.toBeInTheDocument();
     });
 
@@ -413,41 +347,29 @@ describe('CustomerNotifications', () => {
 
         render(
             <CustomerNotifications
-                state={createState({
-                    deleteNotification,
-                })}
+                state={createState({ deleteNotification })}
             />,
         );
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Padam',
-            }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Padam' }));
 
-        expect(
-            deleteNotification,
-        ).toHaveBeenCalledWith('notification-001');
+        expect(deleteNotification).toHaveBeenCalledWith(
+            'notification-001',
+        );
     });
 
     it('asks for confirmation before deleting all notifications', () => {
         const deleteAll = vi.fn().mockResolvedValue(true);
-        const confirmSpy = vi
-            .spyOn(window, 'confirm')
-            .mockReturnValue(false);
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
         render(
             <CustomerNotifications
-                state={createState({
-                    deleteAll,
-                })}
+                state={createState({ deleteAll })}
             />,
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Padam semua',
-            }),
+            screen.getByRole('button', { name: 'Padam semua' }),
         );
 
         expect(confirmSpy).toHaveBeenCalledWith(
@@ -464,16 +386,12 @@ describe('CustomerNotifications', () => {
 
         render(
             <CustomerNotifications
-                state={createState({
-                    deleteAll,
-                })}
+                state={createState({ deleteAll })}
             />,
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Padam semua',
-            }),
+            screen.getByRole('button', { name: 'Padam semua' }),
         );
 
         expect(deleteAll).toHaveBeenCalledTimes(1);
@@ -515,9 +433,7 @@ describe('CustomerNotifications', () => {
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Seterusnya',
-            }),
+            screen.getByRole('button', { name: 'Seterusnya' }),
         );
 
         expect(setCurrentPage).toHaveBeenCalledWith(2);
@@ -537,9 +453,7 @@ describe('CustomerNotifications', () => {
         );
 
         fireEvent.click(
-            screen.getByRole('button', {
-                name: 'Sebelum',
-            }),
+            screen.getByRole('button', { name: 'Sebelum' }),
         );
 
         expect(setCurrentPage).toHaveBeenCalledWith(1);
@@ -548,4 +462,30 @@ describe('CustomerNotifications', () => {
     it('disables previous page button on first page', () => {
         render(
             <CustomerNotifications
-               
+                state={createState({
+                    currentPage: 1,
+                    lastPage: 3,
+                })}
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'Sebelum' }),
+        ).toBeDisabled();
+    });
+
+    it('disables next page button on last page', () => {
+        render(
+            <CustomerNotifications
+                state={createState({
+                    currentPage: 3,
+                    lastPage: 3,
+                })}
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'Seterusnya' }),
+        ).toBeDisabled();
+    });
+});
