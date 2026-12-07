@@ -21,7 +21,7 @@ describe('BottomNavigation', () => {
         cleanup();
     });
 
-    it('renders all five navigation items', () => {
+    it('renders all four current navigation items', () => {
         render(
             <BottomNavigation
                 activePage="dashboard"
@@ -35,17 +35,44 @@ describe('BottomNavigation', () => {
             }),
         ).toBeInTheDocument();
 
-        expect(screen.getByRole('button', { name: 'Utama' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Pesanan Saya' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Custom Delivery' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Tugasan Saya' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Akaun Saya' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Utama' }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', { name: 'Pesanan Saya' }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', { name: 'Custom Delivery' }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', { name: 'Akaun Saya' }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', { name: 'Tugasan Saya' }),
+        ).not.toBeInTheDocument();
     });
 
-    it('marks the active page with aria-current', () => {
+    it('marks the active dashboard page with aria-current', () => {
         render(
             <BottomNavigation
-                activePage="requests"
+                activePage="dashboard"
+                onNavigate={vi.fn()}
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'Utama' }),
+        ).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('marks the active tasks page with aria-current', () => {
+        render(
+            <BottomNavigation
+                activePage="tasks"
                 onNavigate={vi.fn()}
             />,
         );
@@ -56,10 +83,6 @@ describe('BottomNavigation', () => {
 
         expect(
             screen.getByRole('button', { name: 'Utama' }),
-        ).not.toHaveAttribute('aria-current');
-
-        expect(
-            screen.getByRole('button', { name: 'Akaun Saya' }),
         ).not.toHaveAttribute('aria-current');
     });
 
@@ -76,7 +99,7 @@ describe('BottomNavigation', () => {
         ).toHaveClass('is-primary');
     });
 
-    it('calls onNavigate with the selected page', () => {
+    it('calls onNavigate with tasks when Pesanan Saya is clicked', () => {
         const onNavigate = vi.fn();
 
         render(
@@ -91,10 +114,10 @@ describe('BottomNavigation', () => {
         );
 
         expect(onNavigate).toHaveBeenCalledTimes(1);
-        expect(onNavigate).toHaveBeenCalledWith('requests');
+        expect(onNavigate).toHaveBeenCalledWith('tasks');
     });
 
-    it('calls onNavigate when Custom Delivery is clicked', () => {
+    it('calls onNavigate with create when Custom Delivery is clicked', () => {
         const onNavigate = vi.fn();
 
         render(
@@ -112,6 +135,24 @@ describe('BottomNavigation', () => {
         expect(onNavigate).toHaveBeenCalledWith('create');
     });
 
+    it('calls onNavigate with profile when Akaun Saya is clicked', () => {
+        const onNavigate = vi.fn();
+
+        render(
+            <BottomNavigation
+                activePage="dashboard"
+                onNavigate={onNavigate}
+            />,
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Akaun Saya' }),
+        );
+
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onNavigate).toHaveBeenCalledWith('profile');
+    });
+
     it('provides descriptions through button titles', () => {
         render(
             <BottomNavigation
@@ -126,10 +167,14 @@ describe('BottomNavigation', () => {
 
         expect(
             screen.getByRole('button', { name: 'Pesanan Saya' }),
-        ).toHaveAttribute('title', 'Senarai Custom Delivery anda');
+        ).toHaveAttribute('title', 'Semua Custom Delivery anda');
 
         expect(
             screen.getByRole('button', { name: 'Custom Delivery' }),
         ).toHaveAttribute('title', 'Cipta Custom Delivery baharu');
+
+        expect(
+            screen.getByRole('button', { name: 'Akaun Saya' }),
+        ).toHaveAttribute('title', 'Profil dan tetapan akaun');
     });
 });
