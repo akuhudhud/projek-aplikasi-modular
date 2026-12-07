@@ -1,4 +1,3 @@
-
 export type CustomerPage =
     | 'dashboard'
     | 'requests'
@@ -22,10 +21,10 @@ export const CUSTOMER_NAVIGATION: CustomerNavigationItem[] = [
         description: 'Halaman utama pelanggan',
     },
     {
-        id: 'requests',
+        id: 'tasks',
         label: 'Pesanan Saya',
         icon: 'clipboard-list',
-        description: 'Senarai Custom Delivery anda',
+        description: 'Semua Custom Delivery anda',
     },
     {
         id: 'create',
@@ -33,12 +32,6 @@ export const CUSTOMER_NAVIGATION: CustomerNavigationItem[] = [
         icon: 'plus-circle',
         description: 'Cipta Custom Delivery baharu',
         primary: true,
-    },
-    {
-        id: 'tasks',
-        label: 'Tugasan Saya',
-        icon: 'package',
-        description: 'Butiran tugasan penghantaran anda',
     },
     {
         id: 'profile',
@@ -52,14 +45,15 @@ export const CUSTOMER_PAGE_LABELS: Record<CustomerPage, string> = {
     dashboard: 'Utama',
     requests: 'Pesanan Saya',
     create: 'Custom Delivery',
-    tasks: 'Tugasan Saya',
+    tasks: 'Pesanan Saya',
     profile: 'Akaun Saya',
 };
 
 export function isCustomerPage(
     value: string,
 ): value is CustomerPage {
-    return CUSTOMER_NAVIGATION.some(
-        (item) => item.id === value,
+    return (
+        value === 'requests' ||
+        CUSTOMER_NAVIGATION.some((item) => item.id === value)
     );
 }
