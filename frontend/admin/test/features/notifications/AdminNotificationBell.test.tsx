@@ -98,8 +98,7 @@ describe('AdminNotificationBell navigation', () => {
   const navigationCases = [
     ['/runner-applications', 'runner-applications'],
     ['/identity-verifications', 'identity-verifications'],
-    ['/marketplace-requests', 'marketplace-requests'],
-    ['/marketplace-tasks', 'marketplace-tasks'],
+    ['/custom-deliveries', 'custom-deliveries'],
   ];
 
   it.each(navigationCases)(
@@ -134,7 +133,8 @@ describe('AdminNotificationBell navigation', () => {
         expect(navigationHandler).toHaveBeenCalledOnce();
       });
 
-      const navigationEvent = navigationHandler.mock.calls[0][0] as CustomEvent;
+      const navigationEvent =
+        navigationHandler.mock.calls[0][0] as CustomEvent;
 
       expect(navigationEvent.detail).toBe(expectedPage);
 
@@ -148,6 +148,8 @@ describe('AdminNotificationBell navigation', () => {
   it.each([
     'https://example.com/phishing',
     '//example.com/phishing',
+    '/marketplace-requests',
+    '/marketplace-tasks',
     '/marketplace-requests?redirect=https://example.com',
     '/marketplace-tasks#external',
     '/unknown-page',
