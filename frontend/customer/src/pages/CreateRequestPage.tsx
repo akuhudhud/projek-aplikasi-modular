@@ -5,9 +5,7 @@ import LocationPicker, {
     type CustomerSelectedLocation,
 } from '../components/LocationPicker';
 
-export type CustomerTaskClass =
-    | 'PICKUP_DELIVERY'
-    | 'NON_DELIVERY';
+export type CustomerTaskClass = 'PICKUP_DELIVERY';
 
 type CreateRequestPageProps = {
     taskClass: CustomerTaskClass;
