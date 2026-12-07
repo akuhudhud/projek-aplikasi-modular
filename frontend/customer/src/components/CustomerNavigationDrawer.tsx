@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 
 import type { CustomerPage } from '../app/navigation';
@@ -22,7 +21,7 @@ const MENU_ITEMS: Array<{
         icon: '⌂',
     },
     {
-        id: 'requests',
+        id: 'tasks',
         label: 'Pesanan Saya',
         description: 'Senarai Custom Delivery anda',
         icon: '▤',
