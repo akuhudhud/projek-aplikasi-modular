@@ -56,6 +56,20 @@ const pagination: financeApi.FinancePagination = {
   last_page: 1
 };
 
+async function waitForSearchButton(): Promise<HTMLButtonElement> {
+  await waitFor(() => {
+    const button = screen.getByRole('button', {
+      name: 'Cari'
+    }) as HTMLButtonElement;
+
+    expect(button.disabled).toBe(false);
+  });
+
+  return screen.getByRole('button', {
+    name: 'Cari'
+  }) as HTMLButtonElement;
+}
+
 describe('Admin Pending Platform Fees', () => {
   it('memaparkan tab dan senarai Platform Fee tertunggak', async () => {
     vi.spyOn(financeApi, 'getFinanceSummary')
@@ -131,11 +145,7 @@ describe('Admin Pending Platform Fees', () => {
       }
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Cari'
-      })
-    );
+    fireEvent.click(await waitForSearchButton());
 
     await waitFor(() => {
       expect(getPendingFees).toHaveBeenLastCalledWith(
@@ -191,6 +201,14 @@ describe('Admin Pending Platform Fees', () => {
         }
       }
     );
+
+    await waitFor(() => {
+      const button = screen.getByRole('button', {
+        name: 'Tapis Tarikh'
+      }) as HTMLButtonElement;
+
+      expect(button.disabled).toBe(false);
+    });
 
     fireEvent.click(
       screen.getByRole('button', {
