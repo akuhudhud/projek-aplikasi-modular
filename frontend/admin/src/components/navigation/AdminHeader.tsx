@@ -17,7 +17,8 @@ const pageTitles: Record<AdminPage, string> = {
   'identity-verifications': 'Pengesahan Identiti',
   'audit-logs': 'Log Audit',
   'driving-license-catalog': 'Katalog Lesen Memandu',
-  'custom-deliveries': 'Custom Delivery'
+  'custom-deliveries': 'Custom Delivery',
+  'credit-top-ups': 'Pengurusan Top Up Credit'
 };
 
 export default function AdminHeader({
@@ -85,7 +86,6 @@ export default function AdminHeader({
           <span className="admin-header__eyebrow">
             SISTEM PENTADBIRAN
           </span>
-
           <h1>{pageTitles[activePage]}</h1>
         </div>
       </div>
