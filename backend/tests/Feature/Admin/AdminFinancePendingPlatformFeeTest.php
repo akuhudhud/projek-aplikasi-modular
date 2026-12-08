@@ -13,6 +13,8 @@ class AdminFinancePendingPlatformFeeTest extends TestCase
 {
     use RefreshDatabase;
 
+    private int $phoneSequence = 0;
+
     public function test_finance_summary_reports_pending_platform_fees(): void
     {
         $admin = $this->createAccount(
@@ -74,11 +76,18 @@ class AdminFinancePendingPlatformFeeTest extends TestCase
         string $role,
         string $email
     ): Account {
+        $this->phoneSequence++;
+
         return Account::create([
             'id' => (string) Str::uuid(),
             'profile_name' => 'Pending Fee Test',
             'email' => $email,
-            'phone' => '60123456789',
+            'phone' => '601234'.str_pad(
+                (string) $this->phoneSequence,
+                5,
+                '0',
+                STR_PAD_LEFT
+            ),
             'password' => 'Password1',
             'role' => $role,
             'status' => 'ACTIVE',
