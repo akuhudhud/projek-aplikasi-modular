@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 
 import AdminLayout from './AdminLayout';
@@ -9,6 +10,7 @@ import AuditLogsPage from '../features/audit-logs/AuditLogsPage';
 import IdentityVerificationsPage from '../features/verification/IdentityVerificationsPage';
 import DrivingLicenseCatalogPage from '../features/driving-license-catalog/DrivingLicenseCatalogPage';
 import CustomDeliveriesPage from '../features/custom-deliveries/CustomDeliveriesPage';
+import CreditTopUpsPage from '../features/credit-top-ups/CreditTopUpsPage';
 
 import {
   clearSession,
@@ -39,7 +41,8 @@ const ADMIN_PAGES: AdminPage[] = [
   'identity-verifications',
   'audit-logs',
   'driving-license-catalog',
-  'custom-deliveries'
+  'custom-deliveries',
+  'credit-top-ups'
 ];
 
 const NOTIFICATION_QUERY_PARAM = 'admin_notification_page';
@@ -293,6 +296,9 @@ export default function AdminApp() {
 
       case 'custom-deliveries':
         return <CustomDeliveriesPage />;
+
+      case 'credit-top-ups':
+        return <CreditTopUpsPage />;
 
       default:
         return <DashboardPage />;
