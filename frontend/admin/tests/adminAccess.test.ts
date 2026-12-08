@@ -40,7 +40,8 @@ describe('Admin permission access', () => {
       'driving-license-catalog',
       'custom-deliveries',
       'credit-top-ups',
-      'platform-fee'
+      'platform-fee',
+      'finance'
     ]);
   });
 
@@ -136,6 +137,24 @@ describe('Admin permission access', () => {
     expect(getAccessiblePages(admin)).not.toContain('platform-fee');
   });
 
+  it('memberikan akses Finance dengan permission credit.view', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'credit.view'
+    ]);
+
+    expect(canAccessPage(admin, 'finance')).toBe(true);
+    expect(getAccessiblePages(admin)).toContain('finance');
+  });
+
+  it('menolak akses Finance tanpa permission credit.view', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'accounts.view'
+    ]);
+
+    expect(canAccessPage(admin, 'finance')).toBe(false);
+    expect(getAccessiblePages(admin)).not.toContain('finance');
+  });
+
   it('hanya Root atau admin dengan permission manage boleh mengurus Platform Fee', () => {
     const root = createAdmin('ROOT_SUPER_ADMIN');
     const manager = createAdmin('SUPER_ADMIN', [
@@ -166,7 +185,8 @@ describe('Admin permission access', () => {
       'custom_deliveries.view',
       'credit.topups.review',
       'platform_fee.view',
-      'platform_fee.manage'
+      'platform_fee.manage',
+      'credit.view'
     ]);
 
     expect(getAccessiblePages(user)).toEqual([]);
@@ -175,6 +195,7 @@ describe('Admin permission access', () => {
     expect(canAccessPage(user, 'custom-deliveries')).toBe(false);
     expect(canAccessPage(user, 'credit-top-ups')).toBe(false);
     expect(canAccessPage(user, 'platform-fee')).toBe(false);
+    expect(canAccessPage(user, 'finance')).toBe(false);
     expect(canManagePlatformFee(user)).toBe(false);
   });
 
@@ -188,6 +209,7 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'custom-deliveries')).toBe(false);
     expect(canAccessPage(admin, 'credit-top-ups')).toBe(false);
     expect(canAccessPage(admin, 'platform-fee')).toBe(false);
+    expect(canAccessPage(admin, 'finance')).toBe(false);
     expect(canManagePlatformFee(admin)).toBe(false);
   });
 });
