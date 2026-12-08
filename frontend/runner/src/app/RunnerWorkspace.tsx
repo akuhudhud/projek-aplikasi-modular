@@ -18,6 +18,7 @@ import RunnerProfileSettings from './RunnerProfileSettings';
 import HistoryPage from '../pages/HistoryPage';
 import RequestsPage from '../pages/RequestsPage';
 import NotificationsPage from '../pages/NotificationsPage';
+import CreditPage from '../pages/CreditPage';
 
 import {
     useRunnerCustomDeliveries,
@@ -137,6 +138,10 @@ export default function RunnerWorkspace({
 
             {activeTab === 'REQUESTS' && (
                 <RequestsPage />
+            )}
+
+            {activeTab === 'CREDIT' && (
+                <CreditPage />
             )}
 
             {activeTab === 'NOTIFICATIONS' && (
