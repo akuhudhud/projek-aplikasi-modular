@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 
 import type { AdminPage, AdminProfile } from '../../types/admin';
@@ -28,6 +29,10 @@ export default function AdminSidebar({
   const canViewCustomDeliveries = canAccessPage(
     account,
     'custom-deliveries'
+  );
+  const canReviewCreditTopUps = canAccessPage(
+    account,
+    'credit-top-ups'
   );
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
@@ -221,13 +226,28 @@ export default function AdminSidebar({
                 ? 'admin-sidebar__item--active'
                 : ''
             ].join(' ')}
-            aria-current={
-              activePage === 'custom-deliveries' ? 'page' : undefined
-            }
+            aria-current={activePage === 'custom-deliveries' ? 'page' : undefined}
             onClick={() => navigate('custom-deliveries')}
             style={menuItemStyle}
           >
             <span>Custom Delivery</span>
+          </button>
+        )}
+
+        {canReviewCreditTopUps && (
+          <button
+            type="button"
+            className={[
+              'admin-sidebar__item',
+              activePage === 'credit-top-ups'
+                ? 'admin-sidebar__item--active'
+                : ''
+            ].join(' ')}
+            aria-current={activePage === 'credit-top-ups' ? 'page' : undefined}
+            onClick={() => navigate('credit-top-ups')}
+            style={menuItemStyle}
+          >
+            <span>Top Up Credit</span>
           </button>
         )}
 
