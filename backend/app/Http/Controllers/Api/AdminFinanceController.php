@@ -61,18 +61,6 @@ class AdminFinanceController extends Controller
             )
             ->sum('custom_delivery_quotations.amount');
 
-        $pendingPlatformFees = (clone $completedDeliveries)
-            ->where(
-                'custom_deliveries.fee_debit_status',
-                CustomDelivery::FEE_DEBIT_PENDING
-            );
-
-        $pendingPlatformFeesCount = (clone $pendingPlatformFees)
-            ->count();
-
-        $pendingPlatformFeesTotal = (clone $pendingPlatformFees)
-            ->sum('custom_deliveries.platform_fee_amount');
-
         $runnerWallets = CreditWallet::query()
             ->whereHas('account', function (Builder $query): void {
                 $query->where('role', 'USER')
@@ -99,8 +87,6 @@ class AdminFinanceController extends Controller
                 'top_up_total' => (float) $topUpTotal,
                 'completed_deliveries' => (clone $completedDeliveries)
                     ->count(),
-                'pending_platform_fees_count' => $pendingPlatformFeesCount,
-                'pending_platform_fees_total' => (float) $pendingPlatformFeesTotal,
                 'runner_credit' => [
                     'wallet_count' => (clone $runnerWallets)->count(),
                     'total_balance' => (float) (clone $runnerWallets)
