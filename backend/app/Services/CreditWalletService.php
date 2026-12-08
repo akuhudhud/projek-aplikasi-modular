@@ -37,6 +37,12 @@ class CreditWalletService
         return (string) $this->getOrCreateWallet($accountId)->balance;
     }
 
+    /**
+     * Runner hanya boleh menerima kerja baharu jika:
+     * - Wallet aktif.
+     * - Baki Credit positif.
+     * - Tiada Platform Fee tertunggak.
+     */
     public function hasPositiveBalance(string $accountId): bool
     {
         $wallet = $this->getOrCreateWallet($accountId);
@@ -44,7 +50,23 @@ class CreditWalletService
         return $wallet->isActive()
             && $this->decimalToMinorUnits(
                 (string) $wallet->balance
-            ) > 0;
+            ) > 0
+            && !$this->hasOutstandingPlatformFees($accountId);
+    }
+
+    /**
+     * Semak sama ada Runner mempunyai Platform Fee tertunggak.
+     */
+    public function hasOutstandingPlatformFees(string $accountId): bool
+    {
+        return CustomDelivery::query()
+            ->where('assigned_runner_account_id', $accountId)
+            ->where('status', CustomDelivery::STATUS_COMPLETED)
+            ->where(
+                'fee_debit_status',
+                CustomDelivery::FEE_DEBIT_PENDING
+            )
+            ->exists();
     }
 
     /**
