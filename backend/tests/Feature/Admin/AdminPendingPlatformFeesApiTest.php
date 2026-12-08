@@ -147,7 +147,7 @@ class AdminPendingPlatformFeesApiTest extends TestCase
             ->assertJsonPath('data.pagination.total', 1)
             ->assertJsonPath(
                 'data.items.0.platform_fee_amount',
-                8.0
+                8
             );
     }
 
