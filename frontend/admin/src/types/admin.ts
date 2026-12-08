@@ -1,5 +1,4 @@
 
-
 export type AdminPage =
   | 'dashboard'
   | 'accounts'
@@ -8,7 +7,8 @@ export type AdminPage =
   | 'driving-license-catalog'
   | 'audit-logs'
   | 'custom-deliveries'
-  | 'credit-top-ups';
+  | 'credit-top-ups'
+  | 'platform-fee';
 
 export interface AdminAccount {
   id: string;
