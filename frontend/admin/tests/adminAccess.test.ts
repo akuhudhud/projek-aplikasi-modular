@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canAccessPage,
+  canManagePlatformFee,
   getAccessiblePages,
   getDefaultAdminPage
 } from '../src/app/adminAccess';
@@ -38,7 +39,8 @@ describe('Admin permission access', () => {
       'audit-logs',
       'driving-license-catalog',
       'custom-deliveries',
-      'credit-top-ups'
+      'credit-top-ups',
+      'platform-fee'
     ]);
   });
 
@@ -116,6 +118,38 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'driving-license-catalog')).toBe(false);
   });
 
+  it('memberikan akses Platform Fee dengan permission view', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'platform_fee.view'
+    ]);
+
+    expect(canAccessPage(admin, 'platform-fee')).toBe(true);
+    expect(getAccessiblePages(admin)).toContain('platform-fee');
+  });
+
+  it('menolak akses Platform Fee tanpa permission view', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'accounts.view'
+    ]);
+
+    expect(canAccessPage(admin, 'platform-fee')).toBe(false);
+    expect(getAccessiblePages(admin)).not.toContain('platform-fee');
+  });
+
+  it('hanya Root atau admin dengan permission manage boleh mengurus Platform Fee', () => {
+    const root = createAdmin('ROOT_SUPER_ADMIN');
+    const manager = createAdmin('SUPER_ADMIN', [
+      'platform_fee.manage'
+    ]);
+    const viewer = createAdmin('SUPER_ADMIN', [
+      'platform_fee.view'
+    ]);
+
+    expect(canManagePlatformFee(root)).toBe(true);
+    expect(canManagePlatformFee(manager)).toBe(true);
+    expect(canManagePlatformFee(viewer)).toBe(false);
+  });
+
   it('menggunakan dashboard sebagai halaman lalai', () => {
     const admin = createAdmin('SUPER_ADMIN', [
       'audit_logs.view'
@@ -130,7 +164,9 @@ describe('Admin permission access', () => {
       'audit_logs.view',
       'driving_license_catalog.manage',
       'custom_deliveries.view',
-      'credit.topups.review'
+      'credit.topups.review',
+      'platform_fee.view',
+      'platform_fee.manage'
     ]);
 
     expect(getAccessiblePages(user)).toEqual([]);
@@ -138,6 +174,8 @@ describe('Admin permission access', () => {
     expect(canAccessPage(user, 'driving-license-catalog')).toBe(false);
     expect(canAccessPage(user, 'custom-deliveries')).toBe(false);
     expect(canAccessPage(user, 'credit-top-ups')).toBe(false);
+    expect(canAccessPage(user, 'platform-fee')).toBe(false);
+    expect(canManagePlatformFee(user)).toBe(false);
   });
 
   it('tidak memberikan permission berdasarkan jawatan sahaja', () => {
@@ -149,5 +187,7 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'driving-license-catalog')).toBe(false);
     expect(canAccessPage(admin, 'custom-deliveries')).toBe(false);
     expect(canAccessPage(admin, 'credit-top-ups')).toBe(false);
+    expect(canAccessPage(admin, 'platform-fee')).toBe(false);
+    expect(canManagePlatformFee(admin)).toBe(false);
   });
 });
