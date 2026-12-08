@@ -73,6 +73,13 @@ const pagination: financeApi.FinancePagination = {
   last_page: 1
 };
 
+const secondPagePagination: financeApi.FinancePagination = {
+  current_page: 2,
+  per_page: 20,
+  total: 21,
+  last_page: 2
+};
+
 async function waitForSearchButton(): Promise<HTMLButtonElement> {
   await waitFor(() => {
     const button = screen.getByRole('button', {
@@ -178,6 +185,62 @@ describe('AdminFinancePage', () => {
     );
   });
 
+  it('pagination transaksi bergerak ke halaman kedua tanpa kembali ke halaman pertama', async () => {
+    vi.spyOn(financeApi, 'getFinanceSummary')
+      .mockResolvedValue(financeSummary);
+
+    const getTransactions = vi.spyOn(
+      financeApi,
+      'getFinanceTransactions'
+    )
+      .mockResolvedValueOnce({
+        items: [transaction],
+        pagination: {
+          ...pagination,
+          total: 21,
+          last_page: 2
+        }
+      })
+      .mockResolvedValueOnce({
+        items: [transaction],
+        pagination: secondPagePagination
+      });
+
+    render(
+      <AdminFinancePage canViewTransactions={true} />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Transaksi Credit'
+      })
+    );
+
+    expect(
+      await screen.findByText('TOPUP-001')
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Seterusnya'
+      })
+    );
+
+    await waitFor(() => {
+      expect(getTransactions).toHaveBeenCalledTimes(2);
+      expect(getTransactions).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          page: 2,
+          per_page: 20
+        })
+      );
+    });
+
+    expect(
+      screen.getByText(/Halaman 2 daripada 2/)
+    ).toBeTruthy();
+  });
+
   it('menghantar carian transaksi kepada API', async () => {
     vi.spyOn(financeApi, 'getFinanceSummary')
       .mockResolvedValue(financeSummary);
@@ -275,6 +338,62 @@ describe('AdminFinancePage', () => {
         per_page: 20
       })
     );
+  });
+
+  it('pagination baki Credit Runner bergerak ke halaman kedua tanpa kembali ke halaman pertama', async () => {
+    vi.spyOn(financeApi, 'getFinanceSummary')
+      .mockResolvedValue(financeSummary);
+
+    const getWallets = vi.spyOn(
+      financeApi,
+      'getRunnerCreditWallets'
+    )
+      .mockResolvedValueOnce({
+        items: [runnerWallet],
+        pagination: {
+          ...pagination,
+          total: 21,
+          last_page: 2
+        }
+      })
+      .mockResolvedValueOnce({
+        items: [runnerWallet],
+        pagination: secondPagePagination
+      });
+
+    render(
+      <AdminFinancePage canViewTransactions={true} />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Baki Credit Runner'
+      })
+    );
+
+    expect(
+      await screen.findByText('APPROVED')
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Seterusnya'
+      })
+    );
+
+    await waitFor(() => {
+      expect(getWallets).toHaveBeenCalledTimes(2);
+      expect(getWallets).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          page: 2,
+          per_page: 20
+        })
+      );
+    });
+
+    expect(
+      screen.getByText(/Halaman 2 daripada 2/)
+    ).toBeTruthy();
   });
 
   it('menapis wallet dengan baki negatif sahaja', async () => {
