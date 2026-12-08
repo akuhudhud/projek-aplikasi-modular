@@ -26,7 +26,6 @@ class CustomDelivery extends Model
     public const SOURCE_CUSTOMER_APP = 'customer_app';
 
     public const FEE_DEBIT_NOT_DUE = 'NOT_DUE';
-    public const FEE_DEBIT_PENDING = 'PENDING';
     public const FEE_DEBITED = 'DEBITED';
 
     protected $table = 'custom_deliveries';
