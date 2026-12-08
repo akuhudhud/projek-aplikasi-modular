@@ -19,7 +19,8 @@ const pageTitles: Record<AdminPage, string> = {
   'driving-license-catalog': 'Katalog Lesen Memandu',
   'custom-deliveries': 'Custom Delivery',
   'credit-top-ups': 'Pengurusan Top Up Credit',
-  'platform-fee': 'Pengurusan Platform Fee'
+  'platform-fee': 'Pengurusan Platform Fee',
+  finance: 'Finance'
 };
 
 export default function AdminHeader({
