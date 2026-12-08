@@ -22,9 +22,13 @@ class AdminFinanceController extends Controller
         ]);
 
         $transactions = CreditTransaction::query();
+
         $completedDeliveries = CustomDelivery::query()
-            ->where('status', CustomDelivery::STATUS_COMPLETED)
-            ->whereNotNull('completed_at');
+            ->where(
+                'custom_deliveries.status',
+                CustomDelivery::STATUS_COMPLETED
+            )
+            ->whereNotNull('custom_deliveries.completed_at');
 
         $this->applyDateFilters(
             $transactions,
