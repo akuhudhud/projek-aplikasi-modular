@@ -153,10 +153,10 @@ class CreditWalletFeeDebitTest extends TestCase
         ]);
     }
 
-    public function test_runner_with_pending_platform_fee_cannot_access_new_tasks_even_with_positive_balance(): void
+    public function test_internal_debit_retry_state_does_not_block_runner_with_positive_credit(): void
     {
-        $customer = $this->createAccount('Pending Fee Customer');
-        $runner = $this->createAccount('Pending Fee Runner');
+        $customer = $this->createAccount('Retry Customer');
+        $runner = $this->createAccount('Retry Runner');
 
         $wallet = app(CreditWalletService::class)
             ->getOrCreateWallet($runner->id);
@@ -176,14 +176,9 @@ class CreditWalletFeeDebitTest extends TestCase
             'fee_debit_status' => CustomDelivery::FEE_DEBIT_PENDING,
         ]);
 
-        $service = app(CreditWalletService::class);
-
         $this->assertTrue(
-            $service->hasOutstandingPlatformFees($runner->id)
-        );
-
-        $this->assertFalse(
-            $service->hasPositiveBalance($runner->id)
+            app(CreditWalletService::class)
+                ->hasPositiveBalance($runner->id)
         );
 
         $this->assertSame(
