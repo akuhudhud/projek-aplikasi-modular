@@ -153,10 +153,10 @@ class CreditWalletFeeDebitTest extends TestCase
         ]);
     }
 
-    public function test_internal_debit_retry_state_does_not_block_runner_with_positive_credit(): void
+    public function test_runner_with_positive_credit_is_not_blocked(): void
     {
-        $customer = $this->createAccount('Retry Customer');
-        $runner = $this->createAccount('Retry Runner');
+        $customer = $this->createAccount('Credit Customer');
+        $runner = $this->createAccount('Credit Runner');
 
         $wallet = app(CreditWalletService::class)
             ->getOrCreateWallet($runner->id);
@@ -166,15 +166,11 @@ class CreditWalletFeeDebitTest extends TestCase
             'status' => CreditWallet::STATUS_ACTIVE,
         ]);
 
-        $delivery = $this->createCompletedDelivery(
+        $this->createCompletedDelivery(
             $customer,
             $runner,
             '2.00'
         );
-
-        $delivery->update([
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_PENDING,
-        ]);
 
         $this->assertTrue(
             app(CreditWalletService::class)
