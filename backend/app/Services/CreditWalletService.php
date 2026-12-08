@@ -132,14 +132,10 @@ class CreditWalletService
                 return $existingTransaction;
             }
 
-            if (!in_array(
-                $delivery->fee_debit_status,
-                [
-                    CustomDelivery::FEE_DEBIT_NOT_DUE,
-                    CustomDelivery::FEE_DEBIT_PENDING,
-                ],
-                true
-            )) {
+            if (
+                $delivery->fee_debit_status
+                !== CustomDelivery::FEE_DEBIT_NOT_DUE
+            ) {
                 throw new RuntimeException(
                     'Invalid Platform Fee debit status.'
                 );
