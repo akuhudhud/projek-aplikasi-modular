@@ -550,38 +550,40 @@ export default function AdminFinancePage({
         </button>
       </div>
 
-      <div className="admin-filters">
-        <label>
-          Tarikh Mula
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(event) => setDateFrom(event.target.value)}
-          />
-        </label>
+      {activeTab !== 'runner-credits' && (
+        <div className="admin-filters">
+          <label>
+            Tarikh Mula
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(event) => setDateFrom(event.target.value)}
+            />
+          </label>
 
-        <label>
-          Tarikh Akhir
-          <input
-            type="date"
-            value={dateTo}
-            min={dateFrom || undefined}
-            onChange={(event) => setDateTo(event.target.value)}
-          />
-        </label>
+          <label>
+            Tarikh Akhir
+            <input
+              type="date"
+              value={dateTo}
+              min={dateFrom || undefined}
+              onChange={(event) => setDateTo(event.target.value)}
+            />
+          </label>
 
-        <button
-          type="button"
-          className="admin-button admin-button--primary"
-          disabled={loading}
-          onClick={() => {
-            if (activeTab === 'summary') void loadSummary();
-            if (activeTab === 'transactions') void loadTransactions(1);
-          }}
-        >
-          Tapis Tarikh
-        </button>
-      </div>
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            disabled={loading}
+            onClick={() => {
+              if (activeTab === 'summary') void loadSummary();
+              if (activeTab === 'transactions') void loadTransactions(1);
+            }}
+          >
+            Tapis Tarikh
+          </button>
+        </div>
+      )}
 
       <div className="admin-tabs" aria-label="Bahagian Finance">
         <button
@@ -601,7 +603,7 @@ export default function AdminFinancePage({
             className={`admin-tab ${
               activeTab === 'transactions' ? 'admin-tab--active' : ''
             }`}
-            aria-pressed={activeTab === 'transactions'}
+          aria-pressed={activeTab === 'transactions'}
             onClick={() => setActiveTab('transactions')}
           >
             Transaksi Credit
