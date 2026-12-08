@@ -7,7 +7,8 @@ const PAGE_PERMISSIONS: Partial<Record<AdminPage, string>> = {
   'identity-verifications': 'identity_verifications.review',
   'audit-logs': 'audit_logs.view',
   'custom-deliveries': 'custom_deliveries.view',
-  'credit-top-ups': 'credit.topups.review'
+  'credit-top-ups': 'credit.topups.review',
+  'platform-fee': 'platform_fee.view'
 };
 
 const DRIVING_LICENSE_PERMISSIONS = [
@@ -26,17 +27,11 @@ export function canAccessPage(
   account: AdminProfile,
   page: AdminPage
 ): boolean {
-  if (!isAdminAccount(account)) {
-    return false;
-  }
+  if (!isAdminAccount(account)) return false;
 
-  if (account.role === 'ROOT_SUPER_ADMIN') {
-    return true;
-  }
+  if (account.role === 'ROOT_SUPER_ADMIN') return true;
 
-  if (page === 'dashboard') {
-    return true;
-  }
+  if (page === 'dashboard') return true;
 
   if (page === 'driving-license-catalog') {
     return DRIVING_LICENSE_PERMISSIONS.some((permission) =>
@@ -52,6 +47,17 @@ export function canAccessPage(
   );
 }
 
+export function canManagePlatformFee(
+  account: AdminProfile
+): boolean {
+  if (!isAdminAccount(account)) return false;
+
+  return (
+    account.role === 'ROOT_SUPER_ADMIN' ||
+    account.permissions.includes('platform_fee.manage')
+  );
+}
+
 export function getAccessiblePages(
   account: AdminProfile
 ): AdminPage[] {
@@ -63,7 +69,8 @@ export function getAccessiblePages(
     'audit-logs',
     'driving-license-catalog',
     'custom-deliveries',
-    'credit-top-ups'
+    'credit-top-ups',
+    'platform-fee'
   ];
 
   return pages.filter((page) => canAccessPage(account, page));
