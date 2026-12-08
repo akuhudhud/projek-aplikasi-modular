@@ -130,7 +130,7 @@ export default function AdminFinancePage({
   }, [dateFrom, dateTo]);
 
   const loadTransactions = useCallback(async (
-    page = transactionPage
+    page: number
   ) => {
     if (!canViewTransactions) return;
 
@@ -162,12 +162,11 @@ export default function AdminFinancePage({
     dateTo,
     transactionSearch,
     transactionType,
-    transactionDirection,
-    transactionPage
+    transactionDirection
   ]);
 
   const loadWallets = useCallback(async (
-    page = walletPage
+    page: number
   ) => {
     setLoading(true);
     setError('');
@@ -190,8 +189,7 @@ export default function AdminFinancePage({
     }
   }, [
     runnerSearch,
-    negativeOnly,
-    walletPage
+    negativeOnly
   ]);
 
   useEffect(() => {
@@ -542,8 +540,12 @@ export default function AdminFinancePage({
           disabled={loading}
           onClick={() => {
             if (activeTab === 'summary') void loadSummary();
-            if (activeTab === 'transactions') void loadTransactions();
-            if (activeTab === 'runner-credits') void loadWallets();
+            if (activeTab === 'transactions') {
+              void loadTransactions(transactionPage);
+            }
+            if (activeTab === 'runner-credits') {
+              void loadWallets(walletPage);
+            }
           }}
         >
           Muat Semula
@@ -603,7 +605,7 @@ export default function AdminFinancePage({
             className={`admin-tab ${
               activeTab === 'transactions' ? 'admin-tab--active' : ''
             }`}
-          aria-pressed={activeTab === 'transactions'}
+            aria-pressed={activeTab === 'transactions'}
             onClick={() => setActiveTab('transactions')}
           >
             Transaksi Credit
