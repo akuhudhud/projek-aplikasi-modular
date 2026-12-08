@@ -8,7 +8,8 @@ const PAGE_PERMISSIONS: Partial<Record<AdminPage, string>> = {
   'audit-logs': 'audit_logs.view',
   'custom-deliveries': 'custom_deliveries.view',
   'credit-top-ups': 'credit.topups.review',
-  'platform-fee': 'platform_fee.view'
+  'platform-fee': 'platform_fee.view',
+  finance: 'credit.view'
 };
 
 const DRIVING_LICENSE_PERMISSIONS = [
@@ -70,7 +71,8 @@ export function getAccessiblePages(
     'driving-license-catalog',
     'custom-deliveries',
     'credit-top-ups',
-    'platform-fee'
+    'platform-fee',
+    'finance'
   ];
 
   return pages.filter((page) => canAccessPage(account, page));
