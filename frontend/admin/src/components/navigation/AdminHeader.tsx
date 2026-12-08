@@ -18,7 +18,8 @@ const pageTitles: Record<AdminPage, string> = {
   'audit-logs': 'Log Audit',
   'driving-license-catalog': 'Katalog Lesen Memandu',
   'custom-deliveries': 'Custom Delivery',
-  'credit-top-ups': 'Pengurusan Top Up Credit'
+  'credit-top-ups': 'Pengurusan Top Up Credit',
+  'platform-fee': 'Pengurusan Platform Fee'
 };
 
 export default function AdminHeader({
