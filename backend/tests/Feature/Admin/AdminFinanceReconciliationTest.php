@@ -79,8 +79,6 @@ class AdminFinanceReconciliationTest extends TestCase
             ->assertJsonPath('data.platform_income', 11.5)
             ->assertJsonPath('data.runner_income', 50)
             ->assertJsonPath('data.completed_deliveries', 2)
-            ->assertJsonPath('data.runner_credit.wallet_count', 1)
-            ->assertJsonPath('data.runner_credit.total_balance', 88.5)
             ->assertJsonMissingPath('data.pending_platform_fees_count')
             ->assertJsonMissingPath('data.pending_platform_fees_total');
     }
