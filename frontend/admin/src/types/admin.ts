@@ -8,7 +8,8 @@ export type AdminPage =
   | 'audit-logs'
   | 'custom-deliveries'
   | 'credit-top-ups'
-  | 'platform-fee';
+  | 'platform-fee'
+  | 'finance';
 
 export interface AdminAccount {
   id: string;
