@@ -7,6 +7,7 @@ use App\Models\CustomDelivery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class AdminPendingPlatformFeesController extends Controller
 {
@@ -21,9 +22,7 @@ class AdminPendingPlatformFeesController extends Controller
         ]);
 
         $query = CustomDelivery::query()
-            ->with([
-                'assignedRunner:id,profile_name,phone',
-            ])
+            ->with('assignedRunner:id,profile_name,phone')
             ->where(
                 'custom_deliveries.status',
                 CustomDelivery::STATUS_COMPLETED
@@ -82,19 +81,28 @@ class AdminPendingPlatformFeesController extends Controller
             ->orderByDesc('custom_deliveries.custom_delivery_id')
             ->paginate($perPage);
 
-        $items = $paginator->getCollection()
-            ->map(function (CustomDelivery $delivery): array {
-                return [
-                    'custom_delivery_id' => $delivery->custom_delivery_id,
-                    'runner_account_id' => $delivery->assigned_runner_account_id,
-                    'runner_name' => $delivery->assignedRunner?->profile_name,
-                    'runner_phone' => $delivery->assignedRunner?->phone,
-                    'platform_fee_amount' => (float) $delivery->platform_fee_amount,
-                    'currency' => 'MYR',
-                    'completed_at' => $delivery->completed_at?->toISOString(),
-                    'fee_debit_status' => $delivery->fee_debit_status,
-                ];
-            })
+        /** @var Collection<int, CustomDelivery> $deliveries */
+        $deliveries = $paginator->getCollection();
+
+        $items = $deliveries
+            ->map(
+                static function (CustomDelivery $delivery): array {
+                    $completedAt = $delivery->completed_at;
+
+                    return [
+                        'custom_delivery_id' => $delivery->custom_delivery_id,
+                        'runner_account_id' => $delivery->assigned_runner_account_id,
+                        'runner_name' => $delivery->assignedRunner?->profile_name,
+                        'runner_phone' => $delivery->assignedRunner?->phone,
+                        'platform_fee_amount' => (float) $delivery->platform_fee_amount,
+                        'currency' => 'MYR',
+                        'completed_at' => $completedAt instanceof \DateTimeInterface
+                            ? $completedAt->format(DATE_ATOM)
+                            : null,
+                        'fee_debit_status' => $delivery->fee_debit_status,
+                    ];
+                }
+            )
             ->values();
 
         return response()->json([
