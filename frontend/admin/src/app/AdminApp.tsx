@@ -11,6 +11,7 @@ import IdentityVerificationsPage from '../features/verification/IdentityVerifica
 import DrivingLicenseCatalogPage from '../features/driving-license-catalog/DrivingLicenseCatalogPage';
 import CustomDeliveriesPage from '../features/custom-deliveries/CustomDeliveriesPage';
 import CreditTopUpsPage from '../features/credit-top-ups/CreditTopUpsPage';
+import PlatformFeePage from '../features/platform-fee/PlatformFeePage';
 
 import {
   clearSession,
@@ -22,12 +23,11 @@ import {
   logout
 } from '../services/adminApi';
 
-import {
-  SESSION_EXPIRED_EVENT
-} from '../services/adminApiClient';
+import { SESSION_EXPIRED_EVENT } from '../services/adminApiClient';
 
 import {
   canAccessPage,
+  canManagePlatformFee,
   getDefaultAdminPage,
   isAdminAccount
 } from './adminAccess';
@@ -42,7 +42,8 @@ const ADMIN_PAGES: AdminPage[] = [
   'audit-logs',
   'driving-license-catalog',
   'custom-deliveries',
-  'credit-top-ups'
+  'credit-top-ups',
+  'platform-fee'
 ];
 
 const NOTIFICATION_QUERY_PARAM = 'admin_notification_page';
@@ -64,9 +65,7 @@ function getNotificationPageFromUrl(): AdminPage | null {
 function clearNotificationPageFromUrl(): void {
   const url = new URL(window.location.href);
 
-  if (!url.searchParams.has(NOTIFICATION_QUERY_PARAM)) {
-    return;
-  }
+  if (!url.searchParams.has(NOTIFICATION_QUERY_PARAM)) return;
 
   url.searchParams.delete(NOTIFICATION_QUERY_PARAM);
 
@@ -93,16 +92,10 @@ export default function AdminApp() {
       setCheckingSession(false);
     }
 
-    window.addEventListener(
-      SESSION_EXPIRED_EVENT,
-      handleSessionExpired
-    );
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
 
     return () => {
-      window.removeEventListener(
-        SESSION_EXPIRED_EVENT,
-        handleSessionExpired
-      );
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
     };
   }, []);
 
@@ -110,21 +103,16 @@ export default function AdminApp() {
     function handleNotificationNavigation(event: Event) {
       if (!account) return;
 
-      const customEvent = event as CustomEvent<unknown>;
-      const requestedPage = customEvent.detail;
+      const requestedPage = (event as CustomEvent<unknown>).detail;
 
       if (
         typeof requestedPage !== 'string' ||
         !ADMIN_PAGES.includes(requestedPage as AdminPage)
-      ) {
-        return;
-      }
+      ) return;
 
       const page = requestedPage as AdminPage;
 
-      if (canAccessPage(account, page)) {
-        setActivePage(page);
-      }
+      if (canAccessPage(account, page)) setActivePage(page);
     }
 
     window.addEventListener(
@@ -168,9 +156,7 @@ export default function AdminApp() {
           clearSession();
 
           if (mounted) {
-            setLoginError(
-              'Akaun ini tidak mempunyai akses pentadbir.'
-            );
+            setLoginError('Akaun ini tidak mempunyai akses pentadbir.');
           }
 
           return;
@@ -185,17 +171,13 @@ export default function AdminApp() {
           clearSession();
 
           if (mounted) {
-            setLoginError(
-              'Sesi telah tamat. Sila log masuk semula.'
-            );
+            setLoginError('Sesi telah tamat. Sila log masuk semula.');
           }
         } else if (mounted) {
           setLoginError(getApiError(error));
         }
       } finally {
-        if (mounted) {
-          setCheckingSession(false);
-        }
+        if (mounted) setCheckingSession(false);
       }
     }
 
@@ -237,19 +219,13 @@ export default function AdminApp() {
   }
 
   function handleNavigate(page: AdminPage) {
-    if (!account || !canAccessPage(account, page)) {
-      return;
-    }
+    if (!account || !canAccessPage(account, page)) return;
 
     setActivePage(page);
   }
 
   if (checkingSession) {
-    return (
-      <div className="admin-state">
-        Memeriksa sesi pentadbir...
-      </div>
-    );
+    return <div className="admin-state">Memeriksa sesi pentadbir...</div>;
   }
 
   if (!account) {
@@ -277,28 +253,29 @@ export default function AdminApp() {
         return <AccountsPage account={authenticatedAccount} />;
 
       case 'runner-applications':
-        return (
-          <RunnerApplicationsPage account={authenticatedAccount} />
-        );
+        return <RunnerApplicationsPage account={authenticatedAccount} />;
 
       case 'identity-verifications':
-        return (
-          <IdentityVerificationsPage account={authenticatedAccount} />
-        );
+        return <IdentityVerificationsPage account={authenticatedAccount} />;
 
       case 'audit-logs':
         return <AuditLogsPage />;
 
       case 'driving-license-catalog':
-        return (
-          <DrivingLicenseCatalogPage account={authenticatedAccount} />
-        );
+        return <DrivingLicenseCatalogPage account={authenticatedAccount} />;
 
       case 'custom-deliveries':
         return <CustomDeliveriesPage />;
 
       case 'credit-top-ups':
         return <CreditTopUpsPage />;
+
+      case 'platform-fee':
+        return (
+          <PlatformFeePage
+            canManage={canManagePlatformFee(authenticatedAccount)}
+          />
+        );
 
       default:
         return <DashboardPage />;
