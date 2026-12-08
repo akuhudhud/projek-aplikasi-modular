@@ -243,6 +243,7 @@ class CustomDeliveryLifecycleService
          * tugasan sudah commit.
          *
          * Kegagalan debit tidak boleh membatalkan status COMPLETED.
+         * Tiada status tunggakan diwujudkan.
          */
         try {
             $this->creditWalletService->debitPlatformFee(
@@ -250,20 +251,6 @@ class CustomDeliveryLifecycleService
             );
         } catch (Throwable $exception) {
             report($exception);
-
-            /*
-             * Rekod tunggakan supaya Runner disekat daripada
-             * menerima tugasan baharu sehingga fee berjaya dibayar.
-             */
-            CustomDelivery::query()
-                ->whereKey($customDeliveryId)
-                ->where('status', CustomDelivery::STATUS_COMPLETED)
-                ->update([
-                    'fee_debit_status' =>
-                        CustomDelivery::FEE_DEBIT_PENDING,
-                    'fee_debited_at' => null,
-                    'updated_at' => now(),
-                ]);
         }
 
         return CustomDelivery::query()
