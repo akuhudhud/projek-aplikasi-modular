@@ -227,7 +227,7 @@ describe('AdminFinancePage', () => {
     });
   });
 
-  it('memaparkan senarai baki Credit Runner', async () => {
+  it('memaparkan senarai baki Credit Runner tanpa penapis tarikh', async () => {
     vi.spyOn(financeApi, 'getFinanceSummary')
       .mockResolvedValue(financeSummary);
 
@@ -254,6 +254,20 @@ describe('AdminFinancePage', () => {
     ).toBeTruthy();
 
     expect(screen.getByText('Runner Test')).toBeTruthy();
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Tapis Tarikh'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByLabelText('Tarikh Mula')
+    ).toBeNull();
+
+    expect(
+      screen.queryByLabelText('Tarikh Akhir')
+    ).toBeNull();
 
     expect(getWallets).toHaveBeenCalledWith(
       expect.objectContaining({
