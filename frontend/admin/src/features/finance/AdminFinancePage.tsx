@@ -226,6 +226,22 @@ export default function AdminFinancePage({
           />
 
           <SummaryCard
+            label="Platform Fee Tertunggak"
+            value={formatCurrency(
+              summary.pending_platform_fees_total ?? 0
+            )}
+            description="Jumlah fee tugasan selesai yang belum didebitkan"
+          />
+
+          <SummaryCard
+            label="Bilangan Fee Tertunggak"
+            value={String(
+              summary.pending_platform_fees_count ?? 0
+            )}
+            description="Custom Delivery menunggu potongan Credit"
+          />
+
+          <SummaryCard
             label="Pendapatan Runner"
             value={formatCurrency(summary.runner_income)}
             description="Jumlah quotation tugasan selesai"
