@@ -27,7 +27,7 @@ function createAdmin(
 }
 
 describe('Admin permission access', () => {
-  it('memberikan akses halaman dalam skop kepada Root Super Admin', () => {
+  it('memberikan akses semua halaman dalam skop kepada Root Super Admin', () => {
     const root = createAdmin('ROOT_SUPER_ADMIN');
 
     expect(getAccessiblePages(root)).toEqual([
@@ -37,7 +37,8 @@ describe('Admin permission access', () => {
       'identity-verifications',
       'audit-logs',
       'driving-license-catalog',
-      'custom-deliveries'
+      'custom-deliveries',
+      'credit-top-ups'
     ]);
   });
 
@@ -55,18 +56,31 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'identity-verifications')).toBe(false);
   });
 
+  it('memberikan akses Top Up Credit dengan permission yang betul', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'credit.topups.review'
+    ]);
+
+    expect(canAccessPage(admin, 'credit-top-ups')).toBe(true);
+    expect(getAccessiblePages(admin)).toContain('credit-top-ups');
+  });
+
+  it('menolak akses Top Up Credit tanpa permission', () => {
+    const admin = createAdmin('SUPER_ADMIN', [
+      'accounts.view'
+    ]);
+
+    expect(canAccessPage(admin, 'credit-top-ups')).toBe(false);
+    expect(getAccessiblePages(admin)).not.toContain('credit-top-ups');
+  });
+
   it('memberikan akses Custom Delivery dengan permission yang betul', () => {
     const admin = createAdmin('SUPER_ADMIN', [
       'custom_deliveries.view'
     ]);
 
-    expect(
-      canAccessPage(admin, 'custom-deliveries')
-    ).toBe(true);
-
-    expect(
-      getAccessiblePages(admin)
-    ).toContain('custom-deliveries');
+    expect(canAccessPage(admin, 'custom-deliveries')).toBe(true);
+    expect(getAccessiblePages(admin)).toContain('custom-deliveries');
   });
 
   it('menolak akses Custom Delivery tanpa permission', () => {
@@ -74,13 +88,8 @@ describe('Admin permission access', () => {
       'accounts.view'
     ]);
 
-    expect(
-      canAccessPage(admin, 'custom-deliveries')
-    ).toBe(false);
-
-    expect(
-      getAccessiblePages(admin)
-    ).not.toContain('custom-deliveries');
+    expect(canAccessPage(admin, 'custom-deliveries')).toBe(false);
+    expect(getAccessiblePages(admin)).not.toContain('custom-deliveries');
   });
 
   it('memberikan akses katalog lesen melalui permission jenis lesen', () => {
@@ -88,9 +97,7 @@ describe('Admin permission access', () => {
       'driving_license_types.manage'
     ]);
 
-    expect(
-      canAccessPage(admin, 'driving-license-catalog')
-    ).toBe(true);
+    expect(canAccessPage(admin, 'driving-license-catalog')).toBe(true);
   });
 
   it('memberikan akses katalog lesen melalui permission kelas lesen', () => {
@@ -98,9 +105,7 @@ describe('Admin permission access', () => {
       'driving_license_catalog.manage'
     ]);
 
-    expect(
-      canAccessPage(admin, 'driving-license-catalog')
-    ).toBe(true);
+    expect(canAccessPage(admin, 'driving-license-catalog')).toBe(true);
   });
 
   it('menolak akses katalog lesen tanpa permission berkaitan', () => {
@@ -108,9 +113,7 @@ describe('Admin permission access', () => {
       'accounts.view'
     ]);
 
-    expect(
-      canAccessPage(admin, 'driving-license-catalog')
-    ).toBe(false);
+    expect(canAccessPage(admin, 'driving-license-catalog')).toBe(false);
   });
 
   it('menggunakan dashboard sebagai halaman lalai', () => {
@@ -126,17 +129,15 @@ describe('Admin permission access', () => {
       'accounts.view',
       'audit_logs.view',
       'driving_license_catalog.manage',
-      'custom_deliveries.view'
+      'custom_deliveries.view',
+      'credit.topups.review'
     ]);
 
     expect(getAccessiblePages(user)).toEqual([]);
     expect(canAccessPage(user, 'accounts')).toBe(false);
-    expect(
-      canAccessPage(user, 'driving-license-catalog')
-    ).toBe(false);
-    expect(
-      canAccessPage(user, 'custom-deliveries')
-    ).toBe(false);
+    expect(canAccessPage(user, 'driving-license-catalog')).toBe(false);
+    expect(canAccessPage(user, 'custom-deliveries')).toBe(false);
+    expect(canAccessPage(user, 'credit-top-ups')).toBe(false);
   });
 
   it('tidak memberikan permission berdasarkan jawatan sahaja', () => {
@@ -145,11 +146,8 @@ describe('Admin permission access', () => {
     expect(canAccessPage(admin, 'accounts')).toBe(false);
     expect(canAccessPage(admin, 'runner-applications')).toBe(false);
     expect(canAccessPage(admin, 'audit-logs')).toBe(false);
-    expect(
-      canAccessPage(admin, 'driving-license-catalog')
-    ).toBe(false);
-    expect(
-      canAccessPage(admin, 'custom-deliveries')
-    ).toBe(false);
+    expect(canAccessPage(admin, 'driving-license-catalog')).toBe(false);
+    expect(canAccessPage(admin, 'custom-deliveries')).toBe(false);
+    expect(canAccessPage(admin, 'credit-top-ups')).toBe(false);
   });
 });
