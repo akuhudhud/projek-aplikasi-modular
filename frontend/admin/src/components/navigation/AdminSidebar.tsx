@@ -22,18 +22,10 @@ export default function AdminSidebar({
 
   const canViewAccounts = canAccessPage(account, 'accounts');
   const canViewRunners = canAccessPage(account, 'runner-applications');
-  const canViewLicenseCatalog = canAccessPage(
-    account,
-    'driving-license-catalog'
-  );
-  const canViewCustomDeliveries = canAccessPage(
-    account,
-    'custom-deliveries'
-  );
-  const canReviewCreditTopUps = canAccessPage(
-    account,
-    'credit-top-ups'
-  );
+  const canViewLicenseCatalog = canAccessPage(account, 'driving-license-catalog');
+  const canViewCustomDeliveries = canAccessPage(account, 'custom-deliveries');
+  const canReviewCreditTopUps = canAccessPage(account, 'credit-top-ups');
+  const canViewPlatformFee = canAccessPage(account, 'platform-fee');
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     users: activePage === 'accounts',
@@ -90,9 +82,7 @@ export default function AdminSidebar({
         </div>
       </div>
 
-      <div className="admin-sidebar__section-label">
-        MENU UTAMA
-      </div>
+      <div className="admin-sidebar__section-label">MENU UTAMA</div>
 
       <nav
         className="admin-sidebar__nav"
@@ -109,9 +99,7 @@ export default function AdminSidebar({
           type="button"
           className={[
             'admin-sidebar__item',
-            activePage === 'dashboard'
-              ? 'admin-sidebar__item--active'
-              : ''
+            activePage === 'dashboard' ? 'admin-sidebar__item--active' : ''
           ].join(' ')}
           aria-current={activePage === 'dashboard' ? 'page' : undefined}
           onClick={() => navigate('dashboard')}
@@ -158,9 +146,7 @@ export default function AdminSidebar({
             <button
               type="button"
               className="admin-sidebar__child"
-              onClick={() =>
-                navigate('runner-applications', 'applications')
-              }
+              onClick={() => navigate('runner-applications', 'applications')}
             >
               Permohonan Runner
             </button>
@@ -168,9 +154,7 @@ export default function AdminSidebar({
             <button
               type="button"
               className="admin-sidebar__child"
-              onClick={() =>
-                navigate('runner-applications', 'directory')
-              }
+              onClick={() => navigate('runner-applications', 'directory')}
             >
               Direktori Runner
             </button>
@@ -186,9 +170,7 @@ export default function AdminSidebar({
                 ? 'admin-sidebar__item--active'
                 : ''
             ].join(' ')}
-            aria-current={
-              activePage === 'identity-verifications' ? 'page' : undefined
-            }
+            aria-current={activePage === 'identity-verifications' ? 'page' : undefined}
             onClick={() => navigate('identity-verifications')}
             style={menuItemStyle}
           >
@@ -205,11 +187,7 @@ export default function AdminSidebar({
                 ? 'admin-sidebar__item--active'
                 : ''
             ].join(' ')}
-            aria-current={
-              activePage === 'driving-license-catalog'
-                ? 'page'
-                : undefined
-            }
+            aria-current={activePage === 'driving-license-catalog' ? 'page' : undefined}
             onClick={() => navigate('driving-license-catalog')}
             style={menuItemStyle}
           >
@@ -248,6 +226,23 @@ export default function AdminSidebar({
             style={menuItemStyle}
           >
             <span>Top Up Credit</span>
+          </button>
+        )}
+
+        {canViewPlatformFee && (
+          <button
+            type="button"
+            className={[
+              'admin-sidebar__item',
+              activePage === 'platform-fee'
+                ? 'admin-sidebar__item--active'
+                : ''
+            ].join(' ')}
+            aria-current={activePage === 'platform-fee' ? 'page' : undefined}
+            onClick={() => navigate('platform-fee')}
+            style={menuItemStyle}
+          >
+            <span>Platform Fee</span>
           </button>
         )}
 
