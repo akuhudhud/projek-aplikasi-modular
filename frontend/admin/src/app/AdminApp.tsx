@@ -12,6 +12,7 @@ import DrivingLicenseCatalogPage from '../features/driving-license-catalog/Drivi
 import CustomDeliveriesPage from '../features/custom-deliveries/CustomDeliveriesPage';
 import CreditTopUpsPage from '../features/credit-top-ups/CreditTopUpsPage';
 import PlatformFeePage from '../features/platform-fee/PlatformFeePage';
+import AdminFinancePage from '../features/finance/AdminFinancePage';
 
 import {
   clearSession,
@@ -43,7 +44,8 @@ const ADMIN_PAGES: AdminPage[] = [
   'driving-license-catalog',
   'custom-deliveries',
   'credit-top-ups',
-  'platform-fee'
+  'platform-fee',
+  'finance'
 ];
 
 const NOTIFICATION_QUERY_PARAM = 'admin_notification_page';
@@ -274,6 +276,15 @@ export default function AdminApp() {
         return (
           <PlatformFeePage
             canManage={canManagePlatformFee(authenticatedAccount)}
+          />
+        );
+
+      case 'finance':
+        return (
+          <AdminFinancePage
+            canViewTransactions={authenticatedAccount.permissions.includes(
+              'credit.transactions.view'
+            )}
           />
         );
 
