@@ -1,4 +1,3 @@
-
 import { adminApi } from './adminApiClient';
 
 export interface FinanceSummary {
@@ -11,8 +10,6 @@ export interface FinanceSummary {
   runner_income: number;
   top_up_total: number;
   completed_deliveries: number;
-  pending_platform_fees_count?: number;
-  pending_platform_fees_total?: number;
   runner_credit: {
     wallet_count: number;
     total_balance: number;
@@ -57,17 +54,6 @@ export interface RunnerCreditWallet {
   updated_at: string | null;
 }
 
-export interface PendingPlatformFee {
-  custom_delivery_id: string;
-  runner_account_id: string | null;
-  runner_name: string | null;
-  runner_phone: string | null;
-  platform_fee_amount: number;
-  currency: string;
-  completed_at: string | null;
-  fee_debit_status: string;
-}
-
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -95,12 +81,6 @@ export interface TransactionFilters extends FinanceFilters {
 export interface RunnerCreditFilters {
   search?: string;
   negative_only?: boolean;
-  page?: number;
-  per_page?: number;
-}
-
-export interface PendingPlatformFeeFilters extends FinanceFilters {
-  search?: string;
   page?: number;
   per_page?: number;
 }
@@ -134,18 +114,6 @@ export async function getRunnerCreditWallets(
   const response = await adminApi.get<
     ApiResponse<PaginatedResult<RunnerCreditWallet>>
   >('/admin/finance/runner-credits', {
-    params: filters
-  });
-
-  return response.data.data;
-}
-
-export async function getPendingPlatformFees(
-  filters: PendingPlatformFeeFilters = {}
-): Promise<PaginatedResult<PendingPlatformFee>> {
-  const response = await adminApi.get<
-    ApiResponse<PaginatedResult<PendingPlatformFee>>
-  >('/admin/finance/pending-platform-fees', {
     params: filters
   });
 
