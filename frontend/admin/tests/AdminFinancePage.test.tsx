@@ -74,15 +74,17 @@ const pagination: financeApi.FinancePagination = {
 };
 
 async function waitForSearchButton(): Promise<HTMLButtonElement> {
-  const button = screen.getByRole('button', {
-    name: 'Cari'
-  }) as HTMLButtonElement;
-
   await waitFor(() => {
+    const button = screen.getByRole('button', {
+      name: 'Cari'
+    }) as HTMLButtonElement;
+
     expect(button.disabled).toBe(false);
   });
 
-  return button;
+  return screen.getByRole('button', {
+    name: 'Cari'
+  }) as HTMLButtonElement;
 }
 
 describe('AdminFinancePage', () => {
@@ -248,10 +250,10 @@ describe('AdminFinancePage', () => {
     );
 
     expect(
-      await screen.findByText('Runner Test')
+      await screen.findByText('APPROVED')
     ).toBeTruthy();
 
-    expect(screen.getByText('APPROVED')).toBeTruthy();
+    expect(screen.getByText('Runner Test')).toBeTruthy();
 
     expect(getWallets).toHaveBeenCalledWith(
       expect.objectContaining({
