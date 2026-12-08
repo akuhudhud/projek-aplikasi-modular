@@ -5,7 +5,6 @@ use App\Http\Controllers\Api\AdminAccountDirectoryController;
 use App\Http\Controllers\Api\AdminDashboardController;
 use App\Http\Controllers\Api\AdminFinanceController;
 use App\Http\Controllers\Api\AdminNotificationController;
-use App\Http\Controllers\Api\AdminPendingPlatformFeesController;
 use App\Http\Controllers\Api\AdminPushSubscriptionController;
 use App\Http\Controllers\Api\AdminRunnerDirectoryController;
 use App\Http\Controllers\Api\AdminSuperAdminAppointmentController;
@@ -291,10 +290,5 @@ Route::middleware(AuthenticateSession::class)
         Route::get('/runner-credits', [
             AdminFinanceController::class,
             'runnerCredits',
-        ])->middleware('admin.permission:credit.view');
-
-        Route::get('/pending-platform-fees', [
-            AdminPendingPlatformFeesController::class,
-            'index',
         ])->middleware('admin.permission:credit.view');
     });
