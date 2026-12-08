@@ -11,6 +11,8 @@ export interface FinanceSummary {
   runner_income: number;
   top_up_total: number;
   completed_deliveries: number;
+  pending_platform_fees_count?: number;
+  pending_platform_fees_total?: number;
   runner_credit: {
     wallet_count: number;
     total_balance: number;
