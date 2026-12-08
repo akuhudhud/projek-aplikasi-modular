@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react';
 
 import { getApiError } from '../../services/adminApiClient';
@@ -6,23 +5,20 @@ import { getApiError } from '../../services/adminApiClient';
 import {
   getFinanceSummary,
   getFinanceTransactions,
-  getRunnerCreditWallets,
-  getPendingPlatformFees
+  getRunnerCreditWallets
 } from '../../services/adminFinanceApi';
 
 import type {
   FinanceSummary,
   FinanceTransaction,
   FinancePagination,
-  RunnerCreditWallet,
-  PendingPlatformFee
+  RunnerCreditWallet
 } from '../../services/adminFinanceApi';
 
 type FinanceTab =
   | 'summary'
   | 'transactions'
-  | 'runner-credits'
-  | 'pending-platform-fees';
+  | 'runner-credits';
 
 const EMPTY_PAGINATION: FinancePagination = {
   current_page: 1,
@@ -92,15 +88,11 @@ export default function AdminFinancePage({
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
   const [wallets, setWallets] = useState<RunnerCreditWallet[]>([]);
-  const [pendingFees, setPendingFees] = useState<PendingPlatformFee[]>([]);
 
   const [transactionPagination, setTransactionPagination] =
     useState<FinancePagination>(EMPTY_PAGINATION);
 
   const [walletPagination, setWalletPagination] =
-    useState<FinancePagination>(EMPTY_PAGINATION);
-
-  const [pendingFeePagination, setPendingFeePagination] =
     useState<FinancePagination>(EMPTY_PAGINATION);
 
   const [dateFrom, setDateFrom] = useState('');
@@ -115,11 +107,8 @@ export default function AdminFinancePage({
   const [runnerSearch, setRunnerSearch] = useState('');
   const [negativeOnly, setNegativeOnly] = useState(false);
 
-  const [pendingFeeSearch, setPendingFeeSearch] = useState('');
-
   const [transactionPage, setTransactionPage] = useState(1);
   const [walletPage, setWalletPage] = useState(1);
-  const [pendingFeePage, setPendingFeePage] = useState(1);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -205,35 +194,6 @@ export default function AdminFinancePage({
     negativeOnly
   ]);
 
-  const loadPendingFees = useCallback(async (
-    page: number
-  ) => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const result = await getPendingPlatformFees({
-        date_from: dateFrom || undefined,
-        date_to: dateTo || undefined,
-        search: pendingFeeSearch.trim() || undefined,
-        page,
-        per_page: 20
-      });
-
-      setPendingFees(result.items);
-      setPendingFeePagination(result.pagination);
-      setPendingFeePage(result.pagination.current_page);
-    } catch (err) {
-      setError(getApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    dateFrom,
-    dateTo,
-    pendingFeeSearch
-  ]);
-
   useEffect(() => {
     if (activeTab === 'summary') {
       void loadSummary();
@@ -241,15 +201,12 @@ export default function AdminFinancePage({
       void loadTransactions(1);
     } else if (activeTab === 'runner-credits') {
       void loadWallets(1);
-    } else if (activeTab === 'pending-platform-fees') {
-      void loadPendingFees(1);
     }
   }, [
     activeTab,
     loadSummary,
     loadTransactions,
-    loadWallets,
-    loadPendingFees
+    loadWallets
   ]);
 
   function renderSummary() {
@@ -268,22 +225,6 @@ export default function AdminFinancePage({
             label="Pendapatan Platform"
             value={formatCurrency(summary.platform_income)}
             description="Platform Fee yang telah didebitkan"
-          />
-
-          <SummaryCard
-            label="Platform Fee Tertunggak"
-            value={formatCurrency(
-              summary.pending_platform_fees_total ?? 0
-            )}
-            description="Jumlah fee tugasan selesai yang belum didebitkan"
-          />
-
-          <SummaryCard
-            label="Bilangan Fee Tertunggak"
-            value={String(
-              summary.pending_platform_fees_count ?? 0
-            )}
-            description="Custom Delivery menunggu potongan Credit"
           />
 
           <SummaryCard
@@ -582,110 +523,6 @@ export default function AdminFinancePage({
     );
   }
 
-  function renderPendingPlatformFees() {
-    return (
-      <div className="admin-finance-content">
-        <div className="admin-filters">
-          <label>
-            Carian Runner atau ID Tugasan
-            <input
-              value={pendingFeeSearch}
-              onChange={(event) => setPendingFeeSearch(event.target.value)}
-              placeholder="Nama, telefon atau ID Custom Delivery"
-            />
-          </label>
-
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            disabled={loading}
-            onClick={() => void loadPendingFees(1)}
-          >
-            Cari
-          </button>
-        </div>
-
-        {pendingFees.length === 0 ? (
-          <div className="admin-state">
-            Tiada Platform Fee tertunggak.
-          </div>
-        ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <caption>Senarai Platform Fee tertunggak</caption>
-              <thead>
-                <tr>
-                  <th>ID Custom Delivery</th>
-                  <th>Runner</th>
-                  <th>Telefon</th>
-                  <th>Tarikh Selesai</th>
-                  <th>Platform Fee</th>
-                  <th>Status Debit</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {pendingFees.map((item) => (
-                  <tr key={item.custom_delivery_id}>
-                    <td>
-                      <strong>{item.custom_delivery_id}</strong>
-                    </td>
-                    <td>{item.runner_name || 'Tidak diketahui'}</td>
-                    <td>{item.runner_phone || '—'}</td>
-                    <td>{formatDate(item.completed_at)}</td>
-                    <td>
-                      <strong>
-                        {formatCurrency(
-                          item.platform_fee_amount,
-                          item.currency
-                        )}
-                      </strong>
-                    </td>
-                    <td>
-                      <span className="admin-status">
-                        {item.fee_debit_status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <div className="admin-record__actions">
-          <button
-            type="button"
-            className="admin-button"
-            disabled={loading || pendingFeePage <= 1}
-            onClick={() => void loadPendingFees(pendingFeePage - 1)}
-          >
-            Sebelum
-          </button>
-
-          <span className="admin-page__footnote">
-            Halaman {pendingFeePagination.current_page} daripada{' '}
-            {pendingFeePagination.last_page}
-            {' · '}
-            {pendingFeePagination.total} rekod
-          </span>
-
-          <button
-            type="button"
-            className="admin-button"
-            disabled={
-              loading ||
-              pendingFeePage >= pendingFeePagination.last_page
-            }
-            onClick={() => void loadPendingFees(pendingFeePage + 1)}
-          >
-            Seterusnya
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <section className="admin-page">
       <div className="admin-page__heading">
@@ -710,9 +547,6 @@ export default function AdminFinancePage({
             }
             if (activeTab === 'runner-credits') {
               void loadWallets(walletPage);
-            }
-            if (activeTab === 'pending-platform-fees') {
-              void loadPendingFees(pendingFeePage);
             }
           }}
         >
@@ -748,9 +582,6 @@ export default function AdminFinancePage({
             onClick={() => {
               if (activeTab === 'summary') void loadSummary();
               if (activeTab === 'transactions') void loadTransactions(1);
-              if (activeTab === 'pending-platform-fees') {
-                void loadPendingFees(1);
-              }
             }}
           >
             Tapis Tarikh
@@ -793,17 +624,6 @@ export default function AdminFinancePage({
         >
           Baki Credit Runner
         </button>
-
-        <button
-          type="button"
-          className={`admin-tab ${
-            activeTab === 'pending-platform-fees' ? 'admin-tab--active' : ''
-          }`}
-          aria-pressed={activeTab === 'pending-platform-fees'}
-          onClick={() => setActiveTab('pending-platform-fees')}
-        >
-          Fee Tertunggak
-        </button>
       </div>
 
       {error && (
@@ -821,8 +641,6 @@ export default function AdminFinancePage({
           {activeTab === 'summary' && renderSummary()}
           {activeTab === 'transactions' && renderTransactions()}
           {activeTab === 'runner-credits' && renderRunnerCredits()}
-          {activeTab === 'pending-platform-fees' &&
-            renderPendingPlatformFees()}
         </>
       )}
     </section>
