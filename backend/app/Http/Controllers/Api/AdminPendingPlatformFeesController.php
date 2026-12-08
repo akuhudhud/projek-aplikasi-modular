@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Carbon;
 
 class AdminPendingPlatformFeesController extends Controller
 {
@@ -96,8 +97,8 @@ class AdminPendingPlatformFeesController extends Controller
                         'runner_phone' => $delivery->assignedRunner?->phone,
                         'platform_fee_amount' => (float) $delivery->platform_fee_amount,
                         'currency' => 'MYR',
-                        'completed_at' => $completedAt instanceof \DateTimeInterface
-                            ? $completedAt->format(DATE_ATOM)
+                        'completed_at' => $completedAt !== null
+                            ? Carbon::parse($completedAt)->toISOString()
                             : null,
                         'fee_debit_status' => $delivery->fee_debit_status,
                     ];
