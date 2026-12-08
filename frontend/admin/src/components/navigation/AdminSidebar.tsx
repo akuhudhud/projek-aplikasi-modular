@@ -26,6 +26,7 @@ export default function AdminSidebar({
   const canViewCustomDeliveries = canAccessPage(account, 'custom-deliveries');
   const canReviewCreditTopUps = canAccessPage(account, 'credit-top-ups');
   const canViewPlatformFee = canAccessPage(account, 'platform-fee');
+  const canViewFinance = canAccessPage(account, 'finance');
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     users: activePage === 'accounts',
@@ -243,6 +244,23 @@ export default function AdminSidebar({
             style={menuItemStyle}
           >
             <span>Platform Fee</span>
+          </button>
+        )}
+
+        {canViewFinance && (
+          <button
+            type="button"
+            className={[
+              'admin-sidebar__item',
+              activePage === 'finance'
+                ? 'admin-sidebar__item--active'
+                : ''
+            ].join(' ')}
+            aria-current={activePage === 'finance' ? 'page' : undefined}
+            onClick={() => navigate('finance')}
+            style={menuItemStyle}
+          >
+            <span>Finance</span>
           </button>
         )}
 
