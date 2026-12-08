@@ -1,9 +1,9 @@
 <?php
 
-use App\Http\Controllers\Api\AdminFinanceController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AdminAccountDirectoryController;
 use App\Http\Controllers\Api\AdminDashboardController;
+use App\Http\Controllers\Api\AdminFinanceController;
 use App\Http\Controllers\Api\AdminNotificationController;
 use App\Http\Controllers\Api\AdminPushSubscriptionController;
 use App\Http\Controllers\Api\AdminRunnerDirectoryController;
@@ -267,6 +267,7 @@ Route::middleware(AuthenticateSession::class)
             'update',
         ])->middleware('admin.permission:platform_fee.manage');
     });
+
 /*
 |--------------------------------------------------------------------------
 | Admin Finance
