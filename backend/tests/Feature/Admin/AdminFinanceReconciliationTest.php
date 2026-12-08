@@ -9,7 +9,6 @@ use App\Models\CustomDelivery;
 use App\Models\CustomDeliveryQuotation;
 use App\Models\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -19,7 +18,7 @@ class AdminFinanceReconciliationTest extends TestCase
 
     private int $phoneSequence = 0;
 
-    public function test_finance_summary_and_pending_fee_list_reconcile_correctly(): void
+    public function test_finance_summary_reconciles_actual_platform_debits_and_runner_income(): void
     {
         $admin = $this->createAccount(
             'ROOT_SUPER_ADMIN',
@@ -31,92 +30,64 @@ class AdminFinanceReconciliationTest extends TestCase
             'finance-reconcile-runner@example.com'
         );
 
-        $pendingDelivery = $this->createCompletedDelivery(
+        $firstDelivery = $this->createCompletedDelivery(
             $runner,
             '7.50',
-            CustomDelivery::FEE_DEBIT_PENDING,
             '20.00'
         );
 
-        $debitedDelivery = $this->createCompletedDelivery(
+        $secondDelivery = $this->createCompletedDelivery(
             $runner,
             '4.00',
-            CustomDelivery::FEE_DEBITED,
             '30.00'
         );
 
         $wallet = CreditWallet::create([
             'wallet_id' => (string) Str::uuid(),
             'account_id' => $runner->id,
-            'balance' => '96.00',
+            'balance' => '88.50',
             'currency' => 'MYR',
             'status' => CreditWallet::STATUS_ACTIVE,
         ]);
 
-        CreditTransaction::create([
-            'transaction_id' => (string) Str::uuid(),
-            'wallet_id' => $wallet->wallet_id,
-            'account_id' => $runner->id,
-            'type' => CreditTransaction::TYPE_PLATFORM_FEE_DEBIT,
-            'direction' => CreditTransaction::DIRECTION_DEBIT,
-            'amount' => '4.00',
-            'balance_before' => '100.00',
-            'balance_after' => '96.00',
-            'currency' => 'MYR',
-            'reference_type' => 'CUSTOM_DELIVERY',
-            'reference_id' => $debitedDelivery->custom_delivery_id,
-            'idempotency_key' => 'platform-fee:'.$debitedDelivery->custom_delivery_id,
-            'description' => 'Platform Fee deduction for Custom Delivery',
-        ]);
+        $this->createPlatformFeeDebit(
+            $runner,
+            $wallet,
+            $firstDelivery,
+            '7.50',
+            '100.00',
+            '92.50'
+        );
+
+        $this->createPlatformFeeDebit(
+            $runner,
+            $wallet,
+            $secondDelivery,
+            '4.00',
+            '92.50',
+            '88.50'
+        );
 
         $token = 'finance-reconciliation-token';
 
         $this->authenticate($admin, $token);
 
-        $headers = [
-            'Authorization' => 'Bearer '.$token,
-        ];
-
-        $summaryResponse = $this->withHeaders($headers)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/admin/finance/summary')
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.platform_income', 4)
+            ->assertJsonPath('data.platform_income', 11.5)
             ->assertJsonPath('data.runner_income', 50)
             ->assertJsonPath('data.completed_deliveries', 2)
-            ->assertJsonPath('data.pending_platform_fees_count', 1)
-            ->assertJsonPath('data.pending_platform_fees_total', 7.5);
-
-        $summaryResponse->assertJsonMissingPath(
-            'data.pending_platform_fees_as_income'
-        );
-
-        $this->withHeaders($headers)
-            ->getJson('/api/admin/finance/pending-platform-fees')
-            ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('data.pagination.total', 1)
-            ->assertJsonPath(
-                'data.items.0.custom_delivery_id',
-                $pendingDelivery->custom_delivery_id
-            )
-            ->assertJsonPath(
-                'data.items.0.platform_fee_amount',
-                7.5
-            )
-            ->assertJsonPath(
-                'data.items.0.fee_debit_status',
-                CustomDelivery::FEE_DEBIT_PENDING
-            )
-            ->assertJsonMissing([
-                'custom_delivery_id' => $debitedDelivery->custom_delivery_id,
-            ]);
+            ->assertJsonPath('data.runner_credit.wallet_count', 1)
+            ->assertJsonPath('data.runner_credit.total_balance', 88.5)
+            ->assertJsonMissingPath('data.pending_platform_fees_count')
+            ->assertJsonMissingPath('data.pending_platform_fees_total');
     }
 
     private function createCompletedDelivery(
         Account $runner,
         string $platformFeeAmount,
-        string $feeDebitStatus,
         string $quotationAmount
     ): CustomDelivery {
         $delivery = CustomDelivery::create([
@@ -139,7 +110,8 @@ class AdminFinanceReconciliationTest extends TestCase
             'customer_total' => (string) (
                 (float) $quotationAmount + (float) $platformFeeAmount
             ),
-            'fee_debit_status' => $feeDebitStatus,
+            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
+            'fee_debited_at' => now(),
         ]);
 
         $quotation = CustomDeliveryQuotation::create([
@@ -156,6 +128,31 @@ class AdminFinanceReconciliationTest extends TestCase
         $delivery->save();
 
         return $delivery;
+    }
+
+    private function createPlatformFeeDebit(
+        Account $runner,
+        CreditWallet $wallet,
+        CustomDelivery $delivery,
+        string $amount,
+        string $balanceBefore,
+        string $balanceAfter
+    ): void {
+        CreditTransaction::create([
+            'transaction_id' => (string) Str::uuid(),
+            'wallet_id' => $wallet->wallet_id,
+            'account_id' => $runner->id,
+            'type' => CreditTransaction::TYPE_PLATFORM_FEE_DEBIT,
+            'direction' => CreditTransaction::DIRECTION_DEBIT,
+            'amount' => $amount,
+            'balance_before' => $balanceBefore,
+            'balance_after' => $balanceAfter,
+            'currency' => 'MYR',
+            'reference_type' => 'CUSTOM_DELIVERY',
+            'reference_id' => $delivery->custom_delivery_id,
+            'idempotency_key' => 'platform-fee:'.$delivery->custom_delivery_id,
+            'description' => 'Platform Fee deduction for Custom Delivery',
+        ]);
     }
 
     private function authenticate(
