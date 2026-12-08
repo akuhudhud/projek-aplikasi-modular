@@ -267,3 +267,27 @@ Route::middleware(AuthenticateSession::class)
             'update',
         ])->middleware('admin.permission:platform_fee.manage');
     });
+/*
+|--------------------------------------------------------------------------
+| Admin Finance
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(AuthenticateSession::class)
+    ->prefix('admin/finance')
+    ->group(function () {
+        Route::get('/summary', [
+            AdminFinanceController::class,
+            'summary',
+        ])->middleware('admin.permission:credit.view');
+
+        Route::get('/transactions', [
+            AdminFinanceController::class,
+            'transactions',
+        ])->middleware('admin.permission:credit.transactions.view');
+
+        Route::get('/runner-credits', [
+            AdminFinanceController::class,
+            'runnerCredits',
+        ])->middleware('admin.permission:credit.view');
+    });
