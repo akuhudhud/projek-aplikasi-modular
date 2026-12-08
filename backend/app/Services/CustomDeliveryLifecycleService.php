@@ -7,6 +7,7 @@ use App\Models\CustomDelivery;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class CustomDeliveryLifecycleService
 {
@@ -181,35 +182,27 @@ class CustomDeliveryLifecycleService
             );
         }
 
-        return DB::transaction(function () use (
+        $result = DB::transaction(function () use (
             $runner,
             $customDeliveryId,
             $completionProofPath
-        ): CustomDelivery {
+        ): array {
             $delivery = $this->lockAssignedDelivery(
                 $runner,
                 $customDeliveryId
             );
 
             /*
-             * Idempotent retry:
-             * Kekalkan bukti asal dan buang fail baharu yang
-             * dihantar selepas tugasan sudah selesai.
+             * Retry selepas tugasan selesai:
+             * Bukti asal dikekalkan.
              */
             if ($delivery->status === CustomDelivery::STATUS_COMPLETED) {
-                if (
-                    $delivery->completion_proof_path !== $completionProofPath
-                ) {
-                    Storage::disk('local')->delete(
-                        $completionProofPath
-                    );
-                }
-
-                $this->creditWalletService->debitPlatformFee(
-                    $delivery->custom_delivery_id
-                );
-
-                return $delivery->refresh();
+                return [
+                    'delivery' => $delivery,
+                    'discard_proof' =>
+                        $delivery->completion_proof_path
+                        !== $completionProofPath,
+                ];
             }
 
             if ($delivery->status !== CustomDelivery::STATUS_ARRIVED_DROP) {
@@ -235,12 +228,47 @@ class CustomDeliveryLifecycleService
                 'completion_proof_path' => $completionProofPath,
             ])->save();
 
-            $this->creditWalletService->debitPlatformFee(
-                $delivery->custom_delivery_id
-            );
-
-            return $delivery->refresh();
+            return [
+                'delivery' => $delivery->refresh(),
+                'discard_proof' => false,
+            ];
         }, 3);
+
+        if ($result['discard_proof']) {
+            Storage::disk('local')->delete($completionProofPath);
+        }
+
+        /*
+         * Potongan Credit dibuat selepas transaksi penyelesaian
+         * tugasan sudah commit.
+         *
+         * Kegagalan debit tidak boleh membatalkan status COMPLETED.
+         */
+        try {
+            $this->creditWalletService->debitPlatformFee(
+                $customDeliveryId
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+
+            /*
+             * Rekod tunggakan supaya Runner disekat daripada
+             * menerima tugasan baharu sehingga fee berjaya dibayar.
+             */
+            CustomDelivery::query()
+                ->whereKey($customDeliveryId)
+                ->where('status', CustomDelivery::STATUS_COMPLETED)
+                ->update([
+                    'fee_debit_status' =>
+                        CustomDelivery::FEE_DEBIT_PENDING,
+                    'fee_debited_at' => null,
+                    'updated_at' => now(),
+                ]);
+        }
+
+        return CustomDelivery::query()
+            ->whereKey($customDeliveryId)
+            ->firstOrFail();
     }
 
     private function lockAssignedDelivery(
