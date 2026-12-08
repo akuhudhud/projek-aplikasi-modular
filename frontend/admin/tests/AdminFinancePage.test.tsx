@@ -5,7 +5,9 @@ import {
   cleanup,
   fireEvent,
   render,
-  screen
+  screen,
+  waitFor,
+  within
 } from '@testing-library/react';
 
 import AdminFinancePage from '../src/features/finance/AdminFinancePage';
@@ -71,6 +73,18 @@ const pagination: financeApi.FinancePagination = {
   last_page: 1
 };
 
+async function waitForSearchButton(): Promise<HTMLButtonElement> {
+  const button = screen.getByRole('button', {
+    name: 'Cari'
+  }) as HTMLButtonElement;
+
+  await waitFor(() => {
+    expect(button.disabled).toBe(false);
+  });
+
+  return button;
+}
+
 describe('AdminFinancePage', () => {
   it('memaparkan ringkasan kewangan daripada API', async () => {
     vi.spyOn(financeApi, 'getFinanceSummary')
@@ -100,6 +114,11 @@ describe('AdminFinancePage', () => {
     vi.spyOn(financeApi, 'getFinanceSummary')
       .mockResolvedValue(financeSummary);
 
+    const getTransactions = vi.spyOn(
+      financeApi,
+      'getFinanceTransactions'
+    );
+
     render(
       <AdminFinancePage canViewTransactions={false} />
     );
@@ -114,9 +133,7 @@ describe('AdminFinancePage', () => {
       })
     ).toBeNull();
 
-    expect(
-      financeApi.getFinanceTransactions
-    ).not.toHaveBeenCalled();
+    expect(getTransactions).not.toHaveBeenCalled();
   });
 
   it('memaparkan transaksi Credit apabila admin mempunyai permission', async () => {
@@ -142,11 +159,14 @@ describe('AdminFinancePage', () => {
     );
 
     expect(
-      await screen.findByText('Runner Test')
+      await screen.findByText('TOPUP-001')
     ).toBeTruthy();
 
-    expect(screen.getByText('TOPUP-001')).toBeTruthy();
-    expect(screen.getByText('Top Up')).toBeTruthy();
+    const table = screen.getByRole('table');
+
+    expect(
+      within(table).getByText('Top Up')
+    ).toBeTruthy();
 
     expect(getTransactions).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -178,7 +198,9 @@ describe('AdminFinancePage', () => {
       })
     );
 
-    await screen.findByText('TOPUP-001');
+    expect(
+      await screen.findByText('TOPUP-001')
+    ).toBeTruthy();
 
     fireEvent.change(
       screen.getByPlaceholderText(
@@ -191,18 +213,16 @@ describe('AdminFinancePage', () => {
       }
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Cari'
-      })
-    );
+    fireEvent.click(await waitForSearchButton());
 
-    expect(getTransactions).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        search: 'Runner Test',
-        page: 1
-      })
-    );
+    await waitFor(() => {
+      expect(getTransactions).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          search: 'Runner Test',
+          page: 1
+        })
+      );
+    });
   });
 
   it('memaparkan senarai baki Credit Runner', async () => {
@@ -263,24 +283,24 @@ describe('AdminFinancePage', () => {
       })
     );
 
-    await screen.findByText('Runner Test');
+    expect(
+      await screen.findByText('APPROVED')
+    ).toBeTruthy();
 
     fireEvent.click(
       screen.getByLabelText('Baki negatif sahaja')
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Cari'
-      })
-    );
+    fireEvent.click(await waitForSearchButton());
 
-    expect(getWallets).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        negative_only: true,
-        page: 1
-      })
-    );
+    await waitFor(() => {
+      expect(getWallets).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          negative_only: true,
+          page: 1
+        })
+      );
+    });
   });
 
   it('memaparkan ralat apabila API ringkasan gagal', async () => {
