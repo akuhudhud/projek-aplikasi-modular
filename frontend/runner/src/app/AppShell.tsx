@@ -5,6 +5,7 @@ export type RunnerDashboardTab =
     | 'TASKS'
     | 'HISTORY'
     | 'REQUESTS'
+    | 'CREDIT'
     | 'NOTIFICATIONS'
     | 'PROFILE';
 
@@ -105,6 +106,15 @@ export default function AppShell({
                         onClick={() => onTabChange('REQUESTS')}
                     >
                         CUSTOM DELIVERY
+                    </button>
+
+                    <button
+                        type="button"
+                        className={activeTab === 'CREDIT' ? 'is-active' : ''}
+                        aria-pressed={activeTab === 'CREDIT'}
+                        onClick={() => onTabChange('CREDIT')}
+                    >
+                        CREDIT
                     </button>
 
                     <button
