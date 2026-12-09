@@ -1,3 +1,4 @@
+
 import { adminApi } from './adminApiClient';
 
 export type CustomDeliveryStatus =
@@ -14,7 +15,6 @@ export type CustomDeliveryStatus =
 
 export type FeeDebitStatus =
   | 'NOT_DUE'
-  | 'PENDING'
   | 'DEBITED';
 
 export interface CustomDeliveryFilters {
