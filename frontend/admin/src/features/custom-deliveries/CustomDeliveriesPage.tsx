@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -528,7 +529,6 @@ export default function CustomDeliveriesPage() {
               >
                 <option value="">Semua Status</option>
                 <option value="NOT_DUE">NOT DUE</option>
-                <option value="PENDING">PENDING</option>
                 <option value="DEBITED">DEBITED</option>
               </select>
             </label>
