@@ -394,8 +394,10 @@ class AdminCustomDeliveryApiTest extends TestCase
             'custom-delivery-fee-customer@example.com'
         );
 
-        $pendingDelivery = $this->createDelivery($customer, null, [
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_PENDING,
+        $debitedDelivery = $this->createDelivery($customer, null, [
+            'status' => CustomDelivery::STATUS_COMPLETED,
+            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
+            'fee_debited_at' => now(),
         ]);
 
         $this->createDelivery($customer, null, [
@@ -406,14 +408,32 @@ class AdminCustomDeliveryApiTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson(
-                '/api/admin/custom-deliveries?fee_debit_status=PENDING'
+                '/api/admin/custom-deliveries?fee_debit_status=DEBITED'
             )
             ->assertOk()
             ->assertJsonPath('data.pagination.total', 1)
             ->assertJsonPath(
                 'data.custom_deliveries.0.custom_delivery_id',
-                $pendingDelivery->custom_delivery_id
+                $debitedDelivery->custom_delivery_id
             );
+    }
+
+    public function test_directory_rejects_pending_fee_debit_status_filter(): void
+    {
+        $root = $this->createAccount(
+            'Pending Fee Filter Root',
+            'custom-delivery-pending-fee-root@example.com',
+            'ROOT_SUPER_ADMIN'
+        );
+
+        $token = $this->authenticate($root);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson(
+                '/api/admin/custom-deliveries?fee_debit_status=PENDING'
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['fee_debit_status']);
     }
 
     public function test_directory_searches_customer_name(): void
