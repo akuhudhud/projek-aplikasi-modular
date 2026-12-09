@@ -34,7 +34,7 @@ class AdminCustomDeliveryController extends Controller
             'fee_debit_status' => [
                 'nullable',
                 'string',
-                'in:NOT_DUE,PENDING,DEBITED',
+                'in:NOT_DUE,DEBITED',
             ],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => [
