@@ -167,14 +167,13 @@ return new class extends Migration
             )
         ");
 
-        // Credit boleh negatif, tetapi status fee hanya tiga keadaan ini.
+        // Credit boleh negatif, status fee hanya NOT_DUE atau DEBITED.
         DB::statement("
             ALTER TABLE custom_deliveries
             ADD CONSTRAINT custom_deliveries_fee_status_check
             CHECK (
                 fee_debit_status IN (
                     'NOT_DUE',
-                    'PENDING',
                     'DEBITED'
                 )
             )
