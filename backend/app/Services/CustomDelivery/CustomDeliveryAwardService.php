@@ -20,12 +20,6 @@ class CustomDeliveryAwardService
     ) {
     }
 
-    /**
-     * Customer menerima satu quotation.
-     *
-     * Tiada rekod Core Task baharu diwujudkan.
-     * Custom Delivery yang sama diteruskan sehingga selesai.
-     */
     public function award(
         Account $customer,
         string $customDeliveryId,
@@ -87,10 +81,6 @@ class CustomDeliveryAwardService
                     ]);
             }
 
-            /*
-             * Idempotent retry.
-             * Award yang sama tidak menghasilkan tugasan baharu.
-             */
             if ($item->winning_quotation_id !== null) {
                 if (
                     $item->winning_quotation_id
@@ -107,10 +97,6 @@ class CustomDeliveryAwardService
                 ];
             }
 
-            /*
-             * Luputkan request dan quotation dalam transaksi.
-             * Exception dilempar selepas transaksi commit.
-             */
             if ($this->expireIfDue($item)) {
                 return [
                     'expired' => true,
@@ -165,7 +151,6 @@ class CustomDeliveryAwardService
             }
 
             $setting = $this->platformFeeService->getCurrentSetting();
-
             $currentRate = (string) $setting->fee_rate;
 
             try {
@@ -198,9 +183,6 @@ class CustomDeliveryAwardService
                 );
             }
 
-            /*
-             * Snapshot kadar dan jumlah fee ketika Award.
-             */
             $snapshot = $this->platformFeeService->snapshotForAward(
                 $item,
                 (string) $quotation->amount
@@ -217,7 +199,6 @@ class CustomDeliveryAwardService
                 'platform_fee_rate' => $snapshot['fee_rate'],
                 'platform_fee_amount' => $snapshot['platform_fee'],
                 'customer_total' => $snapshot['customer_total'],
-                'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
             ])->save();
 
             $quotation->forceFill([
@@ -259,9 +240,6 @@ class CustomDeliveryAwardService
         return $result['delivery'];
     }
 
-    /**
-     * Luputkan request dan quotation yang masih dihantar.
-     */
     private function expireIfDue(CustomDelivery $item): bool
     {
         $expiresAt = $item->getRawOriginal('expires_at');
