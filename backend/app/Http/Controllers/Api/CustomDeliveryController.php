@@ -491,8 +491,6 @@ class CustomDeliveryController extends Controller
             'platform_fee_rate' => $delivery->platform_fee_rate,
             'platform_fee_amount' => $delivery->platform_fee_amount,
             'customer_total' => $delivery->customer_total,
-            'fee_debit_status' => $delivery->fee_debit_status,
-            'fee_debited_at' => $delivery->fee_debited_at,
             'created_at' => $delivery->created_at,
             'updated_at' => $delivery->updated_at,
             'rating' => $isCustomer
