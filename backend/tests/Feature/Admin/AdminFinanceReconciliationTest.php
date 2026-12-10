@@ -108,8 +108,6 @@ class AdminFinanceReconciliationTest extends TestCase
             'customer_total' => (string) (
                 (float) $quotationAmount + (float) $platformFeeAmount
             ),
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
-            'fee_debited_at' => now(),
         ]);
 
         $quotation = CustomDeliveryQuotation::create([
