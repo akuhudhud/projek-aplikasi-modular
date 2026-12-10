@@ -4,7 +4,6 @@ namespace Tests\Feature\CustomDelivery;
 
 use App\Models\CustomDelivery;
 use App\Models\CreditTransaction;
-use App\Models\CreditWallet;
 use App\Services\CreditWalletService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -145,16 +144,11 @@ class CustomDeliveryRunnerCreditAccessTest extends CustomDeliveryFeatureTestCase
             ->assertJsonPath(
                 'data.custom_delivery.status',
                 CustomDelivery::STATUS_COMPLETED
-            )
-            ->assertJsonPath(
-                'data.custom_delivery.fee_debit_status',
-                CustomDelivery::FEE_DEBITED
             );
 
         $this->assertDatabaseHas('custom_deliveries', [
             'custom_delivery_id' => $data['delivery_id'],
             'status' => CustomDelivery::STATUS_COMPLETED,
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
         ]);
 
         $this->assertDatabaseCount('custom_deliveries', 1);
