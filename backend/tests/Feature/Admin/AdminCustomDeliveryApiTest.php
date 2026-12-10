@@ -83,7 +83,6 @@ class AdminCustomDeliveryApiTest extends TestCase
             'platform_fee_rate' => null,
             'platform_fee_amount' => null,
             'customer_total' => null,
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
         ], $overrides));
     }
 
@@ -240,8 +239,6 @@ class AdminCustomDeliveryApiTest extends TestCase
             'platform_fee_rate' => '20.0000',
             'platform_fee_amount' => '2.00',
             'customer_total' => '12.00',
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
-            'fee_debited_at' => now(),
             'completed_at' => now(),
         ]);
 
@@ -286,10 +283,6 @@ class AdminCustomDeliveryApiTest extends TestCase
             ->assertJsonPath(
                 'data.custom_delivery.customer_total',
                 '12.00'
-            )
-            ->assertJsonPath(
-                'data.custom_delivery.platform_fee.debit_status',
-                CustomDelivery::FEE_DEBITED
             );
     }
 
@@ -379,61 +372,6 @@ class AdminCustomDeliveryApiTest extends TestCase
                 'data.custom_deliveries.0.custom_delivery_id',
                 $openDelivery->custom_delivery_id
             );
-    }
-
-    public function test_directory_filters_by_fee_debit_status(): void
-    {
-        $root = $this->createAccount(
-            'Fee Filter Root',
-            'custom-delivery-fee-root@example.com',
-            'ROOT_SUPER_ADMIN'
-        );
-
-        $customer = $this->createAccount(
-            'Fee Filter Customer',
-            'custom-delivery-fee-customer@example.com'
-        );
-
-        $debitedDelivery = $this->createDelivery($customer, null, [
-            'status' => CustomDelivery::STATUS_COMPLETED,
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
-            'fee_debited_at' => now(),
-        ]);
-
-        $this->createDelivery($customer, null, [
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
-        ]);
-
-        $token = $this->authenticate($root);
-
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->getJson(
-                '/api/admin/custom-deliveries?fee_debit_status=DEBITED'
-            )
-            ->assertOk()
-            ->assertJsonPath('data.pagination.total', 1)
-            ->assertJsonPath(
-                'data.custom_deliveries.0.custom_delivery_id',
-                $debitedDelivery->custom_delivery_id
-            );
-    }
-
-    public function test_directory_rejects_pending_fee_debit_status_filter(): void
-    {
-        $root = $this->createAccount(
-            'Pending Fee Filter Root',
-            'custom-delivery-pending-fee-root@example.com',
-            'ROOT_SUPER_ADMIN'
-        );
-
-        $token = $this->authenticate($root);
-
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->getJson(
-                '/api/admin/custom-deliveries?fee_debit_status=PENDING'
-            )
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['fee_debit_status']);
     }
 
     public function test_directory_searches_customer_name(): void
