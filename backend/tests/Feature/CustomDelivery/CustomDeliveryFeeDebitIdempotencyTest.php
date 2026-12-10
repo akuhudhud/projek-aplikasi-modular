@@ -30,7 +30,10 @@ class CustomDeliveryFeeDebitIdempotencyTest extends TestCase
         $wallet = app(CreditWalletService::class)
             ->getOrCreateWallet($runner->id);
 
-        $wallet->update(['balance' => '50.00']);
+        $wallet->update([
+            'balance' => '50.00',
+            'status' => CreditWallet::STATUS_ACTIVE,
+        ]);
 
         $deliveryId = (string) Str::uuid();
 
@@ -55,15 +58,15 @@ class CustomDeliveryFeeDebitIdempotencyTest extends TestCase
             'platform_fee_rate' => '20.0000',
             'platform_fee_amount' => '2.00',
             'customer_total' => '12.00',
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
+            'completed_at' => now(),
         ]);
 
         $service = app(CreditWalletService::class);
 
-        // Proses pertama.
+        // Potongan pertama.
         $firstTransaction = $service->debitPlatformFee($deliveryId);
 
-        // Proses kedua: simulasi retry sistem.
+        // Simulasi retry sistem.
         $secondTransaction = $service->debitPlatformFee($deliveryId);
 
         $this->assertNotNull($firstTransaction);
@@ -81,16 +84,15 @@ class CustomDeliveryFeeDebitIdempotencyTest extends TestCase
 
         $this->assertDatabaseCount('credit_transactions', 1);
 
-        $this->assertDatabaseHas('custom_deliveries', [
-            'custom_delivery_id' => $deliveryId,
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
-        ]);
-
         $this->assertDatabaseHas('credit_transactions', [
             'account_id' => $runner->id,
+            'type' => CreditTransaction::TYPE_PLATFORM_FEE_DEBIT,
+            'direction' => CreditTransaction::DIRECTION_DEBIT,
             'amount' => '2.00',
             'balance_before' => '50.00',
             'balance_after' => '48.00',
+            'reference_type' => 'CUSTOM_DELIVERY',
+            'reference_id' => $deliveryId,
             'idempotency_key' => 'platform-fee:'.$deliveryId,
         ]);
     }
