@@ -115,7 +115,6 @@ class CustomDeliveryCreationService
                 'delivery_location_snapshot' => $delivery,
                 'status' => CustomDelivery::STATUS_OPEN,
                 'expires_at' => $expiresAt,
-                'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
             ]);
         }, 3);
     }
