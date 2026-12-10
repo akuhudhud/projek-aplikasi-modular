@@ -14,14 +14,9 @@ use RuntimeException;
 class PlatformFeeService
 {
     private const SETTING_KEY = 'DEFAULT';
-
     private const DEFAULT_RATE = '20.0000';
-
     private const MAX_RATE_UNITS = 1000000;
-
     private const RATE_DIVISOR = 1000000;
-
-    // Maximum DECIMAL(12,2), expressed in sen.
     private const MAX_AMOUNT_MINOR_UNITS = 999999999999;
 
     public function __construct(
@@ -67,14 +62,6 @@ class PlatformFeeService
         return (string) $this->getCurrentSetting()->fee_rate;
     }
 
-    /**
-     * @return array{
-     *     quotation_amount: string,
-     *     fee_rate: string,
-     *     platform_fee: string,
-     *     customer_total: string
-     * }
-     */
     public function calculateBreakdown(
         string $quotationAmount,
         ?string $feeRate = null
@@ -90,7 +77,6 @@ class PlatformFeeService
         $rate = $feeRate ?? $this->getCurrentRate();
         $rateUnits = $this->rateToUnits($rate);
 
-        // Split the amount before multiplication to avoid integer overflow.
         $whole = intdiv($quotationSen, self::RATE_DIVISOR);
         $remainder = $quotationSen % self::RATE_DIVISOR;
 
@@ -115,25 +101,13 @@ class PlatformFeeService
         }
 
         return [
-            'quotation_amount' => $this->minorUnitsToDecimal(
-                $quotationSen
-            ),
+            'quotation_amount' => $this->minorUnitsToDecimal($quotationSen),
             'fee_rate' => $this->formatRate($rateUnits),
             'platform_fee' => $this->minorUnitsToDecimal($feeSen),
             'customer_total' => $this->minorUnitsToDecimal($totalSen),
         ];
     }
 
-    /**
-     * Save the fee snapshot during the Award transaction.
-     *
-     * @return array{
-     *     quotation_amount: string,
-     *     fee_rate: string,
-     *     platform_fee: string,
-     *     customer_total: string
-     * }
-     */
     public function snapshotForAward(
         CustomDelivery $delivery,
         string $quotationAmount
@@ -156,7 +130,6 @@ class PlatformFeeService
             'platform_fee_rate' => $breakdown['fee_rate'],
             'platform_fee_amount' => $breakdown['platform_fee'],
             'customer_total' => $breakdown['customer_total'],
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
         ]);
 
         $delivery->save();
