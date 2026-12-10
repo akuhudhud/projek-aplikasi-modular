@@ -3,326 +3,533 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Account;
 use App\Models\CustomDelivery;
+use App\Models\CustomDeliveryQuotation;
+use App\Services\CustomDeliveryService;
+use DomainException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
-class AdminCustomDeliveryController extends Controller
+class CustomDeliveryController extends Controller
 {
-    private const STATUSES = [
-        'OPEN',
-        'AWARDED',
-        'ASSIGNED',
-        'TO_PICKUP',
-        'ARRIVED_PICKUP',
-        'TO_DROP',
-        'ARRIVED_DROP',
-        'COMPLETED',
-        'CANCELLED',
-        'EXPIRED',
-    ];
+    public function __construct(
+        private readonly CustomDeliveryService $customDeliveryService
+    ) {
+    }
 
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:191'],
-            'status' => [
-                'nullable',
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        $validated = $request->validate([
+            'view' => [
+                'sometimes',
                 'string',
-                'in:'.implode(',', self::STATUSES),
+                'in:mine,available,assigned,history',
             ],
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => [
-                'nullable',
-                'date_format:Y-m-d',
-                'after_or_equal:date_from',
-            ],
-            'page' => ['nullable', 'integer', 'min:1'],
-            'per_page' => [
-                'nullable',
-                'integer',
-                'min:1',
-                'max:100',
-            ],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $query = CustomDelivery::query()
-            ->with([
-                'customer:id,profile_name,phone,email',
-                'assignedRunner:id,profile_name,phone,email',
-            ])
-            ->withCount('quotations');
+        $view = $validated['view'] ?? 'mine';
+        $perPage = (int) ($validated['per_page'] ?? 25);
 
-        if (!empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
+        try {
+            $deliveries = match ($view) {
+                'available' => $this->customDeliveryService
+                    ->availableForRunner($account, $perPage),
+                'assigned' => $this->customDeliveryService
+                    ->forRunner($account, $perPage),
+                'history' => $this->customDeliveryService
+                    ->historyForRunner($account, $perPage),
+                default => $this->customDeliveryService
+                    ->forCustomer($account, $perPage),
+            };
 
-        if (!empty($filters['date_from'])) {
-            $query->whereDate(
-                'created_at',
-                '>=',
-                $filters['date_from']
-            );
-        }
+            $items = $deliveries->getCollection()
+                ->map(function (Model $item) use ($account): ?array {
+                    if (!$item instanceof CustomDelivery) {
+                        return null;
+                    }
 
-        if (!empty($filters['date_to'])) {
-            $query->whereDate(
-                'created_at',
-                '<=',
-                $filters['date_to']
-            );
-        }
+                    return $this->deliveryPayload($item, $account);
+                })
+                ->filter()
+                ->values();
 
-        if (!empty($filters['search'])) {
-            $term = trim($filters['search']);
-
-            $query->where(function ($builder) use ($term): void {
-                $builder
-                    ->where(
-                        'custom_delivery_id',
-                        'like',
-                        "%{$term}%"
-                    )
-                    ->orWhere(
-                        'description',
-                        'like',
-                        "%{$term}%"
-                    )
-                    ->orWhereHas(
-                        'customer',
-                        function ($customer) use ($term): void {
-                            $customer->where(
-                                'profile_name',
-                                'like',
-                                "%{$term}%"
-                            );
-                        }
-                    )
-                    ->orWhereHas(
-                        'assignedRunner',
-                        function ($runner) use ($term): void {
-                            $runner->where(
-                                'profile_name',
-                                'like',
-                                "%{$term}%"
-                            );
-                        }
-                    );
-            });
-        }
-
-        $deliveries = $query
-            ->orderByDesc('created_at')
-            ->orderBy('custom_delivery_id')
-            ->paginate(
-                (int) ($filters['per_page'] ?? 25),
-                ['*'],
-                'page',
-                (int) ($filters['page'] ?? 1)
-            );
-
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'custom_deliveries' => $deliveries
-                    ->getCollection()
-                    ->map(
-                        fn (CustomDelivery $delivery): array =>
-                            $this->deliverySummary($delivery)
-                    )
-                    ->values(),
-                'pagination' => [
-                    'current_page' => $deliveries->currentPage(),
-                    'last_page' => $deliveries->lastPage(),
-                    'per_page' => $deliveries->perPage(),
-                    'total' => $deliveries->total(),
-                    'from' => $deliveries->firstItem(),
-                    'to' => $deliveries->lastItem(),
-                ],
-            ],
-        ]);
-    }
-
-    public function show(string $customDeliveryId): JsonResponse
-    {
-        $delivery = CustomDelivery::query()
-            ->with([
-                'customer:id,profile_name,phone,email,status',
-                'targetRunner:id,profile_name,phone,email,status',
-                'assignedRunner:id,profile_name,phone,email,status',
-                'quotations' => function ($query): void {
-                    $query
-                        ->with([
-                            'runner:id,profile_name,phone,email,status',
-                        ])
-                        ->orderBy('created_at');
-                },
-            ])
-            ->withCount('quotations')
-            ->whereKey($customDeliveryId)
-            ->first();
-
-        if (!$delivery) {
             return response()->json([
-                'success' => false,
-                'message' => 'Custom Delivery not found.',
-            ], 404);
-        }
-
-        $customer = $delivery->customer;
-        $targetRunner = $delivery->targetRunner;
-        $assignedRunner = $delivery->assignedRunner;
-
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'custom_delivery' => [
-                    'custom_delivery_id' =>
-                        $delivery->custom_delivery_id,
-
-                    'source_type' => $delivery->source_type,
-                    'task_class' => $delivery->task_class,
-                    'description' => $delivery->description,
-                    'status' => $delivery->status,
-
-                    'customer' => $customer ? [
-                        'account_id' => $customer->id,
-                        'profile_name' => $customer->profile_name,
-                        'phone' => $customer->phone,
-                        'email' => $customer->email,
-                        'account_status' => $customer->status,
-                    ] : null,
-
-                    'target_runner' => $targetRunner ? [
-                        'account_id' => $targetRunner->id,
-                        'profile_name' => $targetRunner->profile_name,
-                        'phone' => $targetRunner->phone,
-                        'email' => $targetRunner->email,
-                        'account_status' => $targetRunner->status,
-                    ] : null,
-
-                    'assigned_runner' => $assignedRunner ? [
-                        'account_id' => $assignedRunner->id,
-                        'profile_name' => $assignedRunner->profile_name,
-                        'phone' => $assignedRunner->phone,
-                        'email' => $assignedRunner->email,
-                        'account_status' => $assignedRunner->status,
-                    ] : null,
-
-                    'locations' => [
-                        'pickup' =>
-                            $delivery->pickup_location_snapshot,
-                        'delivery' =>
-                            $delivery->delivery_location_snapshot,
+                'success' => true,
+                'data' => [
+                    'custom_deliveries' => $items,
+                    'pagination' => [
+                        'current_page' => $deliveries->currentPage(),
+                        'per_page' => $deliveries->perPage(),
+                        'total' => $deliveries->total(),
+                        'last_page' => $deliveries->lastPage(),
                     ],
-
-                    'winning_quotation_id' =>
-                        $delivery->winning_quotation_id,
-
-                    'quotations_count' =>
-                        $delivery->quotations_count,
-
-                    'quotations' => $delivery->quotations
-                        ->map(function ($quotation): array {
-                            $runner = $quotation->runner;
-
-                            return [
-                                'quotation_id' =>
-                                    $quotation->quotation_id,
-
-                                'amount' => $quotation->amount,
-                                'currency' => $quotation->currency,
-                                'message' => $quotation->message,
-                                'status' => $quotation->status,
-
-                                'runner' => $runner ? [
-                                    'account_id' => $runner->id,
-                                    'profile_name' => $runner->profile_name,
-                                    'phone' => $runner->phone,
-                                    'email' => $runner->email,
-                                    'account_status' => $runner->status,
-                                ] : null,
-
-                                'expires_at' => $quotation->expires_at,
-                                'accepted_at' => $quotation->accepted_at,
-                                'withdrawn_at' => $quotation->withdrawn_at,
-                                'created_at' => $quotation->created_at,
-                            ];
-                        })
-                        ->values(),
-
-                    'expires_at' => $delivery->expires_at,
-                    'awarded_at' => $delivery->awarded_at,
-                    'assigned_at' => $delivery->assigned_at,
-                    'started_at' => $delivery->started_at,
-
-                    'pickup_arrived_at' =>
-                        $delivery->pickup_arrived_at,
-
-                    'picked_up_at' => $delivery->picked_up_at,
-
-                    'drop_arrived_at' =>
-                        $delivery->drop_arrived_at,
-
-                    'completed_at' => $delivery->completed_at,
-                    'cancelled_at' => $delivery->cancelled_at,
-
-                    'has_completion_proof' =>
-                        !empty($delivery->completion_proof_path),
-
-                    'platform_fee' => [
-                        'rate' => $delivery->platform_fee_rate,
-                        'amount' => $delivery->platform_fee_amount,
-                    ],
-
-                    'customer_total' => $delivery->customer_total,
-
-                    'created_at' => $delivery->created_at,
-                    'updated_at' => $delivery->updated_at,
                 ],
-            ],
-        ]);
+            ]);
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error(
+                'Unable to retrieve Custom Delivery records.',
+                500
+            );
+        }
     }
 
-    private function deliverySummary(
-        CustomDelivery $delivery
+    public function store(Request $request): JsonResponse
+    {
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        $validated = $request->validate([
+            'description' => ['required', 'string', 'max:10000'],
+
+            'pickup_location_snapshot' => ['required', 'array'],
+            'pickup_location_snapshot.address' => [
+                'required', 'string', 'max:2000',
+            ],
+            'pickup_location_snapshot.latitude' => [
+                'required', 'numeric', 'between:-90,90',
+            ],
+            'pickup_location_snapshot.longitude' => [
+                'required', 'numeric', 'between:-180,180',
+            ],
+            'pickup_location_snapshot.contact_name' => [
+                'sometimes', 'nullable', 'string', 'max:150',
+            ],
+            'pickup_location_snapshot.phone' => [
+                'sometimes', 'nullable', 'string', 'max:30',
+            ],
+
+            'delivery_location_snapshot' => ['required', 'array'],
+            'delivery_location_snapshot.address' => [
+                'required', 'string', 'max:2000',
+            ],
+            'delivery_location_snapshot.latitude' => [
+                'required', 'numeric', 'between:-90,90',
+            ],
+            'delivery_location_snapshot.longitude' => [
+                'required', 'numeric', 'between:-180,180',
+            ],
+            'delivery_location_snapshot.contact_name' => [
+                'sometimes', 'nullable', 'string', 'max:150',
+            ],
+            'delivery_location_snapshot.phone' => [
+                'sometimes', 'nullable', 'string', 'max:30',
+            ],
+
+            'target_runner_slug' => [
+                'sometimes', 'nullable', 'string', 'max:100',
+            ],
+            'expires_at' => ['sometimes', 'nullable', 'date'],
+        ]);
+
+        try {
+            $delivery = $this->customDeliveryService->create(
+                $account,
+                $validated
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Custom Delivery created successfully.',
+                'data' => [
+                    'custom_delivery' => $this->deliveryPayload(
+                        $delivery,
+                        $account
+                    ),
+                ],
+            ], 201);
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error(
+                'Unable to create Custom Delivery.',
+                500
+            );
+        }
+    }
+
+    public function show(
+        Request $request,
+        string $customDeliveryId
+    ): JsonResponse {
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        try {
+            try {
+                $delivery = $this->customDeliveryService
+                    ->findForParticipant($account, $customDeliveryId);
+            } catch (ModelNotFoundException) {
+                $delivery = $this->customDeliveryService
+                    ->findAvailableForRunner($account, $customDeliveryId);
+            }
+
+            if ($delivery->customer_account_id === $account->id) {
+                $delivery->load('rating');
+            }
+
+            $quotations = $delivery->quotations
+                ->map(fn (CustomDeliveryQuotation $quotation): array => [
+                    'quotation_id' => $quotation->quotation_id,
+                    'amount' => $quotation->amount,
+                    'currency' => $quotation->currency,
+                    'message' => $quotation->message,
+                    'status' => $quotation->status,
+                    'expires_at' => $quotation->expires_at,
+                    'accepted_at' => $quotation->accepted_at,
+                    'withdrawn_at' => $quotation->withdrawn_at,
+                    'created_at' => $quotation->created_at,
+                    'runner_profile' => $quotation->runner
+                        ? [
+                            'profile_name' => $quotation->runner->profile_name,
+                        ]
+                        : null,
+                ])
+                ->values();
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'custom_delivery' => $this->deliveryPayload(
+                        $delivery,
+                        $account
+                    ),
+                    'quotations' => $quotations,
+                ],
+            ]);
+        } catch (ModelNotFoundException) {
+            return $this->error('Custom Delivery not found.', 404);
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error(
+                'Unable to retrieve Custom Delivery.',
+                500
+            );
+        }
+    }
+
+    public function submitQuotation(
+        Request $request,
+        string $customDeliveryId
+    ): JsonResponse {
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        $validated = $request->validate([
+            'amount' => [
+                'required',
+                'string',
+                'regex:/^\d{1,10}(?:\.\d{1,2})?$/',
+            ],
+            'message' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+
+        try {
+            $quotation = $this->customDeliveryService->submitQuotation(
+                $account,
+                $customDeliveryId,
+                $validated['amount'],
+                $validated['message'] ?? null
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Quotation submitted successfully.',
+                'data' => [
+                    'quotation' => $this->quotationPayload($quotation),
+                ],
+            ], 201);
+        } catch (ModelNotFoundException) {
+            return $this->error('Custom Delivery not found.', 404);
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error('Unable to submit quotation.', 500);
+        }
+    }
+
+    public function withdrawQuotation(
+        Request $request,
+        string $customDeliveryId,
+        string $quotationId
+    ): JsonResponse {
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        try {
+            $quotation = $this->customDeliveryService->withdrawQuotation(
+                $account,
+                $customDeliveryId,
+                $quotationId
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Quotation withdrawn successfully.',
+                'data' => [
+                    'quotation' => $this->quotationPayload($quotation),
+                ],
+            ]);
+        } catch (ModelNotFoundException) {
+            return $this->error(
+                'Custom Delivery or quotation not found.',
+                404
+            );
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error('Unable to withdraw quotation.', 500);
+        }
+    }
+
+    public function previewQuotation(
+        Request $request,
+        string $customDeliveryId,
+        string $quotationId
+    ): JsonResponse {
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        try {
+            $delivery = $this->customDeliveryService->findForParticipant(
+                $account,
+                $customDeliveryId
+            );
+
+            if ($delivery->customer_account_id !== $account->id) {
+                return $this->error(
+                    'Only the customer may preview this quotation.',
+                    403
+                );
+            }
+
+            $preview = $this->customDeliveryService->previewQuotation(
+                $customDeliveryId,
+                $quotationId
+            );
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'price_breakdown' => $preview,
+                ],
+            ]);
+        } catch (ModelNotFoundException) {
+            return $this->error(
+                'Custom Delivery or quotation not found.',
+                404
+            );
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error('Unable to preview quotation.', 500);
+        }
+    }
+
+    public function awardQuotation(
+        Request $request,
+        string $customDeliveryId,
+        string $quotationId
+    ): JsonResponse {
+        $account = $this->account($request);
+
+        if (!$account) {
+            return $this->error('Unauthorized.', 401);
+        }
+
+        $validated = $request->validate([
+            'confirmed_fee_rate' => [
+                'required',
+                'string',
+                'regex:/^\d{1,3}(?:\.\d{1,4})?$/',
+            ],
+        ]);
+
+        try {
+            $delivery = $this->customDeliveryService->awardQuotation(
+                $account,
+                $customDeliveryId,
+                $quotationId,
+                $validated['confirmed_fee_rate']
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Quotation awarded successfully.',
+                'data' => [
+                    'custom_delivery' => $this->deliveryPayload(
+                        $delivery,
+                        $account
+                    ),
+                ],
+            ]);
+        } catch (ModelNotFoundException) {
+            return $this->error(
+                'Custom Delivery or quotation not found.',
+                404
+            );
+        } catch (DomainException $exception) {
+            return $this->error($exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->error('Unable to award quotation.', 500);
+        }
+    }
+
+    private function account(Request $request): ?Account
+    {
+        $account = $request->attributes->get('account');
+
+        return $account instanceof Account ? $account : null;
+    }
+
+    private function deliveryPayload(
+        CustomDelivery $delivery,
+        Account $viewer
     ): array {
-        $customer = $delivery->customer;
-        $runner = $delivery->assignedRunner;
+        $isCustomer = $delivery->customer_account_id === $viewer->id;
+        $isAssignedRunner =
+            $delivery->assigned_runner_account_id === $viewer->id;
+
+        $canViewContactDetails = $isCustomer || $isAssignedRunner;
+
+        $pickupSnapshot = json_decode(
+            (string) $delivery->getRawOriginal('pickup_location_snapshot'),
+            true
+        );
+
+        $deliverySnapshot = json_decode(
+            (string) $delivery->getRawOriginal('delivery_location_snapshot'),
+            true
+        );
+
+        if (!is_array($pickupSnapshot)) {
+            $pickupSnapshot = [];
+        }
+
+        if (!is_array($deliverySnapshot)) {
+            $deliverySnapshot = [];
+        }
+
+        if (!$canViewContactDetails) {
+            unset(
+                $pickupSnapshot['contact_name'],
+                $pickupSnapshot['phone'],
+                $deliverySnapshot['contact_name'],
+                $deliverySnapshot['phone']
+            );
+        }
 
         return [
-            'custom_delivery_id' =>
-                $delivery->custom_delivery_id,
-
+            'custom_delivery_id' => $delivery->custom_delivery_id,
+            'customer_account_id' => $delivery->customer_account_id,
+            'target_runner_account_id' => $delivery->target_runner_account_id,
+            'assigned_runner_account_id' =>
+                $delivery->assigned_runner_account_id,
+            'source_type' => $delivery->source_type,
+            'task_class' => $delivery->task_class,
             'description' => $delivery->description,
+            'pickup_location_snapshot' => $pickupSnapshot,
+            'delivery_location_snapshot' => $deliverySnapshot,
             'status' => $delivery->status,
-
-            'customer' => $customer ? [
-                'account_id' => $customer->id,
-                'profile_name' => $customer->profile_name,
-                'phone' => $customer->phone,
-            ] : null,
-
-            'runner' => $runner ? [
-                'account_id' => $runner->id,
-                'profile_name' => $runner->profile_name,
-                'phone' => $runner->phone,
-            ] : null,
-
-            'quotations_count' => $delivery->quotations_count,
-
-            'customer_total' => $delivery->customer_total,
-
-            'platform_fee_amount' =>
-                $delivery->platform_fee_amount,
-
+            'winning_quotation_id' => $delivery->winning_quotation_id,
             'expires_at' => $delivery->expires_at,
             'awarded_at' => $delivery->awarded_at,
+            'assigned_at' => $delivery->assigned_at,
+            'started_at' => $delivery->started_at,
+            'pickup_arrived_at' => $delivery->pickup_arrived_at,
+            'pickup_latitude' => $delivery->pickup_latitude,
+            'pickup_longitude' => $delivery->pickup_longitude,
+            'picked_up_at' => $delivery->picked_up_at,
+            'drop_arrived_at' => $delivery->drop_arrived_at,
+            'drop_latitude' => $delivery->drop_latitude,
+            'drop_longitude' => $delivery->drop_longitude,
             'completed_at' => $delivery->completed_at,
-            'cancelled_at' => $delivery->cancelled_at,
-
+            'has_completion_proof' =>
+                !empty($delivery->completion_proof_path),
+            'platform_fee_rate' => $delivery->platform_fee_rate,
+            'platform_fee_amount' => $delivery->platform_fee_amount,
+            'customer_total' => $delivery->customer_total,
             'created_at' => $delivery->created_at,
             'updated_at' => $delivery->updated_at,
+            'rating' => $isCustomer
+                && $delivery->relationLoaded('rating')
+                && $delivery->rating
+                    ? [
+                        'rating' => (int) $delivery->rating->rating,
+                        'review' => $delivery->rating->review,
+                    ]
+                    : null,
+            'quotations_count' => $delivery->quotations_count,
         ];
+    }
+
+    private function quotationPayload(
+        CustomDeliveryQuotation $quotation
+    ): array {
+        return $quotation->only([
+            'quotation_id',
+            'custom_delivery_id',
+            'amount',
+            'currency',
+            'message',
+            'status',
+            'expires_at',
+            'accepted_at',
+            'withdrawn_at',
+            'created_at',
+            'updated_at',
+        ]);
+    }
+
+    private function error(
+        string $message,
+        int $status
+    ): JsonResponse {
+        return response()->json([
+            'success' => false,
+            'message' => $message,
+        ], $status);
     }
 }
