@@ -10,7 +10,6 @@ import {
 import type {
   CustomDeliveryFilters,
   CustomDeliveryStatus,
-  FeeDebitStatus,
   CustomDeliverySummary,
   CustomDeliveryDetail,
   CustomDeliveryPagination
@@ -28,7 +27,6 @@ const EMPTY_PAGINATION: CustomDeliveryPagination = {
 const EMPTY_FILTERS: CustomDeliveryFilters = {
   search: '',
   status: undefined,
-  fee_debit_status: undefined,
   date_from: '',
   date_to: '',
   page: 1,
@@ -225,7 +223,7 @@ export default function CustomDeliveriesPage() {
           <h2>Custom Delivery</h2>
           <p>
             Pemantauan permintaan pelanggan, sebut harga Runner,
-            status penghantaran dan potongan Platform Fee.
+            status penghantaran dan Platform Fee.
           </p>
         </div>
 
@@ -325,7 +323,7 @@ export default function CustomDeliveriesPage() {
           </div>
 
           <div>
-            <h3>Platform Fee dan Credit Runner</h3>
+            <h3>Platform Fee</h3>
 
             <div className="admin-record__details">
               <div>
@@ -336,18 +334,6 @@ export default function CustomDeliveriesPage() {
                 <small>Jumlah Platform Fee</small>
                 <strong>
                   {formatAmount(detail.platform_fee.amount)}
-                </strong>
-              </div>
-              <div>
-                <small>Status Potongan Credit</small>
-                <strong>
-                  {formatStatus(detail.platform_fee.debit_status)}
-                </strong>
-              </div>
-              <div>
-                <small>Tarikh Potongan</small>
-                <strong>
-                  {formatDate(detail.platform_fee.debited_at)}
                 </strong>
               </div>
             </div>
@@ -515,25 +501,6 @@ export default function CustomDeliveriesPage() {
             </label>
 
             <label>
-              Status Potongan Fee
-              <select
-                value={filters.fee_debit_status || ''}
-                onChange={(event) => {
-                  setFilters((current) => ({
-                    ...current,
-                    fee_debit_status: event.target.value
-                      ? event.target.value as FeeDebitStatus
-                      : undefined
-                  }));
-                }}
-              >
-                <option value="">Semua Status</option>
-                <option value="NOT_DUE">NOT DUE</option>
-                <option value="DEBITED">DEBITED</option>
-              </select>
-            </label>
-
-            <label>
               Dari Tarikh
               <input
                 type="date"
@@ -610,7 +577,6 @@ export default function CustomDeliveriesPage() {
                       <th scope="col">Penerangan</th>
                       <th scope="col">Jumlah</th>
                       <th scope="col">Platform Fee</th>
-                      <th scope="col">Potongan</th>
                       <th scope="col">Status</th>
                       <th scope="col">Tindakan</th>
                     </tr>
@@ -628,11 +594,6 @@ export default function CustomDeliveriesPage() {
                         <td>{formatAmount(delivery.customer_total)}</td>
                         <td>
                           {formatAmount(delivery.platform_fee_amount)}
-                        </td>
-                        <td>
-                          <span className="admin-status">
-                            {formatStatus(delivery.fee_debit_status)}
-                          </span>
                         </td>
                         <td>
                           <span className="admin-status">
