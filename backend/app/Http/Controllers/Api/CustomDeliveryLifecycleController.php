@@ -207,7 +207,7 @@ class CustomDeliveryLifecycleController extends Controller
             );
 
             return $this->success(
-                'Tugasan selesai. Platform Fee telah diproses.',
+                'Tugasan berjaya diselesaikan.',
                 $delivery
             );
         } catch (DomainException $exception) {
@@ -349,8 +349,6 @@ class CustomDeliveryLifecycleController extends Controller
                     'drop_latitude',
                     'drop_longitude',
                     'completed_at',
-                    'fee_debit_status',
-                    'fee_debited_at',
                 ]),
             ],
         ]);
