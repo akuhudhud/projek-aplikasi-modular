@@ -71,10 +71,6 @@ return new class extends Migration
             $table->decimal('platform_fee_amount', 12, 2)->nullable();
             $table->decimal('customer_total', 12, 2)->nullable();
 
-            // Status potongan Platform Fee daripada Credit Runner.
-            $table->string('fee_debit_status', 24)->default('NOT_DUE');
-            $table->timestamp('fee_debited_at')->nullable();
-
             $table->timestamps();
 
             $table->foreign(
@@ -164,18 +160,6 @@ return new class extends Migration
                 (platform_fee_amount IS NULL OR platform_fee_amount >= 0)
                 AND
                 (customer_total IS NULL OR customer_total >= 0)
-            )
-        ");
-
-        // Credit boleh negatif, status fee hanya NOT_DUE atau DEBITED.
-        DB::statement("
-            ALTER TABLE custom_deliveries
-            ADD CONSTRAINT custom_deliveries_fee_status_check
-            CHECK (
-                fee_debit_status IN (
-                    'NOT_DUE',
-                    'DEBITED'
-                )
             )
         ");
     }
