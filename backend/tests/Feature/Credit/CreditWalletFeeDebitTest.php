@@ -54,7 +54,6 @@ class CreditWalletFeeDebitTest extends TestCase
             'platform_fee_rate' => '20.0000',
             'platform_fee_amount' => $fee,
             'customer_total' => '12.00',
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
             'completed_at' => now(),
         ]);
     }
@@ -97,10 +96,7 @@ class CreditWalletFeeDebitTest extends TestCase
             'idempotency_key' => 'platform-fee:'.$delivery->custom_delivery_id,
         ]);
 
-        $this->assertDatabaseHas('custom_deliveries', [
-            'custom_delivery_id' => $delivery->custom_delivery_id,
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
-        ]);
+        $this->assertDatabaseCount('credit_transactions', 1);
     }
 
     public function test_repeated_platform_fee_debit_does_not_create_duplicate_transaction(): void
@@ -147,9 +143,16 @@ class CreditWalletFeeDebitTest extends TestCase
 
         $this->assertDatabaseCount('credit_transactions', 1);
 
-        $this->assertDatabaseHas('custom_deliveries', [
-            'custom_delivery_id' => $delivery->custom_delivery_id,
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
+        $this->assertDatabaseHas('credit_transactions', [
+            'account_id' => $runner->id,
+            'type' => CreditTransaction::TYPE_PLATFORM_FEE_DEBIT,
+            'direction' => CreditTransaction::DIRECTION_DEBIT,
+            'amount' => '2.00',
+            'balance_before' => '10.00',
+            'balance_after' => '8.00',
+            'reference_type' => 'CUSTOM_DELIVERY',
+            'reference_id' => $delivery->custom_delivery_id,
+            'idempotency_key' => 'platform-fee:'.$delivery->custom_delivery_id,
         ]);
     }
 
