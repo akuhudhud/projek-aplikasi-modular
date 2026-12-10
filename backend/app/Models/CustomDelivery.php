@@ -25,9 +25,6 @@ class CustomDelivery extends Model
     public const TASK_CLASS_PICKUP_DELIVERY = 'PICKUP_DELIVERY';
     public const SOURCE_CUSTOMER_APP = 'customer_app';
 
-    public const FEE_DEBIT_NOT_DUE = 'NOT_DUE';
-    public const FEE_DEBITED = 'DEBITED';
-
     protected $table = 'custom_deliveries';
 
     protected $primaryKey = 'custom_delivery_id';
@@ -65,8 +62,6 @@ class CustomDelivery extends Model
         'platform_fee_rate',
         'platform_fee_amount',
         'customer_total',
-        'fee_debit_status',
-        'fee_debited_at',
     ];
 
     protected function casts(): array
@@ -87,7 +82,6 @@ class CustomDelivery extends Model
             'drop_longitude' => 'decimal:7',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
-            'fee_debited_at' => 'datetime',
             'platform_fee_rate' => 'decimal:4',
             'platform_fee_amount' => 'decimal:2',
             'customer_total' => 'decimal:2',
@@ -174,11 +168,6 @@ class CustomDelivery extends Model
     public function isAwarded(): bool
     {
         return $this->awarded_at !== null;
-    }
-
-    public function isFeeDebited(): bool
-    {
-        return $this->fee_debit_status === self::FEE_DEBITED;
     }
 
     public function isInPickupJourney(): bool
