@@ -13,14 +13,9 @@ export type CustomDeliveryStatus =
   | 'CANCELLED'
   | 'EXPIRED';
 
-export type FeeDebitStatus =
-  | 'NOT_DUE'
-  | 'DEBITED';
-
 export interface CustomDeliveryFilters {
   search?: string;
   status?: CustomDeliveryStatus;
-  fee_debit_status?: FeeDebitStatus;
   date_from?: string;
   date_to?: string;
   page?: number;
@@ -44,7 +39,6 @@ export interface CustomDeliverySummary {
   quotations_count: number;
   customer_total: string | number | null;
   platform_fee_amount: string | number | null;
-  fee_debit_status: FeeDebitStatus;
   expires_at: string | null;
   awarded_at: string | null;
   completed_at: string | null;
@@ -109,8 +103,6 @@ export interface CustomDeliveryDetail {
   platform_fee: {
     rate: string | number | null;
     amount: string | number | null;
-    debit_status: FeeDebitStatus;
-    debited_at: string | null;
   };
   customer_total: string | number | null;
   created_at: string;
