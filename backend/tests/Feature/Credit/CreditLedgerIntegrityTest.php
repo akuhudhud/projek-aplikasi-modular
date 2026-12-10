@@ -53,13 +53,11 @@ class CreditLedgerIntegrityTest extends TestCase
             'platform_fee_rate' => '20.0000',
             'platform_fee_amount' => '2.00',
             'customer_total' => '12.00',
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
             'completed_at' => now(),
-            'fee_debited_at' => now(),
         ]);
     }
 
-    public function test_debited_status_rejects_transaction_with_wrong_amount(): void
+    public function test_credit_ledger_rejects_transaction_with_wrong_amount(): void
     {
         $customer = $this->createAccount('Ledger Customer');
         $runner = $this->createAccount('Ledger Runner');
@@ -101,7 +99,7 @@ class CreditLedgerIntegrityTest extends TestCase
             ->debitPlatformFee($delivery->custom_delivery_id);
     }
 
-    public function test_debited_status_rejects_transaction_with_wrong_type(): void
+    public function test_credit_ledger_rejects_transaction_with_wrong_type(): void
     {
         $customer = $this->createAccount('Ledger Customer Two');
         $runner = $this->createAccount('Ledger Runner Two');
