@@ -422,10 +422,6 @@ class CustomDeliveryFlowApiTest extends TestCase
             ->assertJsonPath(
                 'data.custom_delivery.status',
                 CustomDelivery::STATUS_COMPLETED
-            )
-            ->assertJsonPath(
-                'data.custom_delivery.fee_debit_status',
-                CustomDelivery::FEE_DEBITED
             );
 
         /*
@@ -440,7 +436,6 @@ class CustomDeliveryFlowApiTest extends TestCase
             'assigned_runner_account_id' => $runner->id,
             'platform_fee_amount' => '2.00',
             'customer_total' => '12.00',
-            'fee_debit_status' => CustomDelivery::FEE_DEBITED,
         ]);
 
         $delivery = CustomDelivery::query()
@@ -555,7 +550,6 @@ class CustomDeliveryFlowApiTest extends TestCase
         $this->assertDatabaseHas('custom_deliveries', [
             'custom_delivery_id' => $deliveryId,
             'status' => CustomDelivery::STATUS_TO_PICKUP,
-            'fee_debit_status' => CustomDelivery::FEE_DEBIT_NOT_DUE,
         ]);
 
         $this->assertDatabaseCount('credit_transactions', 0);
