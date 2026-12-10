@@ -31,11 +31,6 @@ class AdminCustomDeliveryController extends Controller
                 'string',
                 'in:'.implode(',', self::STATUSES),
             ],
-            'fee_debit_status' => [
-                'nullable',
-                'string',
-                'in:NOT_DUE,DEBITED',
-            ],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => [
                 'nullable',
@@ -60,13 +55,6 @@ class AdminCustomDeliveryController extends Controller
 
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
-        }
-
-        if (!empty($filters['fee_debit_status'])) {
-            $query->where(
-                'fee_debit_status',
-                $filters['fee_debit_status']
-            );
         }
 
         if (!empty($filters['date_from'])) {
@@ -285,8 +273,6 @@ class AdminCustomDeliveryController extends Controller
                     'platform_fee' => [
                         'rate' => $delivery->platform_fee_rate,
                         'amount' => $delivery->platform_fee_amount,
-                        'debit_status' => $delivery->fee_debit_status,
-                        'debited_at' => $delivery->fee_debited_at,
                     ],
 
                     'customer_total' => $delivery->customer_total,
@@ -329,8 +315,6 @@ class AdminCustomDeliveryController extends Controller
 
             'platform_fee_amount' =>
                 $delivery->platform_fee_amount,
-
-            'fee_debit_status' => $delivery->fee_debit_status,
 
             'expires_at' => $delivery->expires_at,
             'awarded_at' => $delivery->awarded_at,
