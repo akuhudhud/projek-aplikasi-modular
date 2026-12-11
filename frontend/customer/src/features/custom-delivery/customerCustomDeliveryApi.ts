@@ -72,9 +72,14 @@ export interface CustomerCustomDeliveryPagination {
     last_page: number;
 }
 
+export interface CustomerCustomDeliverySummary {
+    active_total: number;
+}
+
 export interface CustomerCustomDeliveryListResult {
     custom_deliveries: CustomerCustomDelivery[];
     pagination: CustomerCustomDeliveryPagination;
+    summary: CustomerCustomDeliverySummary | null;
 }
 
 export interface CustomerQuotationPreview {
