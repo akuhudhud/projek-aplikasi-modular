@@ -46,16 +46,6 @@ type UseCustomerTasksOptions = {
     enabled: boolean;
 };
 
-const ACTIVE_STATUSES = [
-    'OPEN',
-    'AWARDED',
-    'ASSIGNED',
-    'TO_PICKUP',
-    'ARRIVED_PICKUP',
-    'TO_DROP',
-    'ARRIVED_DROP',
-];
-
 export function useCustomerTasks({
     enabled,
 }: UseCustomerTasksOptions): CustomerTasks {
@@ -92,11 +82,7 @@ export function useCustomerTasks({
 
                 setTasks(result.custom_deliveries);
                 setTotal(result.pagination.total);
-                setActiveTotal(
-                    result.custom_deliveries.filter((item) =>
-                        ACTIVE_STATUSES.includes(item.status),
-                    ).length,
-                );
+                setActiveTotal(result.summary?.active_total ?? 0);
                 setLastPage(result.pagination.last_page);
             })
             .catch(() => {
