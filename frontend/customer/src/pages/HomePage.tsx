@@ -1,3 +1,4 @@
+
 import type { CustomerAccount } from '../api';
 
 import type {
@@ -38,6 +39,7 @@ const ACTIVE_STATUSES = new Set([
 
 export default function HomePage({
     account,
+    activeTaskTotal,
     tasks,
     tasksLoading,
     tasksError,
@@ -83,7 +85,7 @@ export default function HomePage({
                 <article className="customer-summary-card">
                     <span>Custom Delivery Aktif</span>
                     <strong>
-                        {tasksLoading ? '—' : activeDeliveries.length}
+                        {tasksLoading ? '—' : activeTaskTotal}
                     </strong>
                 </article>
             </section>
