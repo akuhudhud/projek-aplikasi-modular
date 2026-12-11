@@ -105,6 +105,26 @@ class CustomDeliveryQueryService
     }
 
     /**
+     * Mengira semua Custom Delivery aktif milik seorang Customer.
+     * Kiraan ini tidak terhad kepada rekod pada halaman pagination.
+     */
+    public function activeCountForCustomer(Account $customer): int
+    {
+        return CustomDelivery::query()
+            ->where('customer_account_id', $customer->id)
+            ->whereIn('status', [
+                CustomDelivery::STATUS_OPEN,
+                CustomDelivery::STATUS_AWARDED,
+                CustomDelivery::STATUS_ASSIGNED,
+                CustomDelivery::STATUS_TO_PICKUP,
+                CustomDelivery::STATUS_ARRIVED_PICKUP,
+                CustomDelivery::STATUS_TO_DROP,
+                CustomDelivery::STATUS_ARRIVED_DROP,
+            ])
+            ->count();
+    }
+
+    /**
      * Senarai tugasan aktif Runner.
      */
     public function forRunner(
