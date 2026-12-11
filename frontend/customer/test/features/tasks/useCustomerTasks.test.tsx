@@ -92,6 +92,7 @@ function makeTaskItem(
 
 function makeListResult(
     deliveries: CustomerCustomDelivery[] = [makeTaskItem()],
+    activeTotal = deliveries.length,
 ) {
     return {
         custom_deliveries: deliveries,
@@ -100,6 +101,9 @@ function makeListResult(
             per_page: 25,
             total: deliveries.length,
             last_page: 3,
+        },
+        summary: {
+            active_total: activeTotal,
         },
     };
 }
@@ -147,7 +151,7 @@ describe('useCustomerTasks - Custom Delivery', () => {
         ];
 
         listMock.mockResolvedValue(
-            makeListResult(deliveries),
+            makeListResult(deliveries, 2),
         );
 
         const { result } = renderHook(() =>
@@ -168,6 +172,30 @@ describe('useCustomerTasks - Custom Delivery', () => {
         expect(result.current.activeTotal).toBe(2);
         expect(result.current.lastPage).toBe(3);
         expect(result.current.error).toBe('');
+    });
+
+    it('uses active total from summary instead of current page size', async () => {
+        const deliveries = [
+            makeTaskItem('delivery-1'),
+            makeTaskItem('delivery-2'),
+        ];
+
+        listMock.mockResolvedValue(
+            makeListResult(deliveries, 37),
+        );
+
+        const { result } = renderHook(() =>
+            useCustomerTasks({
+                enabled: true,
+            }),
+        );
+
+        await waitFor(() => {
+            expect(result.current.loading).toBe(false);
+        });
+
+        expect(result.current.tasks).toHaveLength(2);
+        expect(result.current.activeTotal).toBe(37);
     });
 
     it('changes page and prevents page number below one', async () => {
