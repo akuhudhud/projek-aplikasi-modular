@@ -58,6 +58,18 @@ class CustomDeliveryQueryService
         Account $runner,
         string $customDeliveryId
     ): CustomDelivery {
+        /*
+         * Akaun bukan Runner tidak boleh menggunakan fallback
+         * ini untuk membuka permintaan milik pengguna lain.
+         * Pulangkan 404 supaya kewujudan rekod tidak didedahkan.
+         */
+        if (!$this->isEligibleRunner($runner)) {
+            $this->throwNotFound($customDeliveryId);
+        }
+
+        /*
+         * Runner yang layak masih perlu mempunyai Credit positif.
+         */
         $this->assertRunnerCanAcceptNewWork($runner);
 
         $delivery = CustomDelivery::query()
@@ -106,7 +118,7 @@ class CustomDeliveryQueryService
 
     /**
      * Mengira semua Custom Delivery aktif milik seorang Customer.
-     * Kiraan ini tidak terhad kepada rekod pada halaman pagination.
+     * Kiraan tidak terhad kepada rekod pada halaman pagination.
      */
     public function activeCountForCustomer(Account $customer): int
     {
