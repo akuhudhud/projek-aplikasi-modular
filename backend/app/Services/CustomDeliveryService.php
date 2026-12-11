@@ -57,6 +57,11 @@ class CustomDeliveryService
         );
     }
 
+    public function activeCountForCustomer(Account $customer): int
+    {
+        return $this->queryService->activeCountForCustomer($customer);
+    }
+
     public function forRunner(
         Account $runner,
         int $perPage = 25
