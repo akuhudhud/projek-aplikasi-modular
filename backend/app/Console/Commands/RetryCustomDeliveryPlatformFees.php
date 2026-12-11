@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\CreditTransaction;
 use App\Models\CustomDelivery;
 use App\Services\CreditWalletService;
 use Illuminate\Console\Command;
@@ -24,10 +23,8 @@ class RetryCustomDeliveryPlatformFees extends Command
 
         CustomDelivery::query()
             ->where('status', CustomDelivery::STATUS_COMPLETED)
-            ->where(function ($query): void {
-                $query->whereNull('platform_fee_amount')
-                    ->orWhere('platform_fee_amount', '>', 0);
-            })
+            ->whereNotNull('platform_fee_amount')
+            ->where('platform_fee_amount', '>', 0)
             ->whereNotExists(function ($query): void {
                 $query->selectRaw('1')
                     ->from('credit_transactions')
@@ -61,7 +58,6 @@ class RetryCustomDeliveryPlatformFees extends Command
                             $succeeded++;
                         } catch (Throwable $exception) {
                             $failed++;
-
                             report($exception);
                         }
                     }
