@@ -133,8 +133,6 @@ const mockDelivery: RunnerCustomDelivery = {
     platform_fee_rate: 20,
     platform_fee_amount: 2,
     customer_total: 12,
-    fee_debit_status: 'DEBITED',
-    fee_debited_at: '2026-11-18T10:45:00Z',
     created_at: '2026-11-18T09:00:00Z',
     updated_at: '2026-11-18T10:45:00Z',
     quotations_count: 2,
