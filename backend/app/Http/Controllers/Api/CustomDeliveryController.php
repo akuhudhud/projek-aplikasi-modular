@@ -64,6 +64,13 @@ class CustomDeliveryController extends Controller
                 ->filter()
                 ->values();
 
+            $summary = $view === 'mine'
+                ? [
+                    'active_total' => $this->customDeliveryService
+                        ->activeCountForCustomer($account),
+                ]
+                : null;
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -74,6 +81,7 @@ class CustomDeliveryController extends Controller
                         'total' => $deliveries->total(),
                         'last_page' => $deliveries->lastPage(),
                     ],
+                    'summary' => $summary,
                 ],
             ]);
         } catch (DomainException $exception) {
