@@ -176,8 +176,6 @@ export interface RunnerCustomDelivery {
     platform_fee_rate: string | number | null;
     platform_fee_amount: string | number | null;
     customer_total: string | number | null;
-    fee_debit_status: string;
-    fee_debited_at: string | null;
     created_at: string;
     updated_at: string;
     quotations_count?: number;
