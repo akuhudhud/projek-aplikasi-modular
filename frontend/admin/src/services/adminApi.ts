@@ -75,7 +75,6 @@ export {
 
 export type {
   CustomDeliveryStatus,
-  FeeDebitStatus,
   CustomDeliveryFilters,
   CustomDeliveryPerson,
   CustomDeliverySummary,
