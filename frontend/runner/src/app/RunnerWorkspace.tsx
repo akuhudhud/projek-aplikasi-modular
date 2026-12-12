@@ -91,13 +91,11 @@ export default function RunnerWorkspace({
 
     const activeTaskCount = customDeliveriesModule.assignedLoading
         ? null
-        : customDeliveriesModule.assignedDeliveries.length;
+        : customDeliveriesModule.activeTaskTotal;
 
     const completedTaskCount = customDeliveriesModule.historyLoading
         ? null
-        : customDeliveriesModule.historyDeliveries.filter(
-            (delivery) => delivery.status === 'COMPLETED',
-        ).length;
+        : customDeliveriesModule.completedTaskTotal;
 
     return (
         <AppShell
