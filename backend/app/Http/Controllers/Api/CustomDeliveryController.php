@@ -64,12 +64,20 @@ class CustomDeliveryController extends Controller
                 ->filter()
                 ->values();
 
-            $summary = $view === 'mine'
-                ? [
+            $summary = match ($view) {
+                'mine' => [
                     'active_total' => $this->customDeliveryService
                         ->activeCountForCustomer($account),
-                ]
-                : null;
+                ],
+                'assigned' => [
+                    'active_total' => $deliveries->total(),
+                ],
+                'history' => [
+                    'completed_total' => $this->customDeliveryService
+                        ->completedCountForRunner($account),
+                ],
+                default => null,
+            };
 
             return response()->json([
                 'success' => true,
