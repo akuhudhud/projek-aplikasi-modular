@@ -33,10 +33,12 @@ interface UseRunnerCustomDeliveriesResult {
     assignedDeliveries: RunnerCustomDelivery[];
     assignedPagination: RunnerPagination;
     assignedLoading: boolean;
+    activeTaskTotal: number | null;
 
     historyDeliveries: RunnerCustomDelivery[];
     historyPagination: RunnerPagination;
     historyLoading: boolean;
+    completedTaskTotal: number | null;
 
     selectedDelivery: RunnerCustomDeliveryDetailResult | null;
     detailLoading: boolean;
@@ -102,6 +104,9 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
     const [assignedLoading, setAssignedLoading] =
         useState(false);
 
+    const [activeTaskTotal, setActiveTaskTotal] =
+        useState<number | null>(null);
+
     const [historyDeliveries, setHistoryDeliveries] =
         useState<RunnerCustomDelivery[]>([]);
 
@@ -110,6 +115,9 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
 
     const [historyLoading, setHistoryLoading] =
         useState(false);
+
+    const [completedTaskTotal, setCompletedTaskTotal] =
+        useState<number | null>(null);
 
     const [selectedDelivery, setSelectedDelivery] =
         useState<RunnerCustomDeliveryDetailResult | null>(null);
@@ -155,7 +163,11 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
 
             setAssignedDeliveries(result.custom_deliveries);
             setAssignedPagination(result.pagination);
+            setActiveTaskTotal(
+                result.summary?.active_total ?? result.pagination.total,
+            );
         } catch {
+            setActiveTaskTotal(null);
             setError(
                 'Tidak berjaya mendapatkan tugasan yang diberikan.',
             );
@@ -176,7 +188,11 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
 
             setHistoryDeliveries(result.custom_deliveries);
             setHistoryPagination(result.pagination);
+            setCompletedTaskTotal(
+                result.summary?.completed_total ?? null,
+            );
         } catch {
+            setCompletedTaskTotal(null);
             setError(
                 'Tidak berjaya mendapatkan sejarah Custom Delivery.',
             );
@@ -396,10 +412,12 @@ export function useRunnerCustomDeliveries(): UseRunnerCustomDeliveriesResult {
         assignedDeliveries,
         assignedPagination,
         assignedLoading,
+        activeTaskTotal,
 
         historyDeliveries,
         historyPagination,
         historyLoading,
+        completedTaskTotal,
 
         selectedDelivery,
         detailLoading,
