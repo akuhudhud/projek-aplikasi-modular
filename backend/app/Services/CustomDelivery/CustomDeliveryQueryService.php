@@ -58,18 +58,10 @@ class CustomDeliveryQueryService
         Account $runner,
         string $customDeliveryId
     ): CustomDelivery {
-        /*
-         * Akaun bukan Runner tidak boleh menggunakan fallback
-         * ini untuk membuka permintaan milik pengguna lain.
-         * Pulangkan 404 supaya kewujudan rekod tidak didedahkan.
-         */
         if (!$this->isEligibleRunner($runner)) {
             $this->throwNotFound($customDeliveryId);
         }
 
-        /*
-         * Runner yang layak masih perlu mempunyai Credit positif.
-         */
         $this->assertRunnerCanAcceptNewWork($runner);
 
         $delivery = CustomDelivery::query()
@@ -118,7 +110,6 @@ class CustomDeliveryQueryService
 
     /**
      * Mengira semua Custom Delivery aktif milik seorang Customer.
-     * Kiraan tidak terhad kepada rekod pada halaman pagination.
      */
     public function activeCountForCustomer(Account $customer): int
     {
@@ -167,6 +158,24 @@ class CustomDeliveryQueryService
     }
 
     /**
+     * Mengira semua tugasan Runner yang telah selesai.
+     * Tidak terhad kepada halaman pagination sejarah.
+     */
+    public function completedCountForRunner(Account $runner): int
+    {
+        if (!$this->isEligibleRunner($runner)) {
+            throw new DomainException(
+                'Only active and approved Runners may access their task history.'
+            );
+        }
+
+        return CustomDelivery::query()
+            ->where('assigned_runner_account_id', $runner->id)
+            ->where('status', CustomDelivery::STATUS_COMPLETED)
+            ->count();
+    }
+
+    /**
      * Sejarah tugasan Runner.
      */
     public function historyForRunner(
@@ -196,11 +205,6 @@ class CustomDeliveryQueryService
     /**
      * Customer boleh melihat semua quotation.
      * Runner hanya boleh melihat quotation miliknya.
-     *
-     * Runner yang membuka permintaan OPEN mesti mempunyai
-     * akaun aktif, status diluluskan dan Credit positif.
-     * Sekatan ini tidak dikenakan pada tugasan yang sudah
-     * diberikan kepada Runner.
      */
     public function findForParticipant(
         Account $account,
