@@ -72,6 +72,11 @@ class CustomDeliveryService
         );
     }
 
+    public function completedCountForRunner(Account $runner): int
+    {
+        return $this->queryService->completedCountForRunner($runner);
+    }
+
     public function historyForRunner(
         Account $runner,
         int $perPage = 25
