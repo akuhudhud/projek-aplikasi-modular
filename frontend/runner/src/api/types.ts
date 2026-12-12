@@ -161,9 +161,15 @@ export interface RunnerCustomDeliveryQuotation {
     } | null;
 }
 
+export interface RunnerCustomDeliverySummary {
+    active_total?: number;
+    completed_total?: number;
+}
+
 export interface RunnerCustomDeliveryListResult {
     custom_deliveries: RunnerCustomDelivery[];
     pagination: RunnerPagination;
+    summary?: RunnerCustomDeliverySummary | null;
 }
 
 export interface RunnerCustomDeliveryDetailResult {
