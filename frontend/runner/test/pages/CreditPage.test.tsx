@@ -4,6 +4,7 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from '@testing-library/react';
 
 import {
@@ -105,8 +106,19 @@ describe('CreditPage', () => {
 
         render(<CreditPage />);
 
+        const balanceHeading = await screen.findByRole(
+            'heading',
+            { name: 'Baki Credit Semasa' },
+        );
+
+        const balanceCard = balanceHeading.closest('article');
+
+        expect(balanceCard).not.toBeNull();
+
         expect(
-            await screen.findByText(/0\.00/),
+            within(balanceCard as HTMLElement).getByText(
+                /RM\s*0\.00/,
+            ),
         ).toBeInTheDocument();
 
         expect(
@@ -120,12 +132,12 @@ describe('CreditPage', () => {
         render(<CreditPage />);
 
         expect(
-            await screen.findByText('Menunggu Semakan'),
-        ).not.toBeInTheDocument();
+            await screen.findByText('Diluluskan'),
+        ).toBeInTheDocument();
 
         expect(
-            screen.getByText('Diluluskan'),
-        ).toBeInTheDocument();
+            screen.queryByText('Menunggu Semakan'),
+        ).not.toBeInTheDocument();
 
         expect(
             screen.getByText('SR-TOPUP-001'),
@@ -204,7 +216,7 @@ describe('CreditPage', () => {
         );
 
         fireEvent.change(
-            screen.getByLabelText('Bukti Pembayaran'),
+            screen.getByLabelText(/Bukti Pembayaran/),
             {
                 target: {
                     files: [proof],
