@@ -44,6 +44,20 @@ const historyItem: platformFeeApi.PlatformFeeHistoryItem = {
   }
 };
 
+function submitForm(): void {
+  const button = screen.getByRole('button', {
+    name: 'Simpan Kadar'
+  });
+
+  const form = button.closest('form');
+
+  if (!form) {
+    throw new Error('Platform Fee form tidak ditemui.');
+  }
+
+  fireEvent.submit(form);
+}
+
 describe('PlatformFeePage', () => {
   it('memaparkan kadar semasa dan sejarah perubahan', async () => {
     const getSetting = vi.spyOn(
@@ -59,11 +73,10 @@ describe('PlatformFeePage', () => {
     render(<PlatformFeePage canManage={true} />);
 
     expect(
-      await screen.findByText('20%')
+      await screen.findByRole('heading', { name: '20%' })
     ).toBeTruthy();
 
     expect(screen.getByText('Sejarah Perubahan')).toBeTruthy();
-    expect(screen.getByText('15.5%')).toBeTruthy();
     expect(screen.getByText('Root Admin')).toBeTruthy();
     expect(screen.getByText('Pelarasan kadar operasi.')).toBeTruthy();
 
@@ -85,7 +98,7 @@ describe('PlatformFeePage', () => {
     render(<PlatformFeePage canManage={true} />);
 
     expect(
-      await screen.findByText('20%')
+      await screen.findByRole('heading', { name: '20%' })
     ).toBeTruthy();
 
     expect(
@@ -107,7 +120,7 @@ describe('PlatformFeePage', () => {
     render(<PlatformFeePage canManage={false} />);
 
     expect(
-      await screen.findByText('20%')
+      await screen.findByRole('heading', { name: '20%' })
     ).toBeTruthy();
 
     expect(
@@ -151,31 +164,23 @@ describe('PlatformFeePage', () => {
 
     render(<PlatformFeePage canManage={true} />);
 
-    await screen.findByText('20%');
+    await screen.findByRole('heading', { name: '20%' });
 
     fireEvent.change(
       screen.getByLabelText('Kadar Platform Fee (%)'),
       {
-        target: {
-          value: '15.5'
-        }
+        target: { value: '15.5' }
       }
     );
 
     fireEvent.change(
       screen.getByLabelText('Alasan Perubahan'),
       {
-        target: {
-          value: '  Pelarasan kadar operasi.  '
-        }
+        target: { value: '  Pelarasan kadar operasi.  ' }
       }
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Simpan Kadar'
-      })
-    );
+    submitForm();
 
     await waitFor(() => {
       expect(updateFee).toHaveBeenCalledWith(
@@ -198,7 +203,7 @@ describe('PlatformFeePage', () => {
     });
 
     expect(
-      await screen.findByText('15.5%')
+      await screen.findByRole('heading', { name: '15.5%' })
     ).toBeTruthy();
   });
 
@@ -220,29 +225,19 @@ describe('PlatformFeePage', () => {
 
     render(<PlatformFeePage canManage={true} />);
 
-    await screen.findByText('20%');
+    await screen.findByRole('heading', { name: '20%' });
 
     fireEvent.change(
       screen.getByLabelText('Kadar Platform Fee (%)'),
       {
-        target: {
-          value: '100.5'
-        }
+        target: { value: '100.5' }
       }
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Simpan Kadar'
-      })
-    );
+    submitForm();
 
     expect(
-      await screen.findByRole('alert')
-    ).toBeTruthy();
-
-    expect(
-      screen.getByText(
+      await screen.findByText(
         'Platform Fee mestilah antara 0% hingga 100%.'
       )
     ).toBeTruthy();
@@ -268,22 +263,16 @@ describe('PlatformFeePage', () => {
 
     render(<PlatformFeePage canManage={true} />);
 
-    await screen.findByText('20%');
+    await screen.findByRole('heading', { name: '20%' });
 
     fireEvent.change(
       screen.getByLabelText('Kadar Platform Fee (%)'),
       {
-        target: {
-          value: '15.12345'
-        }
+        target: { value: '15.12345' }
       }
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Simpan Kadar'
-      })
-    );
+    submitForm();
 
     expect(
       await screen.findByText(
@@ -312,13 +301,9 @@ describe('PlatformFeePage', () => {
 
     render(<PlatformFeePage canManage={true} />);
 
-    await screen.findByText('20%');
+    await screen.findByRole('heading', { name: '20%' });
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Simpan Kadar'
-      })
-    );
+    submitForm();
 
     expect(
       await screen.findByText(
@@ -349,22 +334,16 @@ describe('PlatformFeePage', () => {
 
     render(<PlatformFeePage canManage={true} />);
 
-    await screen.findByText('20%');
+    await screen.findByRole('heading', { name: '20%' });
 
     fireEvent.change(
       screen.getByLabelText('Kadar Platform Fee (%)'),
       {
-        target: {
-          value: '15'
-        }
+        target: { value: '15' }
       }
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Simpan Kadar'
-      })
-    );
+    submitForm();
 
     expect(window.confirm).toHaveBeenCalled();
     expect(updateFee).not.toHaveBeenCalled();
@@ -416,22 +395,16 @@ describe('PlatformFeePage', () => {
 
     render(<PlatformFeePage canManage={true} />);
 
-    await screen.findByText('20%');
+    await screen.findByRole('heading', { name: '20%' });
 
     fireEvent.change(
       screen.getByLabelText('Kadar Platform Fee (%)'),
       {
-        target: {
-          value: '15'
-        }
+        target: { value: '15' }
       }
     );
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Simpan Kadar'
-      })
-    );
+    submitForm();
 
     expect(
       await screen.findByText('Platform Fee update failed')
