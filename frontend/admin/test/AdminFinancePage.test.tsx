@@ -81,7 +81,7 @@ function mockSummary(): void {
 
 function mockTransactions(
   items: financeApi.FinanceTransaction[] = [transaction]
-): ReturnType<typeof vi.spyOn> {
+) {
   return vi.spyOn(
     financeApi,
     'getFinanceTransactions'
@@ -93,7 +93,7 @@ function mockTransactions(
 
 function mockWallets(
   items: financeApi.RunnerCreditWallet[] = [wallet]
-): ReturnType<typeof vi.spyOn> {
+) {
   return vi.spyOn(
     financeApi,
     'getRunnerCreditWallets'
@@ -110,9 +110,7 @@ describe('AdminFinancePage', () => {
       'getFinanceSummary'
     ).mockResolvedValue(summary);
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     expect(
       await screen.findByText('Pendapatan Platform')
@@ -134,25 +132,17 @@ describe('AdminFinancePage', () => {
       'getFinanceSummary'
     ).mockResolvedValue(summary);
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
-    fireEvent.change(
-      screen.getByLabelText('Tarikh Mula'),
-      {
-        target: { value: '2026-12-01' }
-      }
-    );
+    fireEvent.change(screen.getByLabelText('Tarikh Mula'), {
+      target: { value: '2026-12-01' }
+    });
 
-    fireEvent.change(
-      screen.getByLabelText('Tarikh Akhir'),
-      {
-        target: { value: '2026-12-14' }
-      }
-    );
+    fireEvent.change(screen.getByLabelText('Tarikh Akhir'), {
+      target: { value: '2026-12-14' }
+    });
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Tapis Tarikh' })
@@ -168,26 +158,22 @@ describe('AdminFinancePage', () => {
 
   it('memaparkan transaksi Credit apabila tab dipilih', async () => {
     mockSummary();
-
     const getTransactions = mockTransactions();
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Transaksi Credit'
-      })
+      screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
+    expect(await screen.findByText('Runner Test')).toBeTruthy();
+
     expect(
-      await screen.findByText('Runner Test')
+      screen.getByRole('cell', { name: 'Platform Fee' })
     ).toBeTruthy();
 
-    expect(screen.getByText('Platform Fee')).toBeTruthy();
     expect(screen.getByText('DEBIT')).toBeTruthy();
     expect(screen.getByText('CD-001')).toBeTruthy();
 
@@ -203,45 +189,34 @@ describe('AdminFinancePage', () => {
 
   it('menghantar carian dan penapis transaksi kepada API', async () => {
     mockSummary();
-
     const getTransactions = mockTransactions();
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Transaksi Credit'
-      })
+      screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
     await screen.findByText('Runner Test');
 
     fireEvent.change(
-      screen.getByPlaceholderText(
-        'Nama, telefon atau ID transaksi'
-      ),
+      screen.getByPlaceholderText('Nama, telefon atau ID transaksi'),
       {
         target: { value: 'Runner Test' }
       }
     );
 
-    fireEvent.change(
-      screen.getByLabelText('Jenis Transaksi'),
-      {
-        target: { value: 'PLATFORM_FEE_DEBIT' }
-      }
-    );
+    const transactionSelects = screen.getAllByRole('combobox');
 
-    fireEvent.change(
-      screen.getByLabelText('Arah Transaksi'),
-      {
-        target: { value: 'DEBIT' }
-      }
-    );
+    fireEvent.change(transactionSelects[0], {
+      target: { value: 'PLATFORM_FEE_DEBIT' }
+    });
+
+    fireEvent.change(transactionSelects[1], {
+      target: { value: 'DEBIT' }
+    });
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Cari' })
@@ -263,44 +238,33 @@ describe('AdminFinancePage', () => {
   it('tidak memaparkan tab transaksi tanpa permission', async () => {
     mockSummary();
 
-    render(
-      <AdminFinancePage canViewTransactions={false} />
-    );
+    render(<AdminFinancePage canViewTransactions={false} />);
 
     expect(
       await screen.findByText('Pendapatan Platform')
     ).toBeTruthy();
 
     expect(
-      screen.queryByRole('button', {
-        name: 'Transaksi Credit'
-      })
+      screen.queryByRole('button', { name: 'Transaksi Credit' })
     ).toBeNull();
   });
 
   it('memaparkan senarai baki Credit Runner', async () => {
     mockSummary();
-
     const getWallets = mockWallets();
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Baki Credit Runner'
-      })
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
 
-    expect(
-      await screen.findByText('Runner Test')
-    ).toBeTruthy();
-
+    expect(await screen.findByText('Runner Test')).toBeTruthy();
     expect(screen.getByText('0123456789')).toBeTruthy();
-    expect(screen.getByText('ACTIVE')).toBeTruthy();
+
+    expect(screen.getAllByText('ACTIVE')).toHaveLength(2);
 
     await waitFor(() => {
       expect(getWallets).toHaveBeenCalledWith(
@@ -315,29 +279,20 @@ describe('AdminFinancePage', () => {
 
   it('menapis wallet yang mempunyai baki negatif sahaja', async () => {
     mockSummary();
-
     const getWallets = mockWallets();
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Baki Credit Runner'
-      })
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
 
     await screen.findByText('Runner Test');
 
     fireEvent.click(
       screen.getByLabelText('Baki negatif sahaja')
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Cari' })
     );
 
     await waitFor(() => {
@@ -355,16 +310,12 @@ describe('AdminFinancePage', () => {
     mockSummary();
     mockTransactions([]);
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Transaksi Credit'
-      })
+      screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
     expect(
@@ -376,16 +327,12 @@ describe('AdminFinancePage', () => {
     mockSummary();
     mockWallets([]);
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Baki Credit Runner'
-      })
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
 
     expect(
@@ -397,17 +344,11 @@ describe('AdminFinancePage', () => {
     vi.spyOn(
       financeApi,
       'getFinanceSummary'
-    ).mockRejectedValue(
-      new Error('Finance summary API failed')
-    );
+    ).mockRejectedValue(new Error('Finance summary API failed'));
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-    expect(
-      await screen.findByRole('alert')
-    ).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
 
     expect(
       screen.getByText('Finance summary API failed')
@@ -424,21 +365,15 @@ describe('AdminFinancePage', () => {
       new Error('Finance transactions API failed')
     );
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Transaksi Credit'
-      })
+      screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
-    expect(
-      await screen.findByRole('alert')
-    ).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
 
     expect(
       screen.getByText('Finance transactions API failed')
@@ -451,25 +386,17 @@ describe('AdminFinancePage', () => {
     vi.spyOn(
       financeApi,
       'getRunnerCreditWallets'
-    ).mockRejectedValue(
-      new Error('Runner wallet API failed')
-    );
+    ).mockRejectedValue(new Error('Runner wallet API failed'));
 
-    render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Baki Credit Runner'
-      })
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
 
-    expect(
-      await screen.findByRole('alert')
-    ).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
 
     expect(
       screen.getByText('Runner wallet API failed')
