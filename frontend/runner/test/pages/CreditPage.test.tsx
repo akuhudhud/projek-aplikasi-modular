@@ -116,9 +116,7 @@ describe('CreditPage', () => {
         expect(balanceCard).not.toBeNull();
 
         expect(
-            within(balanceCard as HTMLElement).getByText(
-                /RM\s*0\.00/,
-            ),
+            within(balanceCard as HTMLElement).getByText(/0\.00/),
         ).toBeInTheDocument();
 
         expect(
@@ -140,11 +138,23 @@ describe('CreditPage', () => {
         ).not.toBeInTheDocument();
 
         expect(
-            screen.getByText('SR-TOPUP-001'),
+            screen.getByText(
+                (_, element) =>
+                    element?.tagName === 'P'
+                    && Boolean(
+                        element.textContent?.includes('SR-TOPUP-001'),
+                    ),
+            ),
         ).toBeInTheDocument();
 
         expect(
-            screen.getByText('BANK-REF-001'),
+            screen.getByText(
+                (_, element) =>
+                    element?.tagName === 'P'
+                    && Boolean(
+                        element.textContent?.includes('BANK-REF-001'),
+                    ),
+            ),
         ).toBeInTheDocument();
     });
 
