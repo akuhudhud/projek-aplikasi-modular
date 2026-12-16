@@ -10,7 +10,6 @@ import {
 } from '@testing-library/react';
 
 import AdminFinancePage from '../src/features/finance/AdminFinancePage';
-
 import * as financeApi from '../src/services/adminFinanceApi';
 
 afterEach(() => {
@@ -199,7 +198,10 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
-    await screen.findByText('Runner Test');
+    // Tunggu sehingga bahagian transaksi selesai dimuatkan.
+    await screen.findByPlaceholderText(
+      'Nama, telefon atau ID transaksi'
+    );
 
     fireEvent.change(
       screen.getByPlaceholderText('Nama, telefon atau ID transaksi'),
@@ -209,6 +211,8 @@ describe('AdminFinancePage', () => {
     );
 
     const transactionSelects = screen.getAllByRole('combobox');
+
+    expect(transactionSelects).toHaveLength(2);
 
     fireEvent.change(transactionSelects[0], {
       target: { value: 'PLATFORM_FEE_DEBIT' }
@@ -289,7 +293,7 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
 
-    await screen.findByText('Runner Test');
+    await screen.findByLabelText('Baki negatif sahaja');
 
     fireEvent.click(
       screen.getByLabelText('Baki negatif sahaja')
