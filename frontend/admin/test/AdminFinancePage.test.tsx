@@ -190,7 +190,9 @@ describe('AdminFinancePage', () => {
     mockSummary();
     const getTransactions = mockTransactions();
 
-    render(<AdminFinancePage canViewTransactions={true} />);
+    const { container } = render(
+      <AdminFinancePage canViewTransactions={true} />
+    );
 
     await screen.findByText('Pendapatan Platform');
 
@@ -198,10 +200,9 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
-    // Tunggu sehingga bahagian transaksi selesai dimuatkan.
-    await screen.findByPlaceholderText(
-      'Nama, telefon atau ID transaksi'
-    );
+    await waitFor(() => {
+      expect(container.querySelectorAll('select')).toHaveLength(2);
+    });
 
     fireEvent.change(
       screen.getByPlaceholderText('Nama, telefon atau ID transaksi'),
@@ -210,9 +211,7 @@ describe('AdminFinancePage', () => {
       }
     );
 
-    const transactionSelects = screen.getAllByRole('combobox');
-
-    expect(transactionSelects).toHaveLength(2);
+    const transactionSelects = container.querySelectorAll('select');
 
     fireEvent.change(transactionSelects[0], {
       target: { value: 'PLATFORM_FEE_DEBIT' }
