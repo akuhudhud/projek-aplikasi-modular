@@ -190,9 +190,7 @@ describe('AdminFinancePage', () => {
     mockSummary();
     const getTransactions = mockTransactions();
 
-    const { container } = render(
-      <AdminFinancePage canViewTransactions={true} />
-    );
+    render(<AdminFinancePage canViewTransactions={true} />);
 
     await screen.findByText('Pendapatan Platform');
 
@@ -200,9 +198,8 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
-    await waitFor(() => {
-      expect(container.querySelectorAll('select')).toHaveLength(2);
-    });
+    // Tunggu API selesai dan kandungan transaksi dipaparkan.
+    expect(await screen.findByText('Runner Test')).toBeTruthy();
 
     fireEvent.change(
       screen.getByPlaceholderText('Nama, telefon atau ID transaksi'),
@@ -211,15 +208,19 @@ describe('AdminFinancePage', () => {
       }
     );
 
-    const transactionSelects = container.querySelectorAll('select');
+    fireEvent.change(
+      screen.getByLabelText('Jenis Transaksi'),
+      {
+        target: { value: 'PLATFORM_FEE_DEBIT' }
+      }
+    );
 
-    fireEvent.change(transactionSelects[0], {
-      target: { value: 'PLATFORM_FEE_DEBIT' }
-    });
-
-    fireEvent.change(transactionSelects[1], {
-      target: { value: 'DEBIT' }
-    });
+    fireEvent.change(
+      screen.getByLabelText('Arah Transaksi'),
+      {
+        target: { value: 'DEBIT' }
+      }
+    );
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Cari' })
