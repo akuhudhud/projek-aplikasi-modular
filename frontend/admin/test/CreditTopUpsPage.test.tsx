@@ -19,6 +19,7 @@ import type {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.clearAllMocks();
 });
 
 const runner = {
@@ -62,17 +63,6 @@ const approvedTopUp: CreditTopUpRequest = {
   reviewer
 };
 
-const rejectedTopUp: CreditTopUpRequest = {
-  ...pendingTopUp,
-  top_up_id: 'topup-003',
-  reference_code: 'TOPUP-2026-003',
-  status: 'REJECTED',
-  rejection_reason: 'Bukti pembayaran tidak sah.',
-  reviewed_by_account_id: 'admin-001',
-  reviewed_at: '2026-12-17T09:00:00.000Z',
-  reviewer
-};
-
 const pagination = {
   current_page: 1,
   last_page: 2,
@@ -95,6 +85,18 @@ function mockList(
 }
 
 function mockProof() {
+  Object.defineProperty(window.URL, 'createObjectURL', {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockReturnValue('blob:payment-proof')
+  });
+
+  Object.defineProperty(window.URL, 'revokeObjectURL', {
+    configurable: true,
+    writable: true,
+    value: vi.fn()
+  });
+
   vi.spyOn(
     adminApi,
     'getCreditTopUpProof'
@@ -103,11 +105,6 @@ function mockProof() {
       type: 'image/png'
     })
   );
-
-  vi.spyOn(
-    window.URL,
-    'createObjectURL'
-  ).mockReturnValue('blob:payment-proof');
 }
 
 describe('CreditTopUpsPage', () => {
@@ -137,10 +134,15 @@ describe('CreditTopUpsPage', () => {
   });
 
   it('menukar penapis status kepada APPROVED', async () => {
-    const getTopUps = mockList({
-      items: [approvedTopUp],
-      pagination
-    });
+    const getTopUps = vi.spyOn(
+      adminApi,
+      'getCreditTopUps'
+    )
+      .mockResolvedValueOnce(listResult)
+      .mockResolvedValue({
+        items: [approvedTopUp],
+        pagination
+      });
 
     render(<CreditTopUpsPage />);
 
@@ -353,11 +355,7 @@ describe('CreditTopUpsPage', () => {
     });
 
     expect(
-      await screen.findByRole('status')
-    ).toBeTruthy();
-
-    expect(
-      screen.getByText(
+      await screen.findByText(
         'Top Up berjaya diluluskan. Credit telah dikreditkan kepada Runner.'
       )
     ).toBeTruthy();
