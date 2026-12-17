@@ -169,7 +169,9 @@ describe('CustomDeliveriesPage', () => {
     ).toBeTruthy();
 
     expect(screen.getAllByText('Customer Test')).toHaveLength(2);
-    expect(screen.getByText('Hantar barang ke rumah pelanggan')).toBeTruthy();
+    expect(
+      screen.getAllByText('Hantar barang ke rumah pelanggan')
+    ).toHaveLength(2);
     expect(screen.getByText('OPEN')).toBeTruthy();
     expect(screen.getByText('COMPLETED')).toBeTruthy();
 
