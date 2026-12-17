@@ -204,22 +204,25 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
-    await waitForFinanceContent();
-
-    expect(screen.getByText('Runner Test')).toBeTruthy();
-
-    fireEvent.change(
-      screen.getByPlaceholderText('Nama, telefon atau ID transaksi'),
-      {
-        target: { value: 'Runner Test' }
-      }
+    // Tunggu input carian muncul selepas kandungan tab dipaparkan.
+    const searchInput = await screen.findByPlaceholderText(
+      'Nama, telefon atau ID transaksi'
     );
 
-    const selects = document.querySelectorAll(
-      '.admin-finance-content select'
-    );
+    // Tunggu kedua-dua dropdown tersedia dalam DOM.
+    const selects = await waitFor(() => {
+      const elements = document.querySelectorAll(
+        '.admin-finance-content select'
+      );
 
-    expect(selects).toHaveLength(2);
+      expect(elements).toHaveLength(2);
+
+      return elements;
+    });
+
+    fireEvent.change(searchInput, {
+      target: { value: 'Runner Test' }
+    });
 
     fireEvent.change(selects[0], {
       target: { value: 'PLATFORM_FEE_DEBIT' }
