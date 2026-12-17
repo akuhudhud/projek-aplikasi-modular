@@ -172,8 +172,8 @@ describe('CustomDeliveriesPage', () => {
     expect(
       screen.getAllByText('Hantar barang ke rumah pelanggan')
     ).toHaveLength(2);
-    expect(screen.getByText('OPEN')).toBeTruthy();
-    expect(screen.getByText('COMPLETED')).toBeTruthy();
+    expect(screen.getAllByText('OPEN')).toHaveLength(2);
+    expect(screen.getAllByText('COMPLETED')).toHaveLength(2);
 
     expect(getDeliveries).toHaveBeenCalledWith({
       search: '',
