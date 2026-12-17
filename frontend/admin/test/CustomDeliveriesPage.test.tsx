@@ -12,10 +12,9 @@ import {
 import CustomDeliveriesPage from '../src/features/custom-deliveries/CustomDeliveriesPage';
 import * as adminApi from '../src/services/adminApi';
 import type {
-  CustomDeliveryDetail,
-  CustomDeliveryFilters,
   CustomDeliveryListResult,
-  CustomDeliverySummary
+  CustomDeliverySummary,
+  CustomDeliveryDetail
 } from '../src/services/adminCustomDeliveryApi';
 
 afterEach(() => {
@@ -151,14 +150,6 @@ function mockDetail(
   ).mockResolvedValue(result);
 }
 
-async function waitForList(): Promise<void> {
-  await waitFor(() => {
-    expect(
-      screen.queryByText('Memuatkan rekod Custom Delivery...')
-    ).toBeNull();
-  });
-}
-
 describe('CustomDeliveriesPage', () => {
   it('memuatkan dan memaparkan senarai Custom Delivery', async () => {
     const getDeliveries = mockList();
@@ -177,7 +168,7 @@ describe('CustomDeliveriesPage', () => {
       })
     ).toBeTruthy();
 
-    expect(screen.getByText('Customer Test')).toBeTruthy();
+    expect(screen.getAllByText('Customer Test')).toHaveLength(2);
     expect(screen.getByText('Hantar barang ke rumah pelanggan')).toBeTruthy();
     expect(screen.getByText('OPEN')).toBeTruthy();
     expect(screen.getByText('COMPLETED')).toBeTruthy();
@@ -201,47 +192,23 @@ describe('CustomDeliveriesPage', () => {
       name: 'CD-1001'
     });
 
-    fireEvent.change(
-      screen.getByLabelText('Carian'),
-      {
-        target: {
-          value: 'CD-1001'
-        }
-      }
-    );
+    fireEvent.change(screen.getByLabelText('Carian'), {
+      target: { value: 'CD-1001' }
+    });
 
-    fireEvent.change(
-      screen.getByLabelText('Status'),
-      {
-        target: {
-          value: 'COMPLETED'
-        }
-      }
-    );
+    fireEvent.change(screen.getByLabelText('Status'), {
+      target: { value: 'COMPLETED' }
+    });
 
-    fireEvent.change(
-      screen.getByLabelText('Dari Tarikh'),
-      {
-        target: {
-          value: '2026-12-01'
-        }
-      }
-    );
+    fireEvent.change(screen.getByLabelText('Dari Tarikh'), {
+      target: { value: '2026-12-01' }
+    });
 
-    fireEvent.change(
-      screen.getByLabelText('Hingga Tarikh'),
-      {
-        target: {
-          value: '2026-12-17'
-        }
-      }
-    );
+    fireEvent.change(screen.getByLabelText('Hingga Tarikh'), {
+      target: { value: '2026-12-17' }
+    });
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Cari'
-      })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
 
     await waitFor(() => {
       expect(getDeliveries).toHaveBeenLastCalledWith({
@@ -260,24 +227,13 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
+    await screen.findByRole('cell', { name: 'CD-1001' });
+
+    fireEvent.change(screen.getByLabelText('Carian'), {
+      target: { value: '  CD-1001  ' }
     });
 
-    fireEvent.change(
-      screen.getByLabelText('Carian'),
-      {
-        target: {
-          value: '  CD-1001  '
-        }
-      }
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Cari'
-      })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
 
     await waitFor(() => {
       expect(getDeliveries).toHaveBeenLastCalledWith(
@@ -294,16 +250,12 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
-    });
+    await screen.findByRole('cell', { name: 'CD-1001' });
 
     const searchInput = screen.getByLabelText('Carian');
 
     fireEvent.change(searchInput, {
-      target: {
-        value: 'Tambalang'
-      }
+      target: { value: 'Tambalang' }
     });
 
     fireEvent.keyDown(searchInput, {
@@ -326,33 +278,17 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
+    await screen.findByRole('cell', { name: 'CD-1001' });
+
+    fireEvent.change(screen.getByLabelText('Carian'), {
+      target: { value: 'Test Search' }
     });
 
-    fireEvent.change(
-      screen.getByLabelText('Carian'),
-      {
-        target: {
-          value: 'Test Search'
-        }
-      }
-    );
+    fireEvent.change(screen.getByLabelText('Status'), {
+      target: { value: 'COMPLETED' }
+    });
 
-    fireEvent.change(
-      screen.getByLabelText('Status'),
-      {
-        target: {
-          value: 'COMPLETED'
-        }
-      }
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Reset'
-      })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
 
     await waitFor(() => {
       expect(getDeliveries).toHaveBeenLastCalledWith({
@@ -379,15 +315,9 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
-    });
+    await screen.findByRole('cell', { name: 'CD-1001' });
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Seterusnya'
-      })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Seterusnya' }));
 
     await waitFor(() => {
       expect(getDeliveries).toHaveBeenLastCalledWith(
@@ -405,14 +335,10 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
-    });
+    await screen.findByRole('cell', { name: 'CD-1001' });
 
     fireEvent.click(
-      screen.getAllByRole('button', {
-        name: 'Lihat'
-      })[0]
+      screen.getAllByRole('button', { name: 'Lihat' })[0]
     );
 
     expect(
@@ -422,7 +348,7 @@ describe('CustomDeliveriesPage', () => {
     ).toBeTruthy();
 
     expect(screen.getByText('BUTIRAN CUSTOM DELIVERY')).toBeTruthy();
-    expect(screen.getByText('Runner Test')).toBeTruthy();
+    expect(screen.getAllByText('Runner Test')).toHaveLength(2);
     expect(screen.getByText('QUO-1001')).toBeTruthy();
     expect(screen.getByText('Kampung Tambalang · 6.1 · 116.2')).toBeTruthy();
     expect(screen.getByText('Pekan Tuaran · 6.18 · 116.23')).toBeTruthy();
@@ -439,19 +365,13 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
-    });
+    await screen.findByRole('cell', { name: 'CD-1001' });
 
     fireEvent.click(
-      screen.getAllByRole('button', {
-        name: 'Lihat'
-      })[0]
+      screen.getAllByRole('button', { name: 'Lihat' })[0]
     );
 
-    await screen.findByRole('heading', {
-      name: 'BUTIRAN CUSTOM DELIVERY'
-    });
+    await screen.findByText('BUTIRAN CUSTOM DELIVERY');
 
     fireEvent.click(
       screen.getByRole('button', {
@@ -497,14 +417,10 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
-    });
+    await screen.findByRole('cell', { name: 'CD-1001' });
 
     fireEvent.click(
-      screen.getAllByRole('button', {
-        name: 'Lihat'
-      })[0]
+      screen.getAllByRole('button', { name: 'Lihat' })[0]
     );
 
     expect(
@@ -522,9 +438,7 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    expect(
-      await screen.findByRole('alert')
-    ).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
 
     expect(
       screen.getByText('Custom Delivery list API failed')
@@ -543,19 +457,13 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
-    });
+    await screen.findByRole('cell', { name: 'CD-1001' });
 
     fireEvent.click(
-      screen.getAllByRole('button', {
-        name: 'Lihat'
-      })[0]
+      screen.getAllByRole('button', { name: 'Lihat' })[0]
     );
 
-    expect(
-      await screen.findByRole('alert')
-    ).toBeTruthy();
+    expect(await screen.findByRole('alert')).toBeTruthy();
 
     expect(
       screen.getByText('Custom Delivery detail API failed')
@@ -567,14 +475,10 @@ describe('CustomDeliveriesPage', () => {
 
     render(<CustomDeliveriesPage />);
 
-    await screen.findByRole('cell', {
-      name: 'CD-1001'
-    });
+    await screen.findByRole('cell', { name: 'CD-1001' });
 
     fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Muat Semula'
-      })
+      screen.getByRole('button', { name: 'Muat Semula' })
     );
 
     await waitFor(() => {
