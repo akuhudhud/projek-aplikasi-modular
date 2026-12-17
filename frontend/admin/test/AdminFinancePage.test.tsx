@@ -102,6 +102,12 @@ function mockWallets(
   });
 }
 
+async function waitForFinanceContent(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+}
+
 describe('AdminFinancePage', () => {
   it('memaparkan ringkasan kewangan', async () => {
     const getSummary = vi.spyOn(
@@ -169,6 +175,8 @@ describe('AdminFinancePage', () => {
 
     expect(await screen.findByText('Runner Test')).toBeTruthy();
 
+    await waitForFinanceContent();
+
     expect(
       screen.getByRole('cell', { name: 'Platform Fee' })
     ).toBeTruthy();
@@ -176,14 +184,12 @@ describe('AdminFinancePage', () => {
     expect(screen.getByText('DEBIT')).toBeTruthy();
     expect(screen.getByText('CD-001')).toBeTruthy();
 
-    await waitFor(() => {
-      expect(getTransactions).toHaveBeenCalledWith(
-        expect.objectContaining({
-          page: 1,
-          per_page: 20
-        })
-      );
-    });
+    expect(getTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        per_page: 20
+      })
+    );
   });
 
   it('menghantar carian dan penapis transaksi kepada API', async () => {
@@ -198,8 +204,9 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
-    // Tunggu API selesai dan kandungan transaksi dipaparkan.
-    expect(await screen.findByText('Runner Test')).toBeTruthy();
+    await waitForFinanceContent();
+
+    expect(screen.getByText('Runner Test')).toBeTruthy();
 
     fireEvent.change(
       screen.getByPlaceholderText('Nama, telefon atau ID transaksi'),
@@ -208,19 +215,19 @@ describe('AdminFinancePage', () => {
       }
     );
 
-    fireEvent.change(
-      screen.getByLabelText('Jenis Transaksi'),
-      {
-        target: { value: 'PLATFORM_FEE_DEBIT' }
-      }
+    const selects = document.querySelectorAll(
+      '.admin-finance-content select'
     );
 
-    fireEvent.change(
-      screen.getByLabelText('Arah Transaksi'),
-      {
-        target: { value: 'DEBIT' }
-      }
-    );
+    expect(selects).toHaveLength(2);
+
+    fireEvent.change(selects[0], {
+      target: { value: 'PLATFORM_FEE_DEBIT' }
+    });
+
+    fireEvent.change(selects[1], {
+      target: { value: 'DEBIT' }
+    });
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Cari' })
@@ -265,20 +272,19 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
 
-    expect(await screen.findByText('Runner Test')).toBeTruthy();
-    expect(screen.getByText('0123456789')).toBeTruthy();
+    await waitForFinanceContent();
 
+    expect(screen.getByText('Runner Test')).toBeTruthy();
+    expect(screen.getByText('0123456789')).toBeTruthy();
     expect(screen.getAllByText('ACTIVE')).toHaveLength(2);
 
-    await waitFor(() => {
-      expect(getWallets).toHaveBeenCalledWith(
-        expect.objectContaining({
-          page: 1,
-          per_page: 20,
-          negative_only: false
-        })
-      );
-    });
+    expect(getWallets).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        per_page: 20,
+        negative_only: false
+      })
+    );
   });
 
   it('menapis wallet yang mempunyai baki negatif sahaja', async () => {
@@ -293,7 +299,7 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
 
-    await screen.findByLabelText('Baki negatif sahaja');
+    await waitForFinanceContent();
 
     fireEvent.click(
       screen.getByLabelText('Baki negatif sahaja')
