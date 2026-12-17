@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 
 import { getApiError } from '../../services/adminApiClient';
@@ -194,6 +195,8 @@ export default function AdminFinancePage({
     negativeOnly
   ]);
 
+  // Muat data apabila tab berubah sahaja.
+  // Perubahan nilai penapis tidak akan mencetuskan permintaan automatik.
   useEffect(() => {
     if (activeTab === 'summary') {
       void loadSummary();
@@ -202,12 +205,8 @@ export default function AdminFinancePage({
     } else if (activeTab === 'runner-credits') {
       void loadWallets(1);
     }
-  }, [
-    activeTab,
-    loadSummary,
-    loadTransactions,
-    loadWallets
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   function renderSummary() {
     if (!summary) {
