@@ -1,647 +1,418 @@
 
-import { useCallback, useEffect, useState } from 'react';
-
-import { getApiError } from '../../services/adminApiClient';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  getFinanceSummary,
-  getFinanceTransactions,
-  getRunnerCreditWallets
-} from '../../services/adminFinanceApi';
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from '@testing-library/react';
 
-import type {
-  FinanceSummary,
-  FinanceTransaction,
-  FinancePagination,
-  RunnerCreditWallet
-} from '../../services/adminFinanceApi';
+import AdminFinancePage from '../src/features/finance/AdminFinancePage';
+import * as financeApi from '../src/services/adminFinanceApi';
 
-type FinanceTab =
-  | 'summary'
-  | 'transactions'
-  | 'runner-credits';
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
-const EMPTY_PAGINATION: FinancePagination = {
+const summary: financeApi.FinanceSummary = {
+  generated_at: '2026-12-14T10:00:00.000Z',
+  period: {
+    date_from: null,
+    date_to: null
+  },
+  platform_income: 250.5,
+  runner_income: 1250,
+  top_up_total: 500,
+  completed_deliveries: 25,
+  runner_credit: {
+    wallet_count: 10,
+    total_balance: 350,
+    negative_balance_count: 2
+  },
+  pending_top_ups: 3
+};
+
+const pagination: financeApi.FinancePagination = {
   current_page: 1,
   per_page: 20,
-  total: 0,
+  total: 1,
   last_page: 1
 };
 
-interface AdminFinancePageProps {
-  canViewTransactions: boolean;
+const transaction: financeApi.FinanceTransaction = {
+  transaction_id: 'txn-001',
+  account_id: 'runner-001',
+  profile_name: 'Runner Test',
+  phone: '0123456789',
+  type: 'PLATFORM_FEE_DEBIT',
+  direction: 'DEBIT',
+  amount: 5,
+  balance_before: 20,
+  balance_after: 15,
+  currency: 'MYR',
+  reference_type: 'CUSTOM_DELIVERY',
+  reference_id: 'CD-001',
+  description: 'Platform Fee',
+  created_at: '2026-12-14T10:00:00.000Z'
+};
+
+const wallet: financeApi.RunnerCreditWallet = {
+  wallet_id: 'wallet-001',
+  account_id: 'runner-001',
+  profile_name: 'Runner Test',
+  phone: '0123456789',
+  runner_status: 'ACTIVE',
+  balance: -5,
+  currency: 'MYR',
+  wallet_status: 'ACTIVE',
+  updated_at: '2026-12-14T10:00:00.000Z'
+};
+
+function mockSummary(): void {
+  vi.spyOn(
+    financeApi,
+    'getFinanceSummary'
+  ).mockResolvedValue(summary);
 }
 
-function formatCurrency(
-  amount: number,
-  currency = 'MYR'
-): string {
-  return new Intl.NumberFormat('ms-MY', {
-    style: 'currency',
-    currency
-  }).format(Number(amount) || 0);
+function mockTransactions(
+  items: financeApi.FinanceTransaction[] = [transaction]
+) {
+  return vi.spyOn(
+    financeApi,
+    'getFinanceTransactions'
+  ).mockResolvedValue({
+    items,
+    pagination
+  });
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return '—';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return value;
-
-  return date.toLocaleString('ms-MY');
+function mockWallets(
+  items: financeApi.RunnerCreditWallet[] = [wallet]
+) {
+  return vi.spyOn(
+    financeApi,
+    'getRunnerCreditWallets'
+  ).mockResolvedValue({
+    items,
+    pagination
+  });
 }
 
-function formatTransactionType(type: string): string {
-  const labels: Record<string, string> = {
-    TOP_UP: 'Top Up',
-    PLATFORM_FEE_DEBIT: 'Platform Fee',
-    REFUND: 'Refund',
-    ADJUSTMENT: 'Pelarasan'
-  };
-
-  return labels[type] ?? type;
+async function waitForFinanceContent(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.queryByRole('status')).toBeNull();
+  });
 }
 
-function SummaryCard({
-  label,
-  value,
-  description
-}: {
-  label: string;
-  value: string;
-  description?: string;
-}) {
-  return (
-    <article className="admin-finance-card">
-      <span>{label}</span>
-      <strong>{value}</strong>
-      {description && <small>{description}</small>}
-    </article>
-  );
-}
+describe('AdminFinancePage', () => {
+  it('memaparkan ringkasan kewangan', async () => {
+    const getSummary = vi.spyOn(
+      financeApi,
+      'getFinanceSummary'
+    ).mockResolvedValue(summary);
 
-export default function AdminFinancePage({
-  canViewTransactions
-}: AdminFinancePageProps) {
-  const [activeTab, setActiveTab] = useState<FinanceTab>('summary');
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-  const [summary, setSummary] = useState<FinanceSummary | null>(null);
-  const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
-  const [wallets, setWallets] = useState<RunnerCreditWallet[]>([]);
+    expect(
+      await screen.findByText('Pendapatan Platform')
+    ).toBeTruthy();
 
-  const [transactionPagination, setTransactionPagination] =
-    useState<FinancePagination>(EMPTY_PAGINATION);
+    expect(screen.getByText('Pendapatan Runner')).toBeTruthy();
+    expect(screen.getByText('Jumlah Top Up')).toBeTruthy();
+    expect(screen.getByText('Tugasan Selesai')).toBeTruthy();
+    expect(screen.getByText('Jumlah Baki Credit')).toBeTruthy();
+    expect(screen.getByText('Credit Negatif')).toBeTruthy();
+    expect(screen.getByText('Top Up Menunggu')).toBeTruthy();
 
-  const [walletPagination, setWalletPagination] =
-    useState<FinancePagination>(EMPTY_PAGINATION);
+    expect(getSummary).toHaveBeenCalledTimes(1);
+  });
 
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  it('menghantar penapis tarikh kepada API ringkasan', async () => {
+    const getSummary = vi.spyOn(
+      financeApi,
+      'getFinanceSummary'
+    ).mockResolvedValue(summary);
 
-  const [transactionSearch, setTransactionSearch] = useState('');
-  const [transactionType, setTransactionType] = useState('');
-  const [transactionDirection, setTransactionDirection] = useState<
-    'CREDIT' | 'DEBIT' | ''
-  >('');
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-  const [runnerSearch, setRunnerSearch] = useState('');
-  const [negativeOnly, setNegativeOnly] = useState(false);
+    await screen.findByText('Pendapatan Platform');
 
-  const [transactionPage, setTransactionPage] = useState(1);
-  const [walletPage, setWalletPage] = useState(1);
+    fireEvent.change(screen.getByLabelText('Tarikh Mula'), {
+      target: { value: '2026-12-01' }
+    });
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+    fireEvent.change(screen.getByLabelText('Tarikh Akhir'), {
+      target: { value: '2026-12-14' }
+    });
 
-  const loadSummary = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tapis Tarikh' })
+    );
 
-    try {
-      const result = await getFinanceSummary({
-        date_from: dateFrom || undefined,
-        date_to: dateTo || undefined
+    await waitFor(() => {
+      expect(getSummary).toHaveBeenLastCalledWith({
+        date_from: '2026-12-01',
+        date_to: '2026-12-14'
       });
+    });
+  });
 
-      setSummary(result);
-    } catch (err) {
-      setError(getApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo]);
+  it('memaparkan transaksi Credit apabila tab dipilih', async () => {
+    mockSummary();
+    const getTransactions = mockTransactions();
 
-  const loadTransactions = useCallback(async (
-    page: number
-  ) => {
-    if (!canViewTransactions) return;
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-    setLoading(true);
-    setError('');
+    await screen.findByText('Pendapatan Platform');
 
-    try {
-      const result = await getFinanceTransactions({
-        date_from: dateFrom || undefined,
-        date_to: dateTo || undefined,
-        search: transactionSearch.trim() || undefined,
-        type: transactionType || undefined,
-        direction: transactionDirection || undefined,
-        page,
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Transaksi Credit' })
+    );
+
+    expect(await screen.findByText('Runner Test')).toBeTruthy();
+
+    await waitForFinanceContent();
+
+    expect(
+      screen.getByRole('cell', { name: 'Platform Fee' })
+    ).toBeTruthy();
+
+    expect(screen.getByText('DEBIT')).toBeTruthy();
+    expect(screen.getByText('CD-001')).toBeTruthy();
+
+    expect(getTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
         per_page: 20
-      });
+      })
+    );
+  });
 
-      setTransactions(result.items);
-      setTransactionPagination(result.pagination);
-      setTransactionPage(result.pagination.current_page);
-    } catch (err) {
-      setError(getApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    canViewTransactions,
-    dateFrom,
-    dateTo,
-    transactionSearch,
-    transactionType,
-    transactionDirection
-  ]);
+  it('menghantar carian dan penapis transaksi kepada API', async () => {
+    mockSummary();
+    const getTransactions = mockTransactions();
 
-  const loadWallets = useCallback(async (
-    page: number
-  ) => {
-    setLoading(true);
-    setError('');
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-    try {
-      const result = await getRunnerCreditWallets({
-        search: runnerSearch.trim() || undefined,
-        negative_only: negativeOnly,
-        page,
-        per_page: 20
-      });
+    await screen.findByText('Pendapatan Platform');
 
-      setWallets(result.items);
-      setWalletPagination(result.pagination);
-      setWalletPage(result.pagination.current_page);
-    } catch (err) {
-      setError(getApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    runnerSearch,
-    negativeOnly
-  ]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Transaksi Credit' })
+    );
 
-  // Muat data apabila tab berubah sahaja.
-  // Perubahan nilai penapis tidak akan mencetuskan permintaan automatik.
-  useEffect(() => {
-    if (activeTab === 'summary') {
-      void loadSummary();
-    } else if (activeTab === 'transactions') {
-      void loadTransactions(1);
-    } else if (activeTab === 'runner-credits') {
-      void loadWallets(1);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+    // Tunggu input carian muncul selepas kandungan tab dipaparkan.
+    const searchInput = await screen.findByPlaceholderText(
+      'Nama, telefon atau ID transaksi'
+    );
 
-  function renderSummary() {
-    if (!summary) {
-      return (
-        <div className="admin-state">
-          Tiada data ringkasan kewangan.
-        </div>
+    // Tunggu kedua-dua dropdown tersedia dalam DOM.
+    const selects = await waitFor(() => {
+      const elements = document.querySelectorAll(
+        '.admin-finance-content select'
       );
-    }
 
-    return (
-      <div className="admin-finance-content">
-        <div className="admin-finance-grid">
-          <SummaryCard
-            label="Pendapatan Platform"
-            value={formatCurrency(summary.platform_income)}
-            description="Platform Fee yang telah didebitkan"
-          />
+      expect(elements).toHaveLength(2);
 
-          <SummaryCard
-            label="Pendapatan Runner"
-            value={formatCurrency(summary.runner_income)}
-            description="Jumlah quotation tugasan selesai"
-          />
+      return elements;
+    });
 
-          <SummaryCard
-            label="Jumlah Top Up"
-            value={formatCurrency(summary.top_up_total)}
-            description="Credit yang berjaya dikreditkan"
-          />
+    fireEvent.change(searchInput, {
+      target: { value: 'Runner Test' }
+    });
 
-          <SummaryCard
-            label="Tugasan Selesai"
-            value={String(summary.completed_deliveries)}
-            description="Custom Delivery"
-          />
+    fireEvent.change(selects[0], {
+      target: { value: 'PLATFORM_FEE_DEBIT' }
+    });
 
-          <SummaryCard
-            label="Jumlah Baki Credit"
-            value={formatCurrency(summary.runner_credit.total_balance)}
-            description={`${summary.runner_credit.wallet_count} wallet Runner`}
-          />
+    fireEvent.change(selects[1], {
+      target: { value: 'DEBIT' }
+    });
 
-          <SummaryCard
-            label="Credit Negatif"
-            value={String(summary.runner_credit.negative_balance_count)}
-            description="Wallet dengan baki di bawah RM0"
-          />
-
-          <SummaryCard
-            label="Top Up Menunggu"
-            value={String(summary.pending_top_ups)}
-            description="Permohonan belum disemak"
-          />
-        </div>
-
-        <p className="admin-page__footnote">
-          Data dijana: {formatDate(summary.generated_at)}
-        </p>
-      </div>
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Cari' })
     );
-  }
 
-  function renderTransactions() {
-    if (!canViewTransactions) {
-      return (
-        <div className="admin-state">
-          Akaun ini tidak mempunyai kebenaran melihat transaksi Credit.
-        </div>
+    await waitFor(() => {
+      expect(getTransactions).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          search: 'Runner Test',
+          type: 'PLATFORM_FEE_DEBIT',
+          direction: 'DEBIT',
+          page: 1,
+          per_page: 20
+        })
       );
-    }
+    });
+  });
 
-    return (
-      <div className="admin-finance-content">
-        <div className="admin-filters">
-          <label>
-            Carian
-            <input
-              value={transactionSearch}
-              onChange={(event) => setTransactionSearch(event.target.value)}
-              placeholder="Nama, telefon atau ID transaksi"
-            />
-          </label>
+  it('tidak memaparkan tab transaksi tanpa permission', async () => {
+    mockSummary();
 
-          <label>
-            Jenis Transaksi
-            <select
-              value={transactionType}
-              onChange={(event) => setTransactionType(event.target.value)}
-            >
-              <option value="">Semua jenis</option>
-              <option value="TOP_UP">Top Up</option>
-              <option value="PLATFORM_FEE_DEBIT">Platform Fee</option>
-            </select>
-          </label>
+    render(<AdminFinancePage canViewTransactions={false} />);
 
-          <label>
-            Arah Transaksi
-            <select
-              value={transactionDirection}
-              onChange={(event) =>
-                setTransactionDirection(
-                  event.target.value as 'CREDIT' | 'DEBIT' | ''
-                )
-              }
-            >
-              <option value="">Semua</option>
-              <option value="CREDIT">Credit</option>
-              <option value="DEBIT">Debit</option>
-            </select>
-          </label>
+    expect(
+      await screen.findByText('Pendapatan Platform')
+    ).toBeTruthy();
 
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            disabled={loading}
-            onClick={() => void loadTransactions(1)}
-          >
-            Cari
-          </button>
-        </div>
+    expect(
+      screen.queryByRole('button', { name: 'Transaksi Credit' })
+    ).toBeNull();
+  });
 
-        {transactions.length === 0 ? (
-          <div className="admin-state">
-            Tiada rekod transaksi Credit.
-          </div>
-        ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <caption>Lejar transaksi Credit Runner</caption>
-              <thead>
-                <tr>
-                  <th>Tarikh</th>
-                  <th>Runner</th>
-                  <th>Jenis</th>
-                  <th>Arah</th>
-                  <th>Jumlah</th>
-                  <th>Baki Sebelum</th>
-                  <th>Baki Selepas</th>
-                  <th>Rujukan</th>
-                </tr>
-              </thead>
+  it('memaparkan senarai baki Credit Runner', async () => {
+    mockSummary();
+    const getWallets = mockWallets();
 
-              <tbody>
-                {transactions.map((item) => (
-                  <tr key={item.transaction_id}>
-                    <td>{formatDate(item.created_at)}</td>
-                    <td>
-                      <strong>{item.profile_name || 'Tidak diketahui'}</strong>
-                      <br />
-                      <small>{item.phone || '—'}</small>
-                    </td>
-                    <td>{formatTransactionType(item.type)}</td>
-                    <td>
-                      <span className="admin-status">
-                        {item.direction}
-                      </span>
-                    </td>
-                    <td>
-                      <strong>
-                        {formatCurrency(item.amount, item.currency)}
-                      </strong>
-                    </td>
-                    <td>
-                      {formatCurrency(item.balance_before, item.currency)}
-                    </td>
-                    <td>
-                      {formatCurrency(item.balance_after, item.currency)}
-                    </td>
-                    <td>{item.reference_id || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-        <div className="admin-record__actions">
-          <button
-            type="button"
-            className="admin-button"
-            disabled={loading || transactionPage <= 1}
-            onClick={() => void loadTransactions(transactionPage - 1)}
-          >
-            Sebelum
-          </button>
+    await screen.findByText('Pendapatan Platform');
 
-          <span className="admin-page__footnote">
-            Halaman {transactionPagination.current_page} daripada{' '}
-            {transactionPagination.last_page}
-            {' · '}
-            {transactionPagination.total} rekod
-          </span>
-
-          <button
-            type="button"
-            className="admin-button"
-            disabled={
-              loading ||
-              transactionPage >= transactionPagination.last_page
-            }
-            onClick={() => void loadTransactions(transactionPage + 1)}
-          >
-            Seterusnya
-          </button>
-        </div>
-      </div>
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
     );
-  }
 
-  function renderRunnerCredits() {
-    return (
-      <div className="admin-finance-content">
-        <div className="admin-filters">
-          <label>
-            Carian Runner
-            <input
-              value={runnerSearch}
-              onChange={(event) => setRunnerSearch(event.target.value)}
-              placeholder="Nama atau nombor telefon"
-            />
-          </label>
+    await waitForFinanceContent();
 
-          <label className="admin-finance-checkbox">
-            <input
-              type="checkbox"
-              checked={negativeOnly}
-              onChange={(event) => setNegativeOnly(event.target.checked)}
-            />
-            Baki negatif sahaja
-          </label>
+    expect(screen.getByText('Runner Test')).toBeTruthy();
+    expect(screen.getByText('0123456789')).toBeTruthy();
+    expect(screen.getAllByText('ACTIVE')).toHaveLength(2);
 
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            disabled={loading}
-            onClick={() => void loadWallets(1)}
-          >
-            Cari
-          </button>
-        </div>
-
-        {wallets.length === 0 ? (
-          <div className="admin-state">
-            Tiada rekod Credit Runner.
-          </div>
-        ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <caption>Senarai baki Credit Runner</caption>
-              <thead>
-                <tr>
-                  <th>Runner</th>
-                  <th>Telefon</th>
-                  <th>Status Runner</th>
-                  <th>Baki Credit</th>
-                  <th>Status Wallet</th>
-                  <th>Kemaskini</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {wallets.map((wallet) => (
-                  <tr key={wallet.wallet_id}>
-                    <td>
-                      <strong>
-                        {wallet.profile_name || 'Tidak diketahui'}
-                      </strong>
-                    </td>
-                    <td>{wallet.phone || '—'}</td>
-                    <td>{wallet.runner_status || '—'}</td>
-                    <td>
-                      <strong>
-                        {formatCurrency(wallet.balance, wallet.currency)}
-                      </strong>
-                    </td>
-                    <td>{wallet.wallet_status}</td>
-                    <td>{formatDate(wallet.updated_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <div className="admin-record__actions">
-          <button
-            type="button"
-            className="admin-button"
-            disabled={loading || walletPage <= 1}
-            onClick={() => void loadWallets(walletPage - 1)}
-          >
-            Sebelum
-          </button>
-
-          <span className="admin-page__footnote">
-            Halaman {walletPagination.current_page} daripada{' '}
-            {walletPagination.last_page}
-            {' · '}
-            {walletPagination.total} Runner
-          </span>
-
-          <button
-            type="button"
-            className="admin-button"
-            disabled={loading || walletPage >= walletPagination.last_page}
-            onClick={() => void loadWallets(walletPage + 1)}
-          >
-            Seterusnya
-          </button>
-        </div>
-      </div>
+    expect(getWallets).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        per_page: 20,
+        negative_only: false
+      })
     );
-  }
+  });
 
-  return (
-    <section className="admin-page">
-      <div className="admin-page__heading">
-        <div>
-          <span className="dashboard-page__eyebrow">
-            PENGURUSAN KEWANGAN
-          </span>
-          <h2>Finance</h2>
-          <p>
-            Pemantauan pendapatan platform, transaksi Credit dan baki Runner.
-          </p>
-        </div>
+  it('menapis wallet yang mempunyai baki negatif sahaja', async () => {
+    mockSummary();
+    const getWallets = mockWallets();
 
-        <button
-          type="button"
-          className="admin-button"
-          disabled={loading}
-          onClick={() => {
-            if (activeTab === 'summary') void loadSummary();
-            if (activeTab === 'transactions') {
-              void loadTransactions(transactionPage);
-            }
-            if (activeTab === 'runner-credits') {
-              void loadWallets(walletPage);
-            }
-          }}
-        >
-          Muat Semula
-        </button>
-      </div>
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-      {activeTab !== 'runner-credits' && (
-        <div className="admin-filters">
-          <label>
-            Tarikh Mula
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(event) => setDateFrom(event.target.value)}
-            />
-          </label>
+    await screen.findByText('Pendapatan Platform');
 
-          <label>
-            Tarikh Akhir
-            <input
-              type="date"
-              value={dateTo}
-              min={dateFrom || undefined}
-              onChange={(event) => setDateTo(event.target.value)}
-            />
-          </label>
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
+    );
 
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            disabled={loading}
-            onClick={() => {
-              if (activeTab === 'summary') void loadSummary();
-              if (activeTab === 'transactions') void loadTransactions(1);
-            }}
-          >
-            Tapis Tarikh
-          </button>
-        </div>
-      )}
+    await waitForFinanceContent();
 
-      <div className="admin-tabs" aria-label="Bahagian Finance">
-        <button
-          type="button"
-          className={`admin-tab ${
-            activeTab === 'summary' ? 'admin-tab--active' : ''
-          }`}
-          aria-pressed={activeTab === 'summary'}
-          onClick={() => setActiveTab('summary')}
-        >
-          Ringkasan
-        </button>
+    fireEvent.click(
+      screen.getByLabelText('Baki negatif sahaja')
+    );
 
-        {canViewTransactions && (
-          <button
-            type="button"
-            className={`admin-tab ${
-              activeTab === 'transactions' ? 'admin-tab--active' : ''
-            }`}
-            aria-pressed={activeTab === 'transactions'}
-            onClick={() => setActiveTab('transactions')}
-          >
-            Transaksi Credit
-          </button>
-        )}
+    await waitFor(() => {
+      expect(getWallets).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          negative_only: true,
+          page: 1,
+          per_page: 20
+        })
+      );
+    });
+  });
 
-        <button
-          type="button"
-          className={`admin-tab ${
-            activeTab === 'runner-credits' ? 'admin-tab--active' : ''
-          }`}
-          aria-pressed={activeTab === 'runner-credits'}
-          onClick={() => setActiveTab('runner-credits')}
-        >
-          Baki Credit Runner
-        </button>
-      </div>
+  it('memaparkan keadaan kosong apabila tiada transaksi', async () => {
+    mockSummary();
+    mockTransactions([]);
 
-      {error && (
-        <div className="admin-alert admin-alert--error" role="alert">
-          {error}
-        </div>
-      )}
+    render(<AdminFinancePage canViewTransactions={true} />);
 
-      {loading ? (
-        <div className="admin-state" role="status">
-          Memuatkan data Finance...
-        </div>
-      ) : (
-        <>
-          {activeTab === 'summary' && renderSummary()}
-          {activeTab === 'transactions' && renderTransactions()}
-          {activeTab === 'runner-credits' && renderRunnerCredits()}
-        </>
-      )}
-    </section>
-  );
-}
+    await screen.findByText('Pendapatan Platform');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Transaksi Credit' })
+    );
+
+    expect(
+      await screen.findByText('Tiada rekod transaksi Credit.')
+    ).toBeTruthy();
+  });
+
+  it('memaparkan keadaan kosong apabila tiada wallet Runner', async () => {
+    mockSummary();
+    mockWallets([]);
+
+    render(<AdminFinancePage canViewTransactions={true} />);
+
+    await screen.findByText('Pendapatan Platform');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
+    );
+
+    expect(
+      await screen.findByText('Tiada rekod Credit Runner.')
+    ).toBeTruthy();
+  });
+
+  it('memaparkan ralat apabila API ringkasan gagal', async () => {
+    vi.spyOn(
+      financeApi,
+      'getFinanceSummary'
+    ).mockRejectedValue(new Error('Finance summary API failed'));
+
+    render(<AdminFinancePage canViewTransactions={true} />);
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+
+    expect(
+      screen.getByText('Finance summary API failed')
+    ).toBeTruthy();
+  });
+
+  it('memaparkan ralat apabila API transaksi gagal', async () => {
+    mockSummary();
+
+    vi.spyOn(
+      financeApi,
+      'getFinanceTransactions'
+    ).mockRejectedValue(
+      new Error('Finance transactions API failed')
+    );
+
+    render(<AdminFinancePage canViewTransactions={true} />);
+
+    await screen.findByText('Pendapatan Platform');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Transaksi Credit' })
+    );
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+
+    expect(
+      screen.getByText('Finance transactions API failed')
+    ).toBeTruthy();
+  });
+
+  it('memaparkan ralat apabila API wallet gagal', async () => {
+    mockSummary();
+
+    vi.spyOn(
+      financeApi,
+      'getRunnerCreditWallets'
+    ).mockRejectedValue(new Error('Runner wallet API failed'));
+
+    render(<AdminFinancePage canViewTransactions={true} />);
+
+    await screen.findByText('Pendapatan Platform');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Baki Credit Runner' })
+    );
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+
+    expect(
+      screen.getByText('Runner wallet API failed')
+    ).toBeTruthy();
+  });
+});
