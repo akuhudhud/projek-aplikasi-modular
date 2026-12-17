@@ -204,12 +204,10 @@ describe('AdminFinancePage', () => {
       screen.getByRole('button', { name: 'Transaksi Credit' })
     );
 
-    // Tunggu input carian muncul selepas kandungan tab dipaparkan.
     const searchInput = await screen.findByPlaceholderText(
       'Nama, telefon atau ID transaksi'
     );
 
-    // Tunggu kedua-dua dropdown tersedia dalam DOM.
     const selects = await waitFor(() => {
       const elements = document.querySelectorAll(
         '.admin-finance-content select'
@@ -306,6 +304,11 @@ describe('AdminFinancePage', () => {
 
     fireEvent.click(
       screen.getByLabelText('Baki negatif sahaja')
+    );
+
+    // Penapis hanya dihantar apabila butang Cari ditekan.
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Cari' })
     );
 
     await waitFor(() => {
