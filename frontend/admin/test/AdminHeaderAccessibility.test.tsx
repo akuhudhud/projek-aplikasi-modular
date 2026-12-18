@@ -30,6 +30,12 @@ function renderLayout() {
   );
 }
 
+function getHamburger() {
+  return document.querySelector<HTMLButtonElement>(
+    '.admin-menu-toggle'
+  )!;
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -38,41 +44,31 @@ describe('AdminHeader accessibility', () => {
   it('menghubungkan butang hamburger dengan sidebar melalui aria-controls', () => {
     renderLayout();
 
-    const toggle = screen.getByRole('button', {
-      name: 'Buka menu navigasi'
-    });
-
+    const toggle = getHamburger();
     const sidebar = document.getElementById('admin-sidebar');
 
+    expect(toggle.getAttribute('aria-label')).toBe('Buka menu navigasi');
     expect(toggle.getAttribute('aria-controls')).toBe('admin-sidebar');
-    expect(sidebar).not.toBeNull();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar).not.toBeNull();
   });
 
   it('mengemas kini label dan aria-expanded apabila sidebar dibuka dan ditutup', () => {
     renderLayout();
 
-    const openButton = screen.getByRole('button', {
-      name: 'Buka menu navigasi'
-    });
+    const toggle = getHamburger();
 
-    fireEvent.click(openButton);
+    fireEvent.click(toggle);
 
-    const closeButton = screen.getByRole('button', {
-      name: 'Tutup menu navigasi'
-    });
+    expect(toggle.getAttribute('aria-label')).toBe('Tutup menu navigasi');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-controls')).toBe('admin-sidebar');
 
-    expect(closeButton.getAttribute('aria-expanded')).toBe('true');
-    expect(closeButton.getAttribute('aria-controls')).toBe('admin-sidebar');
+    fireEvent.click(toggle);
 
-    fireEvent.click(closeButton);
-
-    const reopenedButton = screen.getByRole('button', {
-      name: 'Buka menu navigasi'
-    });
-
-    expect(reopenedButton.getAttribute('aria-expanded')).toBe('false');
-    expect(reopenedButton.getAttribute('aria-controls')).toBe('admin-sidebar');
+    expect(toggle.getAttribute('aria-label')).toBe('Buka menu navigasi');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe('admin-sidebar');
   });
 
   it('memaparkan tajuk halaman berdasarkan halaman aktif', () => {
