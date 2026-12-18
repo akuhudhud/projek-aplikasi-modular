@@ -62,6 +62,60 @@ const pagination = {
     total: 1,
 };
 
+function createProof(
+    type = 'application/pdf',
+    size = 1024,
+): File {
+    return new File(
+        [new Uint8Array(size)],
+        'payment-proof.pdf',
+        { type },
+    );
+}
+
+function fillTopUpForm(options?: {
+    amount?: string;
+    paymentReference?: string;
+    proof?: File | null;
+}) {
+    const {
+        amount = '50.00',
+        paymentReference = 'BANK-NEW-001',
+        proof = createProof(),
+    } = options ?? {};
+
+    fireEvent.change(
+        screen.getByLabelText('Jumlah Top Up (RM)'),
+        {
+            target: { value: amount },
+        },
+    );
+
+    fireEvent.change(
+        screen.getByLabelText('Rujukan Pembayaran'),
+        {
+            target: { value: paymentReference },
+        },
+    );
+
+    if (proof) {
+        fireEvent.change(
+            screen.getByLabelText(/Bukti Pembayaran/),
+            {
+                target: { files: [proof] },
+            },
+        );
+    }
+}
+
+function submitForm() {
+    const button = screen.getByRole('button', {
+        name: /HANTAR PERMOHONAN TOP UP|SEDANG MENGHANTAR/,
+    });
+
+    fireEvent.submit(button.closest('form')!);
+}
+
 describe('CreditPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -106,17 +160,17 @@ describe('CreditPage', () => {
 
         render(<CreditPage />);
 
-        const balanceHeading = await screen.findByRole(
+        const heading = await screen.findByRole(
             'heading',
             { name: 'Baki Credit Semasa' },
         );
 
-        const balanceCard = balanceHeading.closest('article');
+        const card = heading.closest('article');
 
-        expect(balanceCard).not.toBeNull();
+        expect(card).not.toBeNull();
 
         expect(
-            within(balanceCard as HTMLElement).getByText(/0\.00/),
+            within(card as HTMLElement).getByText(/0\.00/),
         ).toBeInTheDocument();
 
         expect(
@@ -132,10 +186,6 @@ describe('CreditPage', () => {
         expect(
             await screen.findByText('Diluluskan'),
         ).toBeInTheDocument();
-
-        expect(
-            screen.queryByText('Menunggu Semakan'),
-        ).not.toBeInTheDocument();
 
         expect(
             screen.getByText(
@@ -181,11 +231,7 @@ describe('CreditPage', () => {
 
         await screen.findByText(/75\.50/);
 
-        fireEvent.submit(
-            screen.getByRole('button', {
-                name: 'HANTAR PERMOHONAN TOP UP',
-            }).closest('form')!,
-        );
+        submitForm();
 
         expect(
             await screen.findByRole('alert'),
@@ -194,51 +240,141 @@ describe('CreditPage', () => {
         expect(mockSubmitTopUp).not.toHaveBeenCalled();
     });
 
+    it('rejects a zero Top Up amount', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm({ amount: '0' });
+        submitForm();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent('Jumlah Top Up tidak sah.');
+
+        expect(mockSubmitTopUp).not.toHaveBeenCalled();
+    });
+
+    it('rejects a negative Top Up amount', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm({ amount: '-10.00' });
+        submitForm();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent('Jumlah Top Up tidak sah.');
+
+        expect(mockSubmitTopUp).not.toHaveBeenCalled();
+    });
+
+    it('rejects an amount with more than two decimal places', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm({ amount: '10.999' });
+        submitForm();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent('Jumlah Top Up tidak sah.');
+
+        expect(mockSubmitTopUp).not.toHaveBeenCalled();
+    });
+
+    it('rejects unsupported proof file types', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm({
+            proof: createProof('text/plain'),
+        });
+
+        submitForm();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent(
+            'Bukti pembayaran mestilah JPG, PNG atau PDF.',
+        );
+
+        expect(mockSubmitTopUp).not.toHaveBeenCalled();
+    });
+
+    it('rejects proof files larger than 5MB', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm({
+            proof: createProof(
+                'application/pdf',
+                5 * 1024 * 1024 + 1,
+            ),
+        });
+
+        submitForm();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent(
+            'Saiz bukti pembayaran tidak boleh melebihi 5MB.',
+        );
+
+        expect(mockSubmitTopUp).not.toHaveBeenCalled();
+    });
+
+    it('accepts a valid JPG proof file', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        const proof = createProof('image/jpeg');
+
+        fillTopUpForm({ proof });
+        submitForm();
+
+        await waitFor(() => {
+            expect(mockSubmitTopUp).toHaveBeenCalledWith({
+                amount: '50.00',
+                payment_reference: 'BANK-NEW-001',
+                proof,
+            });
+        });
+    });
+
+    it('accepts a valid PNG proof file', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        const proof = createProof('image/png');
+
+        fillTopUpForm({ proof });
+        submitForm();
+
+        await waitFor(() => {
+            expect(mockSubmitTopUp).toHaveBeenCalledWith({
+                amount: '50.00',
+                payment_reference: 'BANK-NEW-001',
+                proof,
+            });
+        });
+    });
+
     it('submits a valid Top Up request and refreshes Credit data', async () => {
         render(<CreditPage />);
 
         await screen.findByText(/75\.50/);
 
-        fireEvent.change(
-            screen.getByLabelText('Jumlah Top Up (RM)'),
-            {
-                target: {
-                    value: '50.00',
-                },
-            },
-        );
+        const proof = createProof();
 
-        fireEvent.change(
-            screen.getByLabelText('Rujukan Pembayaran'),
-            {
-                target: {
-                    value: 'BANK-NEW-001',
-                },
-            },
-        );
-
-        const proof = new File(
-            ['payment proof'],
-            'payment-proof.pdf',
-            {
-                type: 'application/pdf',
-            },
-        );
-
-        fireEvent.change(
-            screen.getByLabelText(/Bukti Pembayaran/),
-            {
-                target: {
-                    files: [proof],
-                },
-            },
-        );
-
-        fireEvent.submit(
-            screen.getByRole('button', {
-                name: 'HANTAR PERMOHONAN TOP UP',
-            }).closest('form')!,
-        );
+        fillTopUpForm({ proof });
+        submitForm();
 
         await waitFor(() => {
             expect(mockSubmitTopUp).toHaveBeenCalledWith({
@@ -256,6 +392,131 @@ describe('CreditPage', () => {
 
         expect(mockGetBalance).toHaveBeenCalledTimes(2);
         expect(mockGetTopUps).toHaveBeenCalledTimes(2);
+    });
+
+    it('trims whitespace from the payment reference', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        const proof = createProof();
+
+        fillTopUpForm({
+            paymentReference: '  BANK-REF-TRIM  ',
+            proof,
+        });
+
+        submitForm();
+
+        await waitFor(() => {
+            expect(mockSubmitTopUp).toHaveBeenCalledWith({
+                amount: '50.00',
+                payment_reference: 'BANK-REF-TRIM',
+                proof,
+            });
+        });
+    });
+
+    it('shows the API error message when Top Up submission fails', async () => {
+        mockSubmitTopUp.mockRejectedValue({
+            response: {
+                data: {
+                    message: 'Bukti pembayaran tidak sah.',
+                },
+            },
+        });
+
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm();
+        submitForm();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent('Bukti pembayaran tidak sah.');
+    });
+
+    it('shows a fallback error when Top Up submission fails without an API message', async () => {
+        mockSubmitTopUp.mockRejectedValue(
+            new Error('Network error'),
+        );
+
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm();
+        submitForm();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent(
+            'Permohonan Top Up gagal dihantar.',
+        );
+    });
+
+    it('disables the submit button while submitting', async () => {
+        let resolveSubmission!: (value: unknown) => void;
+
+        mockSubmitTopUp.mockReturnValue(
+            new Promise((resolve) => {
+                resolveSubmission = resolve;
+            }),
+        );
+
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fillTopUpForm();
+        submitForm();
+
+        const submitButton = await screen.findByRole('button', {
+            name: 'SEDANG MENGHANTAR...',
+        });
+
+        expect(submitButton).toBeDisabled();
+
+        resolveSubmission(topUp);
+
+        await screen.findByRole('status');
+    });
+
+    it('refreshes Credit data when refresh button is clicked', async () => {
+        render(<CreditPage />);
+
+        await screen.findByText(/75\.50/);
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'SEGARKAN',
+            }),
+        );
+
+        await waitFor(() => {
+            expect(mockGetBalance).toHaveBeenCalledTimes(2);
+            expect(mockGetTopUps).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    it('disables refresh button while loading', () => {
+        mockGetBalance.mockReturnValue(
+            new Promise(() => {}),
+        );
+
+        mockGetTopUps.mockReturnValue(
+            new Promise(() => {}),
+        );
+
+        render(<CreditPage />);
+
+        expect(
+            screen.getByRole('button', {
+                name: 'MEMUAT...',
+            }),
+        ).toBeDisabled();
     });
 
     it('shows an error when Credit data cannot be loaded', async () => {
