@@ -67,7 +67,7 @@ describe('RunnerApplicationsTabs', () => {
     applicationsTab.focus();
     fireEvent.keyDown(applicationsTab, { key: 'ArrowRight' });
 
-    expect(directoryTab).toHaveFocus();
+    expect(document.activeElement).toBe(directoryTab);
     expect(onTabChange).toHaveBeenCalledWith('directory');
   });
 
@@ -91,7 +91,7 @@ describe('RunnerApplicationsTabs', () => {
     directoryTab.focus();
     fireEvent.keyDown(directoryTab, { key: 'ArrowLeft' });
 
-    expect(applicationsTab).toHaveFocus();
+    expect(document.activeElement).toBe(applicationsTab);
     expect(onTabChange).toHaveBeenCalledWith('applications');
   });
 
@@ -115,7 +115,7 @@ describe('RunnerApplicationsTabs', () => {
     directoryTab.focus();
     fireEvent.keyDown(directoryTab, { key: 'Home' });
 
-    expect(applicationsTab).toHaveFocus();
+    expect(document.activeElement).toBe(applicationsTab);
     expect(onTabChange).toHaveBeenCalledWith('applications');
   });
 
@@ -139,7 +139,7 @@ describe('RunnerApplicationsTabs', () => {
     applicationsTab.focus();
     fireEvent.keyDown(applicationsTab, { key: 'End' });
 
-    expect(directoryTab).toHaveFocus();
+    expect(document.activeElement).toBe(directoryTab);
     expect(onTabChange).toHaveBeenCalledWith('directory');
   });
 
@@ -160,7 +160,7 @@ describe('RunnerApplicationsTabs', () => {
     applicationsTab.focus();
     fireEvent.keyDown(applicationsTab, { key: 'Enter' });
 
-    expect(applicationsTab).toHaveFocus();
+    expect(document.activeElement).toBe(applicationsTab);
     expect(onTabChange).not.toHaveBeenCalled();
   });
 });
