@@ -95,8 +95,10 @@ describe('runnerApi', () => {
         mockApi.post.mockReset();
         mockApi.patch.mockReset();
         mockApi.delete.mockReset();
-        mockApi.interceptors.response.use.mockClear();
         mockIsAxiosError.mockReset();
+
+        // Jangan reset atau clear interceptor di sini.
+        // Interceptor didaftarkan sekali semasa modul runnerApi dimuatkan.
     });
 
     it('registers response interceptor', () => {
