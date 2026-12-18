@@ -1,6 +1,8 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const mockIsAxiosError = vi.hoisted(() => vi.fn());
+
 const mockApi = vi.hoisted(() => ({
     get: vi.fn(),
     post: vi.fn(),
@@ -14,13 +16,7 @@ const mockApi = vi.hoisted(() => ({
 vi.mock('axios', () => ({
     default: {
         create: vi.fn(() => mockApi),
-        isAxiosError: vi.fn(
-            (error: unknown) =>
-                typeof error === 'object'
-                && error !== null
-                && 'isAxiosError' in error
-                && error.isAxiosError === true,
-        ),
+        isAxiosError: mockIsAxiosError,
     },
 }));
 
@@ -50,6 +46,7 @@ describe('runnerCreditApi', () => {
     beforeEach(() => {
         mockApi.get.mockReset();
         mockApi.post.mockReset();
+        mockIsAxiosError.mockReset();
     });
 
     it('requests current credit balance', async () => {
@@ -157,5 +154,53 @@ describe('runnerCreditApi', () => {
                 proof: new File(['proof'], 'proof.jpg'),
             }),
         ).rejects.toBe(error);
+    });
+
+    it('dispatches session-expired event when API returns 401', async () => {
+        const error = {
+            isAxiosError: true,
+            response: {
+                status: 401,
+            },
+        };
+
+        mockIsAxiosError.mockReturnValue(true);
+
+        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+
+        const errorHandler =
+            mockApi.interceptors.response.use.mock.calls[0][1];
+
+        await expect(errorHandler(error)).rejects.toBe(error);
+
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: 'runner-session-expired',
+            }),
+        );
+
+        dispatchSpy.mockRestore();
+    });
+
+    it('does not dispatch session-expired event for non-401 errors', async () => {
+        const error = {
+            isAxiosError: true,
+            response: {
+                status: 403,
+            },
+        };
+
+        mockIsAxiosError.mockReturnValue(true);
+
+        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+
+        const errorHandler =
+            mockApi.interceptors.response.use.mock.calls[0][1];
+
+        await expect(errorHandler(error)).rejects.toBe(error);
+
+        expect(dispatchSpy).not.toHaveBeenCalled();
+
+        dispatchSpy.mockRestore();
     });
 });
