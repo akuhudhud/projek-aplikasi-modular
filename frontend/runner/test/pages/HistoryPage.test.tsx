@@ -82,9 +82,9 @@ const history = [
     createDelivery('CD-003', 'EXPIRED'),
 ];
 
-function renderPage(overrides: Partial<
-    React.ComponentProps<typeof HistoryPage>
-> = {}) {
+function renderPage(
+    overrides: Partial<React.ComponentProps<typeof HistoryPage>> = {},
+) {
     const props = {
         history,
         pagination,
@@ -101,102 +101,75 @@ function renderPage(overrides: Partial<
     };
 }
 
+function getPaginationSummary(page: number, lastPage: number, total: number) {
+    const expected = `Halaman ${page} daripada ${lastPage} · ${total} rekod`;
+
+    return screen.getByText((_, element) => {
+        return element?.textContent?.replace(/\s+/g, ' ').trim() === expected;
+    });
+}
+
 describe('HistoryPage', () => {
     it('displays the history page heading', () => {
         renderPage();
 
         expect(
-            screen.getByRole('heading', {
-                name: 'Sejarah Tugasan',
-            }),
+            screen.getByRole('heading', { name: 'Sejarah Tugasan' }),
         ).toBeInTheDocument();
     });
 
     it('displays completed, cancelled and expired records', () => {
         renderPage();
 
-        expect(screen.getByText('Tugasan CD-001'))
-            .toBeInTheDocument();
+        expect(screen.getByText('Tugasan CD-001')).toBeInTheDocument();
+        expect(screen.getByText('Tugasan CD-002')).toBeInTheDocument();
+        expect(screen.getByText('Tugasan CD-003')).toBeInTheDocument();
 
-        expect(screen.getByText('Tugasan CD-002'))
-            .toBeInTheDocument();
-
-        expect(screen.getByText('Tugasan CD-003'))
-            .toBeInTheDocument();
-
-        expect(screen.getByText('Selesai'))
-            .toBeInTheDocument();
-
-        expect(screen.getByText('Dibatalkan'))
-            .toBeInTheDocument();
-
-        expect(screen.getByText('Tamat Tempoh'))
-            .toBeInTheDocument();
+        expect(screen.getByText('Selesai')).toBeInTheDocument();
+        expect(screen.getByText('Dibatalkan')).toBeInTheDocument();
+        expect(screen.getByText('Tamat Tempoh')).toBeInTheDocument();
     });
 
     it('displays pickup and delivery locations', () => {
         renderPage();
 
-        expect(
-            screen.getAllByText('Pekan Tuaran'),
-        ).toHaveLength(3);
-
-        expect(
-            screen.getAllByText('Tamparuli'),
-        ).toHaveLength(3);
+        expect(screen.getAllByText('Pekan Tuaran')).toHaveLength(3);
+        expect(screen.getAllByText('Tamparuli')).toHaveLength(3);
     });
 
     it('displays completion date for completed deliveries', () => {
         renderPage();
 
-        expect(
-            screen.getByText(/Selesai pada:/),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/Selesai pada:/)).toBeInTheDocument();
     });
 
     it('displays expiry date for expired deliveries', () => {
         renderPage();
 
-        expect(
-            screen.getByText(/Tamat tempoh:/),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/Tamat tempoh:/)).toBeInTheDocument();
     });
 
     it('displays an empty state when history is empty', () => {
         renderPage({
             history: [],
-            pagination: {
-                ...pagination,
-                total: 0,
-                last_page: 1,
-            },
+            pagination: { ...pagination, total: 0, last_page: 1 },
         });
 
         expect(
-            screen.getByRole('heading', {
-                name: 'Belum Ada Sejarah',
-            }),
+            screen.getByRole('heading', { name: 'Belum Ada Sejarah' }),
         ).toBeInTheDocument();
     });
 
     it('displays loading state', () => {
-        renderPage({
-            loading: true,
-        });
+        renderPage({ loading: true });
 
-        expect(
-            screen.getByText('Memuatkan sejarah...'),
-        ).toBeInTheDocument();
+        expect(screen.getByText('Memuatkan sejarah...')).toBeInTheDocument();
     });
 
     it('displays error message', () => {
-        renderPage({
-            error: 'Gagal memuatkan sejarah.',
-        });
+        renderPage({ error: 'Gagal memuatkan sejarah.' });
 
-        expect(
-            screen.getByRole('alert'),
-        ).toHaveTextContent(
+        expect(screen.getByRole('alert')).toHaveTextContent(
             'Gagal memuatkan sejarah.',
         );
     });
@@ -204,47 +177,29 @@ describe('HistoryPage', () => {
     it('calls refresh when refresh button is clicked', () => {
         const { props } = renderPage();
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'SEGARKAN',
-            }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'SEGARKAN' }));
 
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     it('disables refresh button while loading', () => {
-        renderPage({
-            loading: true,
-        });
+        renderPage({ loading: true });
 
         expect(
-            screen.getByRole('button', {
-                name: 'MEMUAT...',
-            }),
+            screen.getByRole('button', { name: 'MEMUAT...' }),
         ).toBeDisabled();
     });
 
     it('displays pagination controls', () => {
         renderPage();
 
-        expect(
-            screen.getByText('Halaman 1 daripada 2'),
-        ).toBeInTheDocument();
-
-        expect(
-            screen.getByText(/3 rekod/),
-        ).toBeInTheDocument();
+        expect(getPaginationSummary(1, 2, 3)).toBeInTheDocument();
     });
 
     it('moves to the next page', () => {
         const { props } = renderPage();
 
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'SETERUSNYA',
-            }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'SETERUSNYA' }));
 
         expect(props.onPageChange).toHaveBeenCalledWith(2);
     });
@@ -253,24 +208,17 @@ describe('HistoryPage', () => {
         renderPage();
 
         expect(
-            screen.getByRole('button', {
-                name: 'SEBELUMNYA',
-            }),
+            screen.getByRole('button', { name: 'SEBELUMNYA' }),
         ).toBeDisabled();
     });
 
     it('does not display pagination for a single page', () => {
         renderPage({
-            pagination: {
-                ...pagination,
-                last_page: 1,
-            },
+            pagination: { ...pagination, last_page: 1 },
         });
 
         expect(
-            screen.queryByRole('navigation', {
-                name: 'Navigasi halaman',
-            }),
+            screen.queryByRole('navigation', { name: 'Navigasi halaman' }),
         ).not.toBeInTheDocument();
     });
 });
