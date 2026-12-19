@@ -56,8 +56,30 @@ describe('getCurrentCoordinates', () => {
         });
     });
 
+    it('returns UNSUPPORTED when navigator is unavailable', async () => {
+        vi.stubGlobal('navigator', undefined);
+
+        await expect(getCurrentCoordinates()).rejects.toMatchObject({
+            name: 'RunnerGeolocationError',
+            code: 'UNSUPPORTED',
+            message: 'Browser tidak menyokong Geolocation.',
+        });
+    });
+
     it('returns UNSUPPORTED when browser has no geolocation support', async () => {
         vi.stubGlobal('navigator', {});
+
+        await expect(getCurrentCoordinates()).rejects.toMatchObject({
+            name: 'RunnerGeolocationError',
+            code: 'UNSUPPORTED',
+            message: 'Browser tidak menyokong Geolocation.',
+        });
+    });
+
+    it('returns UNSUPPORTED when geolocation is undefined', async () => {
+        vi.stubGlobal('navigator', {
+            geolocation: undefined,
+        });
 
         await expect(getCurrentCoordinates()).rejects.toMatchObject({
             name: 'RunnerGeolocationError',
@@ -73,6 +95,7 @@ describe('getCurrentCoordinates', () => {
         await expect(getCurrentCoordinates()).rejects.toMatchObject({
             name: 'RunnerGeolocationError',
             code: 'PERMISSION_DENIED',
+            message: 'Akses lokasi telah ditolak.',
         });
     });
 
@@ -84,6 +107,7 @@ describe('getCurrentCoordinates', () => {
         await expect(getCurrentCoordinates()).rejects.toMatchObject({
             name: 'RunnerGeolocationError',
             code: 'POSITION_UNAVAILABLE',
+            message: 'Lokasi semasa tidak dapat diperoleh.',
         });
     });
 
@@ -95,6 +119,19 @@ describe('getCurrentCoordinates', () => {
         await expect(getCurrentCoordinates()).rejects.toMatchObject({
             name: 'RunnerGeolocationError',
             code: 'TIMEOUT',
+            message: 'Permintaan lokasi telah tamat masa.',
+        });
+    });
+
+    it('returns UNKNOWN for an unrecognized geolocation error', async () => {
+        mockGeolocation((_success, failure) => {
+            failure(createPositionError(99));
+        });
+
+        await expect(getCurrentCoordinates()).rejects.toMatchObject({
+            name: 'RunnerGeolocationError',
+            code: 'UNKNOWN',
+            message: 'Berlaku ralat semasa mendapatkan lokasi.',
         });
     });
 
@@ -130,5 +167,6 @@ describe('getCurrentCoordinates', () => {
         expect(error).toBeInstanceOf(Error);
         expect(error.name).toBe('RunnerGeolocationError');
         expect(error.code).toBe('UNKNOWN');
+        expect(error.message).toBe('Location error');
     });
 });
