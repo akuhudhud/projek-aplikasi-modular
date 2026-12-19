@@ -59,10 +59,7 @@ describe('runnerCreditApi', () => {
 
         const result = await runnerCreditApi.getBalance();
 
-        expect(mockApi.get).toHaveBeenCalledWith(
-            '/api/me/credit',
-        );
-
+        expect(mockApi.get).toHaveBeenCalledWith('/api/me/credit');
         expect(result).toEqual(balance);
     });
 
@@ -89,7 +86,6 @@ describe('runnerCreditApi', () => {
         expect(mockApi.get).toHaveBeenCalledWith(
             '/api/me/credit/top-ups',
         );
-
         expect(result).toEqual(history);
     });
 
@@ -128,7 +124,6 @@ describe('runnerCreditApi', () => {
 
         expect(uploadedProof).toBeInstanceOf(File);
         expect(uploadedProof).toHaveProperty('name', 'receipt.jpg');
-
         expect(result).toEqual(topUp);
     });
 
@@ -188,6 +183,44 @@ describe('runnerCreditApi', () => {
             response: {
                 status: 403,
             },
+        };
+
+        mockIsAxiosError.mockReturnValue(true);
+
+        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+
+        const errorHandler =
+            mockApi.interceptors.response.use.mock.calls[0][1];
+
+        await expect(errorHandler(error)).rejects.toBe(error);
+
+        expect(dispatchSpy).not.toHaveBeenCalled();
+
+        dispatchSpy.mockRestore();
+    });
+
+    it('does not dispatch session-expired event for non-Axios errors', async () => {
+        const error = new Error('Network failure');
+
+        mockIsAxiosError.mockReturnValue(false);
+
+        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+
+        const errorHandler =
+            mockApi.interceptors.response.use.mock.calls[0][1];
+
+        await expect(errorHandler(error)).rejects.toBe(error);
+
+        expect(mockIsAxiosError).toHaveBeenCalledWith(error);
+        expect(dispatchSpy).not.toHaveBeenCalled();
+
+        dispatchSpy.mockRestore();
+    });
+
+    it('does not dispatch session-expired event when response is missing', async () => {
+        const error = {
+            isAxiosError: true,
+            request: {},
         };
 
         mockIsAxiosError.mockReturnValue(true);
