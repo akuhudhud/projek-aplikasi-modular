@@ -7,6 +7,7 @@ use App\Models\CreditTransaction;
 use App\Models\CreditWallet;
 use App\Models\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -163,7 +164,7 @@ class AdminFinanceFilterTest extends TestCase
         string $amount,
         string $createdAt
     ): CreditTransaction {
-        return CreditTransaction::create([
+        $transaction = CreditTransaction::create([
             'transaction_id' => (string) Str::uuid(),
             'wallet_id' => $wallet->wallet_id,
             'account_id' => $account->id,
@@ -176,9 +177,16 @@ class AdminFinanceFilterTest extends TestCase
             'reference_type' => 'TEST',
             'reference_id' => (string) Str::uuid(),
             'description' => 'Finance filter test',
-            'created_at' => $createdAt,
-            'updated_at' => $createdAt,
         ]);
+
+        DB::table('credit_transactions')
+            ->where('transaction_id', $transaction->transaction_id)
+            ->update([
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+
+        return $transaction;
     }
 
     private function authenticate(
