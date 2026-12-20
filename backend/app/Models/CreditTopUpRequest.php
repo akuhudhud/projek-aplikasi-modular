@@ -28,7 +28,7 @@ class CreditTopUpRequest extends Model
      *
      * Internal proof storage paths are accessed by backend services only.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'proof_path',
