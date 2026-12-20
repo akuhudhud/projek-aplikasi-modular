@@ -27,6 +27,21 @@ class CreditTransaction extends Model
 
     public $incrementing = false;
 
+    /**
+     * Internal identifiers that must not be exposed through JSON.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'transaction_id',
+        'wallet_id',
+        'account_id',
+        'reference_type',
+        'reference_id',
+        'idempotency_key',
+        'created_by_account_id',
+    ];
+
     protected $fillable = [
         'transaction_id',
         'wallet_id',
