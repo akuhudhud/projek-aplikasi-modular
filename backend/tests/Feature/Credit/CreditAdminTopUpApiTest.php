@@ -254,6 +254,7 @@ class CreditAdminTopUpApiTest extends TestCase
         );
 
         $response->assertOk();
+
         $this->assertStringContainsString(
             'application/pdf',
             (string) $response->headers->get('content-type')
@@ -323,6 +324,93 @@ class CreditAdminTopUpApiTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/admin/credit/top-ups')
+            ->assertForbidden();
+    }
+
+    public function test_super_admin_with_permission_can_view_payment_proof(): void
+    {
+        Storage::fake('local');
+
+        $runner = $this->createAccount(
+            'Permission Proof Runner',
+            'permission-proof-runner@example.com'
+        );
+
+        $admin = $this->createAccount(
+            'Permission Proof Admin',
+            'permission-proof-admin@example.com',
+            'SUPER_ADMIN'
+        );
+
+        $this->grantPermission(
+            $admin,
+            'credit.topups.review'
+        );
+
+        $proofPath = 'credit-top-ups/permission-proof.pdf';
+
+        Storage::disk('local')->put(
+            $proofPath,
+            '%PDF-1.4 permission proof test'
+        );
+
+        $topUp = $this->createTopUp(
+            $runner,
+            '25.00',
+            $proofPath
+        );
+
+        $token = $this->authenticate($admin);
+
+        $response = $this->withHeader(
+            'Authorization',
+            'Bearer '.$token
+        )->get(
+            '/api/admin/credit/top-ups/'.$topUp->top_up_id.'/proof'
+        );
+
+        $response->assertOk();
+
+        $this->assertStringContainsString(
+            'application/pdf',
+            (string) $response->headers->get('content-type')
+        );
+    }
+
+    public function test_super_admin_without_permission_cannot_view_payment_proof(): void
+    {
+        Storage::fake('local');
+
+        $runner = $this->createAccount(
+            'Restricted Proof Runner',
+            'restricted-proof-runner@example.com'
+        );
+
+        $admin = $this->createAccount(
+            'Restricted Proof Admin',
+            'restricted-proof-admin@example.com',
+            'SUPER_ADMIN'
+        );
+
+        $proofPath = 'credit-top-ups/restricted-proof.pdf';
+
+        Storage::disk('local')->put(
+            $proofPath,
+            '%PDF-1.4 restricted proof test'
+        );
+
+        $topUp = $this->createTopUp(
+            $runner,
+            '25.00',
+            $proofPath
+        );
+
+        $token = $this->authenticate($admin);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->get(
+                '/api/admin/credit/top-ups/'.$topUp->top_up_id.'/proof'
+            )
             ->assertForbidden();
     }
 
