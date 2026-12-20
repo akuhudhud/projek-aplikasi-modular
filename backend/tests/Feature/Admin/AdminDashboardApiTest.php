@@ -268,4 +268,86 @@ class AdminDashboardApiTest extends TestCase
                 ],
             ]);
     }
+
+    public function test_recent_runner_applications_are_limited_to_five_and_ordered_by_latest_update(): void
+    {
+        $admin = $this->createAccount(
+            'ROOT_SUPER_ADMIN',
+            'dashboard-recent-limit-root@example.com'
+        );
+
+        $runners = [];
+
+        for ($index = 1; $index <= 6; $index++) {
+            $runner = $this->createAccount(
+                'USER',
+                'dashboard-recent-runner-'.$index.'@example.com'
+            );
+
+            Account::query()
+                ->whereKey($runner->id)
+                ->update([
+                    'runner_status' => Account::RUNNER_STATUS_PENDING,
+                    'updated_at' => now()->subMinutes($index),
+                ]);
+
+            $runners[] = $runner;
+        }
+
+        $approvedRunner = $this->createAccount(
+            'USER',
+            'dashboard-recent-approved@example.com'
+        );
+
+        Account::query()
+            ->whereKey($approvedRunner->id)
+            ->update([
+                'runner_status' => Account::RUNNER_STATUS_APPROVED,
+            ]);
+
+        $token = 'dashboard-recent-limit-token';
+
+        $this->authenticate($admin, $token);
+
+        $response = $this->withHeader(
+            'Authorization',
+            'Bearer '.$token
+        )->getJson('/api/admin/dashboard');
+
+        $response->assertOk()
+            ->assertJsonPath(
+                'data.runner_applications.can_view_recent',
+                true
+            )
+            ->assertJsonCount(
+                5,
+                'data.runner_applications.recent'
+            )
+            ->assertJsonPath(
+                'data.runner_applications.recent.0.id',
+                $runners[0]->id
+            )
+            ->assertJsonPath(
+                'data.runner_applications.recent.1.id',
+                $runners[1]->id
+            )
+            ->assertJsonPath(
+                'data.runner_applications.recent.2.id',
+                $runners[2]->id
+            )
+            ->assertJsonPath(
+                'data.runner_applications.recent.3.id',
+                $runners[3]->id
+            )
+            ->assertJsonPath(
+                'data.runner_applications.recent.4.id',
+                $runners[4]->id
+            )
+            ->assertJsonMissing([
+                'id' => $runners[5]->id,
+            ])
+            ->assertJsonMissing([
+                'id' => $approvedRunner->id,
+            ]);
+    }
 }
