@@ -56,7 +56,18 @@ class CreditTopUpResponsePrivacyTest extends TestCase
         return $topUp->top_up_id;
     }
 
-    public function test_runner_top_up_history_does_not_expose_internal_proof_path(): void
+    private function assertInternalFieldsAreHidden(
+        \Illuminate\Testing\TestResponse $response
+    ): void {
+        $response
+            ->assertJsonMissingPath('data.items.0.proof_path')
+            ->assertJsonMissingPath('data.items.0.account_id')
+            ->assertJsonMissingPath('data.items.0.wallet_id')
+            ->assertJsonMissingPath('data.items.0.reviewed_by_account_id')
+            ->assertJsonMissingPath('data.items.0.credit_transaction_id');
+    }
+
+    public function test_runner_top_up_history_does_not_expose_internal_fields(): void
     {
         $runner = $this->createAccount(
             'Privacy Runner',
@@ -67,13 +78,17 @@ class CreditTopUpResponsePrivacyTest extends TestCase
 
         $token = $this->authenticate($runner);
 
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->getJson('/api/me/credit/top-ups')
-            ->assertOk()
-            ->assertJsonMissingPath('data.items.0.proof_path');
+        $response = $this->withHeader(
+            'Authorization',
+            'Bearer '.$token
+        )->getJson('/api/me/credit/top-ups');
+
+        $response->assertOk();
+
+        $this->assertInternalFieldsAreHidden($response);
     }
 
-    public function test_admin_top_up_directory_does_not_expose_internal_proof_path(): void
+    public function test_admin_top_up_directory_does_not_expose_internal_fields(): void
     {
         $runner = $this->createAccount(
             'Admin Privacy Runner',
@@ -90,9 +105,13 @@ class CreditTopUpResponsePrivacyTest extends TestCase
 
         $token = $this->authenticate($admin);
 
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->getJson('/api/admin/credit/top-ups')
-            ->assertOk()
-            ->assertJsonMissingPath('data.items.0.proof_path');
+        $response = $this->withHeader(
+            'Authorization',
+            'Bearer '.$token
+        )->getJson('/api/admin/credit/top-ups');
+
+        $response->assertOk();
+
+        $this->assertInternalFieldsAreHidden($response);
     }
 }
