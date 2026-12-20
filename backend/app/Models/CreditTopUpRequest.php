@@ -23,6 +23,17 @@ class CreditTopUpRequest extends Model
 
     public $incrementing = false;
 
+    /**
+     * Attributes that must never be exposed through JSON serialization.
+     *
+     * Internal proof storage paths are accessed by backend services only.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = [
+        'proof_path',
+    ];
+
     protected $fillable = [
         'top_up_id',
         'account_id',
