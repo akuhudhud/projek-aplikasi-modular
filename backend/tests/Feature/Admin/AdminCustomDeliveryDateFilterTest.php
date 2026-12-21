@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\CustomDelivery;
 use App\Models\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -49,7 +50,7 @@ class AdminCustomDeliveryDateFilterTest extends TestCase
         string $description,
         string $createdAt
     ): CustomDelivery {
-        return CustomDelivery::create([
+        $delivery = CustomDelivery::create([
             'custom_delivery_id' => (string) Str::uuid(),
             'customer_account_id' => $customer->id,
             'target_runner_account_id' => null,
@@ -71,9 +72,21 @@ class AdminCustomDeliveryDateFilterTest extends TestCase
             'platform_fee_rate' => null,
             'platform_fee_amount' => null,
             'customer_total' => null,
-            'created_at' => $createdAt,
-            'updated_at' => $createdAt,
         ]);
+
+        // Tetapkan timestamp terus pada database supaya
+        // Eloquent tidak menukarnya kepada masa semasa.
+        DB::table('custom_deliveries')
+            ->where(
+                'custom_delivery_id',
+                $delivery->custom_delivery_id
+            )
+            ->update([
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+
+        return $delivery->fresh();
     }
 
     public function test_directory_filters_created_at_using_inclusive_date_range(): void
