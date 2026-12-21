@@ -26,11 +26,18 @@ class AdminDashboardDailyActivityTest extends TestCase
         string $role,
         string $email
     ): Account {
+        $phoneSuffix = str_pad(
+            (string) (abs(crc32($email)) % 100000000),
+            8,
+            '0',
+            STR_PAD_LEFT
+        );
+
         return Account::create([
             'id' => (string) Str::uuid(),
-            'profile_name' => 'Dashboard Activity Admin',
+            'profile_name' => 'Dashboard Activity Test',
             'email' => $email,
-            'phone' => '60123456789',
+            'phone' => '601'.$phoneSuffix,
             'password' => 'Password1',
             'role' => $role,
             'status' => 'ACTIVE',
