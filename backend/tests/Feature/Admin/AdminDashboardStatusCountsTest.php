@@ -22,7 +22,7 @@ class AdminDashboardStatusCountsTest extends TestCase
     ): Account {
         $this->phoneSequence++;
 
-        return Account::create([
+        $account = Account::create([
             'id' => (string) Str::uuid(),
             'profile_name' => 'Dashboard Status Test',
             'email' => $email,
@@ -35,8 +35,19 @@ class AdminDashboardStatusCountsTest extends TestCase
             'password' => 'Password1',
             'role' => $role,
             'status' => 'ACTIVE',
-            'runner_status' => $runnerStatus,
         ]);
+
+        if ($runnerStatus !== null) {
+            Account::query()
+                ->whereKey($account->id)
+                ->update([
+                    'runner_status' => $runnerStatus,
+                ]);
+
+            $account->refresh();
+        }
+
+        return $account;
     }
 
     private function authenticate(
@@ -132,7 +143,7 @@ class AdminDashboardStatusCountsTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true)
 
-            // Account statistics: customer + four runners.
+            // Account statistics.
             ->assertJsonPath('data.accounts.total_users', 5)
             ->assertJsonPath('data.accounts.active_users', 5)
 
