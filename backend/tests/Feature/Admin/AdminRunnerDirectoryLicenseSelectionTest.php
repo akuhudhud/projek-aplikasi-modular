@@ -47,10 +47,11 @@ class AdminRunnerDirectoryLicenseSelectionTest extends TestCase
     private function createVerifiedLicense(
         Account $runner,
         string $licenseType,
-        string $submittedAt
+        string $submittedAt,
+        ?string $id = null
     ): RunnerLicenseVerification {
         return RunnerLicenseVerification::create([
-            'id' => (string) Str::uuid(),
+            'id' => $id ?? (string) Str::uuid(),
             'account_id' => $runner->id,
             'license_number' => Str::random(12),
             'license_type' => $licenseType,
@@ -66,7 +67,7 @@ class AdminRunnerDirectoryLicenseSelectionTest extends TestCase
         ]);
     }
 
-    public function test_directory_returns_the_most_recent_current_verified_license(): void
+    private function createApprovedRunner(): array
     {
         $root = $this->createAccount(
             'License Selection Root',
@@ -84,6 +85,13 @@ class AdminRunnerDirectoryLicenseSelectionTest extends TestCase
             ->update([
                 'runner_status' => Account::RUNNER_STATUS_APPROVED,
             ]);
+
+        return [$root, $runner->fresh()];
+    }
+
+    public function test_directory_returns_the_most_recent_current_verified_license(): void
+    {
+        [$root, $runner] = $this->createApprovedRunner();
 
         $this->createVerifiedLicense(
             $runner,
@@ -109,6 +117,49 @@ class AdminRunnerDirectoryLicenseSelectionTest extends TestCase
             ->assertJsonPath(
                 'data.runners.0.current_license.license_type',
                 'LATEST_LICENSE'
+            )
+            ->assertJsonPath(
+                'data.runners.0.current_license.license_class',
+                'D'
+            )
+            ->assertJsonPath(
+                'data.runners.0.current_license.status',
+                RunnerLicenseVerification::STATUS_VERIFIED
+            );
+    }
+
+    public function test_directory_uses_highest_license_id_when_submission_dates_are_equal(): void
+    {
+        [$root, $runner] = $this->createApprovedRunner();
+
+        $submittedAt = now()->subDays(2)->toDateTimeString();
+
+        $this->createVerifiedLicense(
+            $runner,
+            'LOWER_ID_LICENSE',
+            $submittedAt,
+            '00000000-0000-4000-8000-000000000001'
+        );
+
+        $this->createVerifiedLicense(
+            $runner,
+            'HIGHER_ID_LICENSE',
+            $submittedAt,
+            '00000000-0000-4000-8000-000000000002'
+        );
+
+        $token = $this->authenticate($root);
+
+        $response = $this->withHeader(
+            'Authorization',
+            'Bearer '.$token
+        )->getJson('/api/admin/runners');
+
+        $response->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath(
+                'data.runners.0.current_license.license_type',
+                'HIGHER_ID_LICENSE'
             )
             ->assertJsonPath(
                 'data.runners.0.current_license.license_class',
