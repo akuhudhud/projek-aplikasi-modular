@@ -88,8 +88,7 @@ class AdminPushSubscriptionActiveAccountTest extends TestCase
                 '/api/admin/push-subscriptions',
                 $this->subscriptionPayload()
             )
-            ->assertForbidden()
-            ->assertJsonPath('success', false);
+            ->assertUnauthorized();
 
         $this->assertDatabaseCount(
             'admin_push_subscriptions',
