@@ -12,7 +12,43 @@ class AdminSuperAdminAppointmentWhitespaceValidationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_whitespace_only_job_title_and_reason_are_rejected(): void
+    public function test_whitespace_only_job_title_is_rejected(): void
+    {
+        [$root, $target, $token] = $this->createAppointmentAccounts();
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson(
+                '/api/admin/accounts/'.$target->id.'/appoint-super-admin',
+                [
+                    'job_title' => '   ',
+                    'reason' => 'Valid appointment reason.',
+                ]
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('job_title');
+
+        $this->assertTargetUnchanged($target);
+    }
+
+    public function test_whitespace_only_reason_is_rejected(): void
+    {
+        [$root, $target, $token] = $this->createAppointmentAccounts();
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson(
+                '/api/admin/accounts/'.$target->id.'/appoint-super-admin',
+                [
+                    'job_title' => 'Operations Manager',
+                    'reason' => '   ',
+                ]
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('reason');
+
+        $this->assertTargetUnchanged($target);
+    }
+
+    private function createAppointmentAccounts(): array
     {
         $root = Account::create([
             'id' => (string) Str::uuid(),
@@ -44,32 +80,11 @@ class AdminSuperAdminAppointmentWhitespaceValidationTest extends TestCase
             'ended_at' => null,
         ]);
 
-        $endpoint = '/api/admin/accounts/'.$target->id.'/appoint-super-admin';
+        return [$root, $target, $token];
+    }
 
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->postJson($endpoint, [
-                'job_title' => '   ',
-                'reason' => 'Valid appointment reason.',
-            ])
-            ->assertUnprocessable()
-            ->assertJsonPath('success', false)
-            ->assertJsonPath(
-                'message',
-                'Job title and reason are required.'
-            );
-
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->postJson($endpoint, [
-                'job_title' => 'Operations Manager',
-                'reason' => '   ',
-            ])
-            ->assertUnprocessable()
-            ->assertJsonPath('success', false)
-            ->assertJsonPath(
-                'message',
-                'Job title and reason are required.'
-            );
-
+    private function assertTargetUnchanged(Account $target): void
+    {
         $this->assertDatabaseHas('accounts', [
             'id' => $target->id,
             'role' => 'USER',
@@ -77,7 +92,6 @@ class AdminSuperAdminAppointmentWhitespaceValidationTest extends TestCase
         ]);
 
         $this->assertNull($target->fresh()->job_title);
-
         $this->assertDatabaseCount('audit_logs', 0);
     }
 }
