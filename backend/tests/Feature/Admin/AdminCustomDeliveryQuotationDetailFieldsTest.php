@@ -7,6 +7,7 @@ use App\Models\CustomDelivery;
 use App\Models\CustomDeliveryQuotation;
 use App\Models\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -87,6 +88,8 @@ class AdminCustomDeliveryQuotationDetailFieldsTest extends TestCase
 
         $delivery = $this->createDelivery($customer);
 
+        $baseCreatedAt = now()->subMinutes(30);
+
         $quotationCases = [
             [
                 'status' => CustomDeliveryQuotation::STATUS_SUBMITTED,
@@ -123,15 +126,19 @@ class AdminCustomDeliveryQuotationDetailFieldsTest extends TestCase
                 'quotation-runner-'.$index.'@example.com'
             );
 
-            $expiresAt = now()->addDays($index + 1);
+            $createdAt = $baseCreatedAt->copy()
+                ->addSeconds($index);
+
+            $expiresAt = $createdAt->copy()->addDays(2);
+
             $acceptedAt = $case['status'] ===
                 CustomDeliveryQuotation::STATUS_ACCEPTED
-                    ? now()->subMinutes(10)
+                    ? $createdAt->copy()->addMinutes(5)
                     : null;
 
             $withdrawnAt = $case['status'] ===
                 CustomDeliveryQuotation::STATUS_WITHDRAWN
-                    ? now()->subMinutes(5)
+                    ? $createdAt->copy()->addMinutes(10)
                     : null;
 
             $quotation = CustomDeliveryQuotation::create([
@@ -147,10 +154,19 @@ class AdminCustomDeliveryQuotationDetailFieldsTest extends TestCase
                 'withdrawn_at' => $withdrawnAt,
             ]);
 
+            DB::table('custom_delivery_quotations')
+                ->where('quotation_id', $quotation->quotation_id)
+                ->update([
+                    'created_at' => $createdAt,
+                    'updated_at' => $createdAt,
+                ]);
+
             $expected[] = [
                 'quotation' => $quotation,
                 'runner' => $runner,
                 'case' => $case,
+                'created_at' => $createdAt,
+                'expires_at' => $expiresAt,
                 'accepted_at' => $acceptedAt,
                 'withdrawn_at' => $withdrawnAt,
             ];
@@ -189,6 +205,7 @@ class AdminCustomDeliveryQuotationDetailFieldsTest extends TestCase
             $quotation = $item['quotation'];
             $runner = $item['runner'];
             $case = $item['case'];
+
             $prefix = 'data.custom_delivery.quotations.'.$index;
 
             $response
