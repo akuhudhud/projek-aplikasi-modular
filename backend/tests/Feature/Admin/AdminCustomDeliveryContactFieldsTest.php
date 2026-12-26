@@ -95,13 +95,19 @@ class AdminCustomDeliveryContactFieldsTest extends TestCase
         $response
             ->assertOk()
             ->assertJsonPath('success', true)
+
+            // Pickup snapshot
             ->assertJsonPath(
-                'data.custom_delivery.locations.pickup',
-                $pickupSnapshot
+                'data.custom_delivery.locations.pickup.address',
+                'Alamat Pickup Tuaran'
             )
             ->assertJsonPath(
-                'data.custom_delivery.locations.delivery',
-                $deliverySnapshot
+                'data.custom_delivery.locations.pickup.latitude',
+                6.175
+            )
+            ->assertJsonPath(
+                'data.custom_delivery.locations.pickup.longitude',
+                116.235
             )
             ->assertJsonPath(
                 'data.custom_delivery.locations.pickup.contact_name',
@@ -110,6 +116,20 @@ class AdminCustomDeliveryContactFieldsTest extends TestCase
             ->assertJsonPath(
                 'data.custom_delivery.locations.pickup.phone',
                 '60123456789'
+            )
+
+            // Delivery snapshot
+            ->assertJsonPath(
+                'data.custom_delivery.locations.delivery.address',
+                'Alamat Drop Papar'
+            )
+            ->assertJsonPath(
+                'data.custom_delivery.locations.delivery.latitude',
+                5.733333
+            )
+            ->assertJsonPath(
+                'data.custom_delivery.locations.delivery.longitude',
+                115.933333
             )
             ->assertJsonPath(
                 'data.custom_delivery.locations.delivery.contact_name',
